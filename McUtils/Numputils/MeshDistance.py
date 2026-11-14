@@ -3,6 +3,7 @@ import numpy as np
 import scipy.spatial
 
 from ..Misc import njit
+from .Spatial import BoundingVolumeHierarchy
 from .MeshOps import mesh_arrays, mesh_topology, mesh_normals, check_mesh_deformation
 
 __all__ = ['MeshDistanceQuery', 'mesh_signed_distance', 'weld_mesh_vertices']
@@ -198,23 +199,9 @@ class MeshDistanceQuery:
         self.topology = topology
         self.tolerance = 64*np.finfo(float).eps*scale
         lows = self.triangles.min(axis=1); highs = self.triangles.max(axis=1)
-        centers = (lows+highs)/2
-        bounds0, bounds1, nodes, order = [], [], [], []
-        def build(indices):
-            index = len(nodes); nodes.append(None)
-            bounds0.append(lows[indices].min(axis=0)); bounds1.append(highs[indices].max(axis=0))
-            if len(indices) <= leaf_size:
-                nodes[index] = [-1, -1, len(order), len(indices)]; order.extend(indices.tolist())
-            else:
-                axis = np.ptp(centers[indices], axis=0).argmax()
-                indices = indices[np.argsort(centers[indices, axis], kind='stable')]
-                middle = len(indices)//2
-                left = build(indices[:middle]); right = build(indices[middle:])
-                nodes[index] = [left, right, 0, 0]
-            return index
-        build(np.arange(len(faces)))
-        self._low, self._high = np.array(bounds0), np.array(bounds1)
-        self._nodes, self._order = np.array(nodes, dtype=np.int64), np.array(order, dtype=np.int64)
+        hierarchy = BoundingVolumeHierarchy(lows, highs, leaf_size=leaf_size)
+        self._low, self._high = hierarchy.node_lower, hierarchy.node_upper
+        self._nodes, self._order = hierarchy.nodes, hierarchy.order
 
     @staticmethod
     def _points(points):

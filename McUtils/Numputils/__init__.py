@@ -58,3 +58,6 @@ from .IsotropicTensors import *; from .IsotropicTensors import __all__ as _all
 __all__ += _all
 from .RotationalAveraging import *; from .RotationalAveraging import __all__ as _all
 __all__ += _all
+
+from .Spatial import *; from .Spatial import __all__ as _all
+__all__ += _all
