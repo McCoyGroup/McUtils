@@ -729,6 +729,8 @@ def scipy_minimize(
     scipy_meth = 'bfgs' if method == 'quasi-newton' else method
     if scipy_meth == 'newton-cg':
         min_ops['xtol'] = tol
+    elif scipy_meth == 'slsqp':
+        min_ops['ftol'] = tol
     elif scipy_meth not in scipy_no_grad_methods:
         min_ops['gtol'] = tol
         # min_ops['ftol'] = 0

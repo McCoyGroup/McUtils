@@ -907,7 +907,8 @@ def concatenate_expansions(a_expansion_or_expansion_list, b_expansion=None, conc
 
 def inverse_transformation(forward_expansion, order, reverse_expansion=None,
                            allow_pseudoinverse=False,
-                           nonzero_cutoff=None
+                           nonzero_cutoff=None,
+                           coordinate_selection=None
                            ):
     """
     **LLM Docstring**
@@ -929,6 +930,10 @@ def inverse_transformation(forward_expansion, order, reverse_expansion=None,
     :type allow_pseudoinverse: bool
     :param nonzero_cutoff: singular-value cutoff for a regularized inverse
     :type nonzero_cutoff: float | None
+    :param coordinate_selection: inverse input coordinates to retain at every order;
+        omitted input coordinates are held constant. Requires a complete inverse
+        Jacobian when supplying reverse_expansion.
+    :type coordinate_selection: array-like | slice | None
     :return: the inverse transformation expansion
     :rtype: list
     """
@@ -946,6 +951,17 @@ def inverse_transformation(forward_expansion, order, reverse_expansion=None,
     else:
         reverse_expansion = list(reverse_expansion)
         B = reverse_expansion[0]
+
+    if coordinate_selection is not None:
+        # Preserve the complete correction operator B, while constructing only
+        # the requested inverse input axes. This avoids materializing derivatives
+        # along coordinates that will immediately be held constant.
+        selected = np.atleast_1d(np.arange(B.shape[-2])[coordinate_selection])
+        reverse_expansion = [
+            t if is_zero(t) else np.asarray(t)[
+                (...,) + np.ix_(*([selected] * (n + 1))) + (slice(None),)
+            ] for n, t in enumerate(reverse_expansion)
+        ]
 
     if not is_numeric(order): order = np.max(order)
     order = list(range(len(reverse_expansion) + 1, order + 1))

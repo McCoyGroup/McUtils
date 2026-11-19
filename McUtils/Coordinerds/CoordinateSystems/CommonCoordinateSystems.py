@@ -165,6 +165,10 @@ CartesianCoordinates3D.__doc__ = """
 class ZMatrixCoordinateSystem(InternalCoordinateSystem):
     """
     Represents ZMatrix coordinates generally
+
+    With ``constraints`` supplied to conversion, derivative tensors are local to
+    the solved reference. Constraint values and active bounds remain constant
+    through every returned order, including their curvature corrections.
     """
     name = "ZMatrix"
     def __init__(self,
@@ -375,6 +379,63 @@ class ZMatrixCoordinateSystem(InternalCoordinateSystem):
         if opts is not None and 'spec' not in opts:
             opts = opts | {'spec':self._prep_spec(opts.get('ordering'))}
         return opts
+
+    def constrain_coords(self, coords, *, constraints, ordering=None, origins=None, axes=None,
+                         use_rad=True, return_derivs=False, order=None, constraint_options=None,
+                         derivative_kind='zmatrix', reference_coordinates=None):
+        """Return constrained values and their conversion options.
+
+        This is the shared entry point for Z-matrix conversion adapters. It owns
+        derivative-request normalization, the solve, and the solved-reference
+        derivative expansions; numerical solver state stays inside McUtils.
+
+        ``derivative_kind`` selects Z-matrix -> Z-matrix, Z-matrix -> Cartesian,
+        or Cartesian -> Z-matrix local tensors via ``'zmatrix'``, ``'cartesian'``,
+        or ``'cartesian_to_zmatrix'``. ``reference_coordinates`` may supply the
+        solved Cartesian frame directly, or as a callback taking the complete
+        batch of solved Z-matrix values. It is evaluated only for derivatives.
+        Adapters use this hook to preserve their molecular embedding convention.
+        """
+        from ..ZMatrices import _constrain_zmatrix, _constraint_derivative_order
+        derivative_order = _constraint_derivative_order(return_derivs, order)
+        if derivative_order and derivative_kind not in ('zmatrix', 'cartesian', 'cartesian_to_zmatrix'):
+            raise NotImplementedError("local constrained derivatives require a Cartesian or Z-matrix destination")
+        if ordering is None:
+            ordering = self.ordering
+        values, info, derivatives = _constrain_zmatrix(
+            coords, ordering=ordering, constraints=constraints, origins=origins, axes=axes,
+            use_rad=use_rad, constraint_options=constraint_options, order=derivative_order,
+            derivative_kind=derivative_kind, reference_coordinates=reference_coordinates
+        )
+        options = dict(ordering=ordering, origins=origins, axes=axes, use_rad=use_rad,
+                       constraint_result=info)
+        if derivatives is not None:
+            options['derivs'] = derivatives
+        return values, options
+
+    def convert_coords(self, coords, system, converter=None, apply_pre_converter=False, **kw):
+        # The base identity conversion returns before converter dispatch. Project
+        # here only for Z-matrix -> itself; the directional converters share the
+        # same implementation for all other paths.
+        if system is self:
+            opts = dict(self.converter_options or {})
+            opts.update(getattr(coords, 'converter_options', None) or {})
+            opts.update(kw)
+            constraints = opts.pop('constraints', None)
+            if constraints is not None:
+                projected, projection_options = self.constrain_coords(
+                    coords, ordering=opts.get('ordering'), constraints=constraints,
+                    origins=opts.get('origins'), axes=opts.get('axes'),
+                    use_rad=opts.get('use_rad', True),
+                    constraint_options=opts.pop('constraint_options', None),
+                    return_derivs=opts.pop('return_derivs', False), order=opts.pop('order', None)
+                )
+                opts.pop('derivs', None)
+                opts.update(projection_options)
+                return projected, opts
+        return super().convert_coords(coords, system, converter=converter,
+                                      apply_pre_converter=apply_pre_converter, **kw)
+
 ZMatrixCoordinates = ZMatrixCoordinateSystem()
 ZMatrixCoordinates.__name__ = "ZMatrixCoordinates"
 ZMatrixCoordinates.__doc__ = """

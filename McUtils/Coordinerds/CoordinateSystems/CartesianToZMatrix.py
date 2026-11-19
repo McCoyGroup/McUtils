@@ -32,6 +32,12 @@ class CartesianToZMatrixConverter(CoordinateSystemConverter):
         """
         We'll implement this by having the ordering arg wrap around in coords?
         """
+        constraints = kw.pop('constraints', None)
+        constraint_options = kw.pop('constraint_options', None)
+        derivative_request = {}
+        if constraints is not None:
+            derivative_request = dict(return_derivs=return_derivs, order=kw.pop('order', None))
+            return_derivs = False
         #TODO: introduce fast derivs back into this coordinate system by extracting "specs" from the ordering
         if ordering is None:
             raise NotImplementedError("an ordering must be supplied")
@@ -56,12 +62,22 @@ class CartesianToZMatrixConverter(CoordinateSystemConverter):
                 v = v.reshape(ders_shape)
                 reshaped_ders[i] = v
                 ops['derivs'] = reshaped_ders
+        if constraints is not None:
+            new_coords, projection_options = ZMatrixCoordinates.constrain_coords(
+                new_coords, ordering=ordering, constraints=constraints,
+                origins=ops.get('origins'), axes=ops.get('axes'), use_rad=use_rad,
+                constraint_options=constraint_options, derivative_kind='cartesian_to_zmatrix',
+                **derivative_request
+            )
+            ops.update(projection_options)
         return new_coords, ops
 
     def convert(self, coords, *, ordering, use_rad=True, return_derivs=None, order=None,
                 strip_embedding=False,
                 derivative_method='new',
                 validate=True,
+                constraints=None,
+                constraint_options=None,
                 **kw):
         """The ordering should be specified like:
 
@@ -87,6 +103,18 @@ class CartesianToZMatrixConverter(CoordinateSystemConverter):
         """
         from ..ZMatrices import validate_zmatrix
 
+        if constraints is not None:
+            values, opts = self.convert(coords, ordering=ordering, use_rad=use_rad,
+                                        strip_embedding=strip_embedding,
+                                        derivative_method=derivative_method, validate=validate, **kw)
+            values, projection_options = ZMatrixCoordinates.constrain_coords(
+                values, ordering=ordering, constraints=constraints,
+                origins=opts.get('origins'), axes=opts.get('axes'), use_rad=use_rad,
+                constraint_options=constraint_options, return_derivs=return_derivs,
+                order=order, derivative_kind='cartesian_to_zmatrix'
+            )
+            opts.update(projection_options)
+            return values, opts
 
         if return_derivs is None and order is not None and order > 0:
             return_derivs = True

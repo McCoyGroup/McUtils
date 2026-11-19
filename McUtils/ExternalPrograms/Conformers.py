@@ -297,15 +297,27 @@ class DistributionDataEncoder:
         data = np.asanyarray(data)
 
         if self.assume_in_range:
-            quantiles = self.quantiles(data)
+            # Match data_values' truncated-range convention. In particular,
+            # a physical pi angle can exceed the default pi-1e-6 bound by
+            # roundoff, and must not overflow a full-width angular code.
+            quantiles = np.clip(self.quantiles(data), 0., 1.)
             if packing_offset < 0:
                 quant_max = full_max
             elif packing_offset == 0:
                 quant_max = pack_max
             else:
                 position = np.arange(data.shape[0])
-                quant_max = np.where(position < packing_offset, full_max, pack_max)
-            return np.round(quant_max * quantiles).astype(base_type)
+                quant_max = np.where(position < packing_offset, base_type(full_max), base_type(pack_max))
+            quantized = np.round(quant_max * quantiles)
+            if np.dtype(base_type).itemsize == 8:
+                # float64 rounds UINT64_MAX to 2**64. Avoid an out-of-range
+                # float-to-uint cast (whose result varies by platform).
+                at_upper = quantized == float(1 << 64)
+                quantized = np.where(at_upper, np.nextafter(float(1 << 64), 0), quantized)
+                encoded = quantized.astype(base_type)
+                encoded[at_upper] = np.iinfo(base_type).max
+                return encoded
+            return quantized.astype(base_type)
         else:
             lower, upper = self.data_range
             encoded = np.zeros(data.shape, dtype=base_type)
@@ -313,6 +325,11 @@ class DistributionDataEncoder:
 
             quantiles = self.quantiles(data[in_range])
             encoded[in_range] = np.round(step_max * quantiles).astype(base_type)
+
+            # step_max is the escape marker, not a usable bounded code. The
+            # last half-bin must use the existing floating fallback instead
+            # of colliding with the representation of an out-of-range zero.
+            in_range = in_range & (encoded < step_max)
 
             raw_values = data[~in_range].astype(float_type)
             encoded[~in_range] = raw_values.view(base_type) + step_max
@@ -332,7 +349,7 @@ class DistributionDataEncoder:
                 quant_max = pack_max
             else:
                 position = np.arange(encoded_data.shape[0])
-                quant_max = np.where(position < packing_offset, full_max, pack_max)
+                quant_max = np.where(position < packing_offset, base_type(full_max), base_type(pack_max))
             quantiles = encoded_data / quant_max
             return self.data_values(quantiles)
         else:
@@ -606,10 +623,41 @@ class ConformerEncoder:
 
         self.stream_packer = stream_packer or CoordinateStreamPacker(byte_size=byte_size)
 
-    def encode(self, flat_z, pack_angles=False):
+    def encode(self, flat_z, pack_angles=False, *, zmatrix=None, bonds=None,
+               constraints=None, include_bonds=True, include_angles=False,
+               include_dihedrals=False, pack_constraints=True,
+               include_settings=True, include_model=True, model_id=0, models=None):
         """
         Encode a flattened Z-matrix coordinate stream.
+
+        Without topology, return the unchanged legacy unsigned-word stream.
+        With both ``zmatrix`` and chemical ``bonds``, return a versioned bytes
+        packet containing that stream and the selected missing graph values.
+        Closure bonds are selected by default. ``constraints`` may supply the
+        complete selected sparse coordinate/value mapping; otherwise values
+        are evaluated from the unquantized input Z-matrix. Distances use the
+        input length unit and angles/dihedrals use radians. Constraint angular
+        values share half-width words in consecutive pairs when requested,
+        independently of the packing used for the base Z-matrix.
+
+        ``include_settings`` and ``include_model`` independently control the
+        settings prefix and one-byte model pointer. ``model_id`` is 0..7;
+        ``models`` may be a mapping or sequence of up to eight encoders. If
+        supplied, the selected encoder encodes both the base and constraints.
+        Without a registry this instance is tagged with the requested ID.
+        Model selection by RMSD/energy is performed by the caller.
         """
+        if zmatrix is not None or bonds is not None or constraints is not None:
+            encoder = self._model_encoder(model_id, models)
+            return encoder._encode_constraint_packet(
+                flat_z, zmatrix, bonds, constraints, pack_angles=pack_angles,
+                pack_constraints=pack_constraints, include_bonds=include_bonds,
+                include_angles=include_angles, include_dihedrals=include_dihedrals,
+                include_settings=include_settings, include_model=include_model,
+                model_id=model_id
+            )
+        if models is not None or model_id != 0:
+            raise ValueError("model pointers require the Z-matrix and bond-graph context")
         bonds, angles, dihedrals = self.stream_packer.split_interleaved_streams(flat_z)
 
         # Dihedral wraparound: [-pi, pi] -> [0, 2*pi), a presentation
@@ -672,10 +720,42 @@ class ConformerEncoder:
             )
         return self.base_type
 
-    def decode(self, buffer, pack_angles=False, return_streams=False):
+    def decode(self, buffer, pack_angles=False, return_streams=False, *,
+               zmatrix=None, bonds=None, return_settings=False,
+               include_settings=None, include_model=None, settings=None,
+               models=None, model_id=None):
         """
         Decode a packed flattened Z-matrix coordinate stream.
+
+        With topology, read a versioned packet and return ``(flat_z, values)``,
+        where ``values`` is an insertion-ordered sparse dictionary of original
+        atom-label tuples to decoded constraint values. Selection, bit width,
+        and both packing policies are read from the packet, not caller defaults.
+        ``return_settings=True`` adds the recovered settings as a third result.
+        The same molecular graph, Z-matrix reference policy and value-encoder
+        distributions used at encoding are required. No Cartesian constraint
+        enforcement is performed. Without topology the legacy return is unchanged.
+
+        A model pointer dispatches through ``models``. Nonzero stored IDs need
+        that registry or an explicit matching ``model_id`` identifying this
+        instance. With no settings header, ``settings`` must supply all five
+        shared inclusion/packing flags; its optional ``byte_size`` must match
+        the selected encoder. A model byte also identifies settings presence.
+        Set both header flags False explicitly for a completely headerless
+        stream. Model/header presence is not guessed from raw coordinate bytes.
         """
+        if zmatrix is not None or bonds is not None:
+            if return_streams:
+                raise ValueError("constraint packets return physical values, not raw streams")
+            return self._decode_constraint_packet(
+                buffer, zmatrix, bonds, return_settings, include_settings=include_settings,
+                include_model=include_model, shared_settings=settings,
+                models=models, model_id=model_id
+            )
+        if return_settings:
+            raise ValueError("return_settings requires a constraint packet and topology")
+        if settings is not None or models is not None or model_id is not None:
+            raise ValueError("model/constraint settings require the Z-matrix and bond-graph context")
         base_type = self._resolve_decode_base_type(buffer)
         uint_stream = (
             buffer.astype(base_type, copy=False)
@@ -692,6 +772,245 @@ class ConformerEncoder:
 
         return self.decode_from_data(encoded_bonds, encoded_angles, encoded_dihedrals,
                                      pack_angles=pack_angles, return_streams=return_streams)
+
+    _constraint_magic = b"ZC"
+    _constraint_version = 1
+    _constraint_widths = (16, 32, 64)
+    _constraint_option_keys = ('include_bonds', 'include_angles', 'include_dihedrals',
+                               'pack_angles', 'pack_constraints')
+    _model_marker = 0x80
+    _model_settings_flag = 0x08
+
+    @staticmethod
+    def _check_model_id(model_id):
+        if isinstance(model_id, (bool, np.bool_)) or not nput.is_int(model_id) or not 0 <= model_id < 8:
+            raise ValueError("model_id must be an integer from 0 through 7")
+        return int(model_id)
+
+    def _model_encoder(self, model_id, models=None):
+        model_id = self._check_model_id(model_id)
+        if models is None:
+            return self
+        if hasattr(models, 'items'):
+            registry = dict(models)
+        else:
+            registry = dict(enumerate(models))
+        if not 1 <= len(registry) <= 8:
+            raise ValueError("models must contain between one and eight encoders")
+        for key, value in registry.items():
+            self._check_model_id(key)
+            if not isinstance(value, ConformerEncoder):
+                raise ValueError("every model must be a ConformerEncoder")
+        if model_id not in registry:
+            raise ValueError(f"model {model_id} is not present in the model registry")
+        return registry[model_id]
+
+    @classmethod
+    def _constraint_settings(cls, header):
+        if len(header) != 4 or header[:2] != cls._constraint_magic:
+            raise ValueError("not a Z-matrix constraint packet")
+        version, flags = header[2:]
+        if version != cls._constraint_version:
+            raise ValueError(f"unsupported constraint packet version {version}")
+        width = (flags >> 5) & 3
+        if flags & 128 or width >= len(cls._constraint_widths):
+            raise ValueError("unsupported constraint packet flags")
+        return dict(version=version, byte_size=cls._constraint_widths[width],
+                    include_bonds=bool(flags & 1), include_angles=bool(flags & 2),
+                    include_dihedrals=bool(flags & 4), pack_angles=bool(flags & 8),
+                    pack_constraints=bool(flags & 16))
+
+    def _constraint_layout(self, zmatrix, bonds, settings):
+        from .. import Coordinerds as coordops
+        if zmatrix is None or bonds is None:
+            raise ValueError("both zmatrix and chemical bonds are required for constraint packets")
+        if len(zmatrix) == 0:
+            raise ValueError("a Z-matrix must contain at least one atom")
+        atom_order, row_zmat = coordops.canonicalize_zmatrix(zmatrix)
+        coordops.validate_zmatrix(row_zmat, raise_exception=True)
+        if tuple(self.stream_packer.header_lengths) != (2, 1, 0):
+            raise ValueError("constraint packets require standard Z-matrix stream headers")
+        specs = coordops.extract_zmatrix_constraints(
+            zmatrix, bonds, **{key: settings[key] for key in
+                               ('include_bonds', 'include_angles', 'include_dihedrals')}
+        )
+        n = len(atom_order)
+        flat_length = n * (n - 1) // 2 if n < 3 else 3 * n - 6
+        words = max(0, 2 * n - 3) if settings['pack_angles'] else flat_length
+        return specs, flat_length, words
+
+    def _encode_constraint_packet(self, flat_z, zmatrix, bonds, constraints, *,
+                                  include_settings=True, include_model=True, model_id=0,
+                                  **settings):
+        from .. import Coordinerds as coordops
+        if self.byte_size not in self._constraint_widths:
+            raise ValueError("constraint encoding requires an explicit 16, 32 or 64 bit width")
+        settings = {key: bool(value) for key, value in settings.items()}
+        specs, flat_length, zwords = self._constraint_layout(zmatrix, bonds, settings)
+        flat_z = np.asarray(flat_z, dtype=float)
+        if flat_z.ndim != 1 or len(flat_z) != flat_length or not np.isfinite(flat_z).all():
+            raise ValueError("flat_z must contain the finite, flattened values for this Z-matrix")
+        if constraints is None:
+            if specs:
+                atom_order, row_zmat = coordops.canonicalize_zmatrix(zmatrix)
+                ranks = {int(atom): i for i, atom in enumerate(atom_order)}
+                coords = coordops.zmatrix_to_cartesian(
+                    coordops.zmatrix_from_values(flat_z, partial_embedding=True), row_zmat
+                )
+                vals = []
+                for arity in (2, 3, 4):
+                    indices = np.array([tuple(ranks[i] for i in c) for c in specs if len(c) == arity], dtype=int)
+                    if len(indices):
+                        points = [coords[indices[:, i]] for i in range(arity)]
+                        if arity == 2:
+                            values = nput.pts_norms(*points)
+                        elif arity == 3:
+                            values = nput.pts_angles(*points, return_crosses=False)
+                        else:
+                            values = nput.pts_dihedrals(*points)
+                        vals.extend(values)
+                vals = np.asarray(vals, dtype=float)
+            else:
+                vals = np.empty(0)
+        else:
+            supplied = {}
+            for key, value in constraints.items():
+                key = tuple(key)
+                if len(key) not in (2, 3, 4) or any(not nput.is_int(i) for i in key):
+                    raise ValueError(f"invalid constraint coordinate {key}")
+                normalized = min(key, key[::-1])
+                if normalized in supplied:
+                    raise ValueError(f"duplicate reversed constraint {key}")
+                supplied[normalized] = value
+            expected = [min(c, c[::-1]) for c in specs]
+            if set(expected) != supplied.keys():
+                raise ValueError("constraint keys must exactly match the selected missing graph coordinates")
+            vals = np.asarray([supplied[c] for c in expected], dtype=float)
+        if vals.shape != (len(specs),) or not np.isfinite(vals).all():
+            raise ValueError("constraint values must be finite scalars")
+        groups = [np.array([v for c, v in zip(specs, vals) if len(c) == arity])
+                  for arity in (2, 3, 4)]
+        if np.any(groups[0] < 0) or np.any((groups[1] < 0) | (groups[1] > np.pi)):
+            raise ValueError("constraint distances must be nonnegative and angles must lie in [0, pi]")
+        low, high = self.angle_range
+        if np.any((groups[1] < low - 1e-6) | (groups[1] > high + 1e-6)):
+            raise ValueError("constraint angles lie outside this angle encoder's range")
+        groups[1] = np.clip(groups[1], low, high)
+        groups[2] = groups[2] % (2 * np.pi)
+        packed = settings['pack_constraints']
+        offset = 0 if packed else -1
+        eb = self.bond_encoder.encode(groups[0])
+        ea = self.angle_encoder.encode(groups[1], packing_offset=offset)
+        ed = self.dihedral_encoder.encode(groups[2], packing_offset=offset)
+        angular = np.concatenate([ea, ed])
+        if packed:
+            half = self.byte_size // 2
+            if np.any(angular > (1 << half) - 1):
+                raise ValueError("constraint angular encoder exceeded the packed half-word range")
+            if len(angular) % 2:
+                angular = np.append(angular, self.base_type(0))
+            angular = self.stream_packer._pack_streams(
+                [angular[::2], angular[1::2]], [half, 0], self.base_type
+            )
+        encoded_z = self.encode(flat_z, pack_angles=settings['pack_angles'])
+        if len(encoded_z) != zwords:
+            raise ValueError("unexpected Z-matrix stream length")
+        flags = sum((1 << i) * settings[key] for i, key in enumerate(
+            ('include_bonds', 'include_angles', 'include_dihedrals', 'pack_angles', 'pack_constraints')))
+        flags |= self._constraint_widths.index(self.byte_size) << 5
+        header = self._constraint_magic + bytes((self._constraint_version, flags)) if include_settings else b''
+        if include_model:
+            model_id = self._check_model_id(model_id)
+            model_byte = self._model_marker | model_id | (self._model_settings_flag if include_settings else 0)
+            header = bytes((model_byte,)) + header
+        dtype = np.dtype(f'<u{self.byte_size // 8}')
+        return header + np.concatenate([encoded_z, eb, angular]).astype(dtype).tobytes()
+
+    def _decode_constraint_packet(self, buffer, zmatrix, bonds, return_settings, *,
+                                  include_settings=None, include_model=None,
+                                  shared_settings=None, models=None, model_id=None):
+        raw = memoryview(buffer).cast('B')
+        if include_model is None:
+            # Existing framed packets begin with ZC; new model-prefixed ones
+            # have a disjoint marker. Raw/headerless mode is always explicit.
+            include_model = bytes(raw[:2]) != self._constraint_magic
+        offset = 0
+        stored_model = None
+        if include_model:
+            if not len(raw) or raw[0] & 0xf0 != self._model_marker:
+                raise ValueError("invalid or missing model byte")
+            stored_model = int(raw[0] & 7)
+            stored_settings = bool(raw[0] & self._model_settings_flag)
+            if include_settings is not None and bool(include_settings) != stored_settings:
+                raise ValueError("settings-header policy disagrees with the model byte")
+            include_settings = stored_settings
+            offset = 1
+        elif include_settings is None:
+            include_settings = True
+        if model_id is not None:
+            model_id = self._check_model_id(model_id)
+            if stored_model is not None and model_id != stored_model:
+                raise ValueError("model_id disagrees with the stored model pointer")
+        chosen_model = stored_model if stored_model is not None else (0 if model_id is None else model_id)
+        if stored_model not in (None, 0) and models is None and model_id is None:
+            raise ValueError("a nonzero model pointer requires models or an explicit matching model_id")
+        encoder = self._model_encoder(chosen_model, models)
+        if include_settings:
+            settings = self._constraint_settings(bytes(raw[offset:offset + 4]))
+            offset += 4
+            if shared_settings is not None:
+                unknown = set(shared_settings) - set(settings)
+                if unknown or any(settings[k] != v for k, v in shared_settings.items()):
+                    raise ValueError("shared settings disagree with the packet header")
+        else:
+            if shared_settings is None or any(key not in shared_settings for key in self._constraint_option_keys):
+                raise ValueError("settings-header-free packets require all five shared coordinate/packing settings")
+            unknown = set(shared_settings) - set(self._constraint_option_keys) - {'byte_size', 'version'}
+            if unknown:
+                raise ValueError(f"unknown shared settings: {sorted(unknown)}")
+            settings = {key: bool(shared_settings[key]) for key in self._constraint_option_keys}
+            settings['version'] = shared_settings.get('version', self._constraint_version)
+            settings['byte_size'] = shared_settings.get('byte_size', encoder.byte_size)
+            if (settings['version'] != self._constraint_version
+                    or isinstance(settings['byte_size'], (bool, np.bool_))
+                    or not nput.is_int(settings['byte_size'])
+                    or settings['byte_size'] not in self._constraint_widths):
+                raise ValueError("unsupported shared constraint format version or bit width")
+            settings['byte_size'] = int(settings['byte_size'])
+        width = settings['byte_size']
+        if encoder.byte_size is not None and encoder.byte_size != width:
+            raise ValueError(f"constraint packet has {width} bits; encoder has {encoder.byte_size}")
+        specs, _, zwords = encoder._constraint_layout(zmatrix, bonds, settings)
+        nb, na, nd = (sum(len(c) == arity for c in specs) for arity in (2, 3, 4))
+        nangular = na + nd
+        awords = (nangular + 1) // 2 if settings['pack_constraints'] else nangular
+        expected = offset + (zwords + nb + awords) * (width // 8)
+        if len(raw) != expected:
+            raise ValueError(f"constraint packet length is {len(raw)} bytes; expected {expected} for this topology")
+        dtype = DistributionDataEncoder._encoding_types(width)[0]
+        words = np.frombuffer(raw, dtype=f'<u{width // 8}', offset=offset).astype(dtype, copy=False)
+        flat_z = encoder.decode(words[:zwords], pack_angles=settings['pack_angles'])
+        encoded_bonds = words[zwords:zwords + nb]
+        angular = words[zwords + nb:]
+        if settings['pack_constraints']:
+            high, low = encoder.stream_packer._unpack_streams(angular, [width // 2, 0], width)
+            angular = np.column_stack([high, low]).ravel()
+            if nangular % 2 and angular[-1] != 0:
+                raise ValueError("nonzero padding in constraint angular stream")
+            angular = angular[:nangular]
+        offset = 0 if settings['pack_constraints'] else -1
+        bv = encoder.bond_encoder.decode(encoded_bonds)
+        av = encoder.angle_encoder.decode(angular[:na], packing_offset=offset)
+        dv = encoder.dihedral_encoder.decode(angular[na:], packing_offset=offset)
+        dv = np.where(dv > np.pi, dv - 2 * np.pi, dv)
+        vals = np.concatenate([bv, av, dv])
+        if not np.isfinite(vals).all():
+            raise ValueError("constraint packet contains nonfinite values")
+        constraints = {c: float(v) for c, v in zip(specs, vals)}
+        if return_settings:
+            return flat_z, constraints, dict(settings, include_settings=bool(include_settings),
+                                              include_model=bool(include_model), model_id=chosen_model)
+        return flat_z, constraints
 
     def decode_from_data(self, encoded_bonds, encoded_angles, encoded_dihedrals,
                          pack_angles=False, return_streams=False):
