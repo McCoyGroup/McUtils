@@ -18,7 +18,7 @@ def bare():
     """A document with no blocks yet (so a section is not in the report)."""
     cat = toy_catalog(water=FillToy("water"))
     doc = ReportDocument("Bare", cat)
-    return doc, cat, report_toolset(doc, cat)
+    return doc, cat, report_toolset(doc, cat, advice=True)
 
 
 class DefaultsTests(unittest.TestCase):
@@ -46,7 +46,7 @@ class DefaultsTests(unittest.TestCase):
         import subprocess, sys
         out = subprocess.run([sys.executable, "-m", "McUtils.Readouts.Reports", "--help"], capture_output=True, text=True).stdout
         self.assertIn("--autolink", out)
-        self.assertIn("--no-advice", out)
+        self.assertIn("--advice", out)
         self.assertIn("unchecked (default)", " ".join(out.split()))
 
 
@@ -331,7 +331,7 @@ class InstructionTests(unittest.TestCase):
 
     def test_the_schema_carries_an_example_and_the_new_fields(self):
         cat = toy_catalog(water=FillToy("water"))
-        schema = {t["name"]: t for t in report_toolset(ReportDocument("x", cat), cat).tools()}["add_text"]["inputSchema"]
+        schema = {t["name"]: t for t in report_toolset(ReportDocument("x", cat), cat, advice=True).tools()}["add_text"]["inputSchema"]
         props = schema["properties"]
         self.assertIn("{r3.frequency[1]}", props["text"]["examples"][0])
         self.assertIn("{=300 K}", props["text"]["examples"][0])

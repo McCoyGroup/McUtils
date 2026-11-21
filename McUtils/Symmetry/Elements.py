@@ -811,8 +811,8 @@ class ImproperRotationElement(SymmetryElement):
         :rtype: np.ndarray
         """
         rot = nput.rotation_matrix(self.axis, 2*np.pi*self.root/self.order)
-        tf = nput.view_matrix(self.axis)
-        reflect = tf @ np.diag([1, -1, 1]) @ tf.T
+        # S_n = σ_h C_n, with σ_h the reflection through the plane perpendicular to the axis
+        reflect = np.eye(3) - 2 * np.outer(self.axis, self.axis)
         return reflect @ rot
 
     def plot(self, figure, *,

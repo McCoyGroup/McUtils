@@ -139,7 +139,7 @@ class PointGroupIdentifier:
     def __init__(self, coords, masses=None, groups=None,
                  tol=1e-2,
                  mass_tol=1,
-                 mom_tol=1,
+                 mom_tol=None,
                  grouping_tol=1e-2,
                  verbose=False
                  ):
@@ -181,6 +181,7 @@ class PointGroupIdentifier:
         masses = np.asanyarray(masses)
         if masses[0] < 500:
             masses = masses * UnitsData.convert("AtomicMassUnits", "ElectronMass")
+        self.masses = masses
         self.group_orders = self.get_group_orders()
         self.coord_data = self.prep_coords(coords, masses=masses)
         self.group_coords = [
@@ -260,7 +261,7 @@ class PointGroupIdentifier:
             print("Using groups:", full_groups)
         return full_groups
 
-    def get_rotor_type(self, moms):
+    def get_rotor_type(self, moms, masses=None, coords=None):
         """
         **LLM Docstring**
 
@@ -271,7 +272,23 @@ class PointGroupIdentifier:
         :return: The rotor type and planarity flag.
         :rtype: tuple[RotorTypes, bool]
         """
-        return identify_rotor_type(moms, self.mom_tol)
+        if self.mom_tol is not None:
+            return identify_rotor_type(moms, self.mom_tol)
+        # derive the moment tolerances from the coordinate tolerance, so that displacing atoms
+        # by up to `tol` cannot change the rotor type: a moment changes by at most about
+        # 2 tol sum_i m_i |r_i| <= 2 sqrt(M I) tol,
+        # and a structure within `tol` of a line (or plane) has I_min (or I_A + I_B - I_C) below
+        # about M tol^2 (2 M tol^2)
+        if masses is None:
+            masses = self.masses
+        total_mass = np.sum(masses)
+        if coords is None:
+            equal_tol = 2 * self.tol * np.sqrt(total_mass * np.max(moms))
+        else: # centered coordinates give the tighter bound 2 tol sum_i m_i |r_i|
+            equal_tol = 2 * self.tol * np.sum(masses * np.linalg.norm(coords, axis=-1))
+        return identify_rotor_type(moms, equal_tol,
+                                   zero_tol=max(total_mass * self.tol ** 2, 1e-6),
+                                   planar_tol=2 * total_mass * self.tol ** 2)
 
     def get_group_orders(self):
         """
@@ -311,6 +328,8 @@ class PointGroupIdentifier:
                     group_factors = group_factors.union(subfactors)
                 else:
                     group_factors = group_factors.intersection(subfactors)
+        if group_factors is None: # no symmetry-equivalent atoms, so no proper rotation axis
+            return []
         return list(sorted(group_factors, key=lambda n:-n))
 
     def check_element(self, elem:SymmetryElement, verbose=False):
@@ -390,7 +409,7 @@ class PointGroupIdentifier:
         inerts = nput.inertia_tensors(coords, masses)
         moms, axes = np.linalg.eigh(inerts)
         coords = coords @ axes
-        rotor_type, planar = self.get_rotor_type(moms)
+        rotor_type, planar = self.get_rotor_type(moms, masses=masses, coords=coords)
         return SymmetryEquivalentAtomData(coords, moms, com, axes, rotor_type, planar)
 
     def rotation_axis_iterator(self):
@@ -440,6 +459,31 @@ class PointGroupIdentifier:
                 ax = self.coord_data.coords[i] - self.coord_data.coords[j]
                 if np.linalg.norm(ax) > 1e-2:
                     yield ax
+
+    def vertical_plane_normal_iterator(self, primary_axis):
+        """
+        Yield candidate normals of reflection planes containing `primary_axis`: each candidate
+        from `reflection_plane_iterator` projected perpendicular to the axis (planes bisecting
+        pairs of equivalent atoms) and its cross product with the axis (planes containing it).
+
+        :param primary_axis: the axis the planes must contain
+        :type primary_axis: np.ndarray
+        :return: unit plane normals perpendicular to `primary_axis`
+        :rtype: Iterator[np.ndarray]
+        """
+        primary_axis = primary_axis / np.linalg.norm(primary_axis)
+        seen = []
+        for ax in self.reflection_plane_iterator():
+            for normal in (
+                    ax - np.dot(ax, primary_axis) * primary_axis,
+                    np.cross(primary_axis, ax)
+            ):
+                norm = np.linalg.norm(normal)
+                if norm < 1e-2: continue
+                normal = normal / norm
+                if all(abs(np.dot(normal, s)) < 1 - 1e-6 for s in seen):
+                    seen.append(normal)
+                    yield normal
 
     def rotation_face_iterator(self):
         """
@@ -635,15 +679,27 @@ class PointGroupIdentifier:
 
     def identify_point_group(self, realign=True) -> tuple[list[SymmetryElement], PointGroup]:
         """
-        **LLM Docstring**
-
-        Construct the hard-coded or analytic character table for the `identify` group family.
+        Identify the point group and the symmetry elements found. A structure whose moments are
+        equal within tolerance but whose cubic or icosahedral elements do not pass `tol` (a
+        distorted spherical top) is identified as a lower-symmetry top instead.
 
         :param realign: Whether to orient the returned point group in the molecular principal-axis frame. Defaults to `True`.
         :type realign: object
-        :return: The square character table with irreducible representations along rows.
-        :rtype: np.ndarray
+        :return: the symmetry elements found and the point group
+        :rtype: tuple[list[SymmetryElement], PointGroup]
         """
+        try:
+            return self._identify_point_group(realign=realign)
+        except ValueError:
+            if self.coord_data.rotor_type != RotorTypes.Spherical:
+                raise
+            self.coord_data.rotor_type = RotorTypes.Asymmetric
+            try:
+                return self._identify_point_group(realign=realign)
+            finally:
+                self.coord_data.rotor_type = RotorTypes.Spherical
+
+    def _identify_point_group(self, realign=True):
         elements = []
         elem = InversionElement()
         has_inversion = self.check_element(elem)
@@ -653,11 +709,18 @@ class PointGroupIdentifier:
         if self.verbose:
             print("Using groups:", self.groups)
             print("Rotor type:", self.coord_data.rotor_type)
+        if self.coord_data.rotor_type == RotorTypes.Atom:
+            raise ValueError("the point group of a single atom (Kh) is not supported")
         if self.coord_data.rotor_type == RotorTypes.Linear:
+            # the molecular axis is the principal axis with the vanishing moment
+            axes = nput.view_matrix(
+                np.eye(3)[np.argmin(self.coord_data.moms)],
+                output_order=['x', 'y', 'z']
+            )
             if has_inversion:
-                pg = PointGroup.from_name("D", -1)
+                pg = PointGroup.from_name("D", -1, axes=axes)
             else:
-                pg = PointGroup.from_name("C", -1)
+                pg = PointGroup.from_name("C", -1, axes=axes)
         elif self.coord_data.rotor_type == RotorTypes.Spherical:
             n_c2 = 0
             for ax in self.rotation_axis_iterator():
@@ -668,26 +731,28 @@ class PointGroupIdentifier:
                     if n_c2 >= 15: break
             if n_c2 >= 15:
                 c5_axis = None
-                for ax in self.rotation_face_iterator():
+                # C5 axes pass through vertices, so check atom directions as well as face normals
+                for ax in itertools.chain(self.rotation_axis_iterator(), self.rotation_face_iterator()):
                     elem = RotationElement(5, ax)
                     if self.check_element(elem):
                         c5_axis = elem.axis
                         elements.append(elem)
                         break
                 else:
-                    raise ValueError("couldn't identify C4 axis for O-type structure")
+                    raise ValueError("couldn't identify C5 axis for I-type structure")
                 axes = nput.view_matrix(
                     c5_axis,
                     view_vector=elements[-2].axis,  # arbitrary C2,
                     output_order=['x', 'y', 'z']
                 )
                 if has_inversion:
-                    return PointGroup.from_name("Ih", axes=axes)
+                    pg = PointGroup.from_name("Ih", axes=axes)
                 else:
-                    return PointGroup.from_name("I", axes=axes)
+                    pg = PointGroup.from_name("I", axes=axes)
             elif n_c2 >= 9:
                 c4_axis = None
-                for ax in self.rotation_face_iterator():
+                # C4 axes pass through vertices or face centers, so check both
+                for ax in itertools.chain(self.rotation_axis_iterator(), self.rotation_face_iterator()):
                     elem = RotationElement(4, ax)
                     if self.check_element(elem):
                         c4_axis = elem.axis
@@ -831,12 +896,15 @@ class PointGroupIdentifier:
                             output_order=['x', 'y', 'z']
                         )
                         # check for s_d plane
-                        elem = ReflectionElement(c2_axis)
+                        # sigma_d planes contain the primary axis and bisect adjacent C2' axes, so
+                        # their normals sit at pi/2 + pi/(2n) from a C2' axis (for odd n this is
+                        # another C2' axis, for even n it is not)
+                        sd_normal = nput.rotation_matrix(
+                            primary_axis,
+                            np.pi / 2 + np.pi / (2 * group_order)
+                        ) @ c2_axis
+                        elem = ReflectionElement(sd_normal)
                         has_sd = self.check_element(elem)
-                        if not has_sd:
-                            ax = axes[:, 2]
-                            elem = ReflectionElement(ax)
-                            has_sd = self.check_element(elem)
                         if has_sd:
                             elements.append(elem)
                             pg = PointGroup.from_name("Dd", group_order, axes=axes)
@@ -845,12 +913,7 @@ class PointGroupIdentifier:
                     else:
                         #TODO: throw in a special case for C2v
                         sv_axis = None
-                        for ax in self.reflection_plane_iterator():
-                            if np.abs(np.dot(ax, primary_axis)) < 1 - 1e-2:  # not parallel
-                                ax = np.cross(primary_axis, ax)
-                            else:
-                                ax = np.cross(np.cross(ax, primary_axis), primary_axis) # remove any tolerances
-                            if np.linalg.norm(ax) < 1e-2: continue
+                        for ax in self.vertical_plane_normal_iterator(primary_axis):
                             elem = ReflectionElement(ax)
                             if self.check_element(elem):
                                 sv_axis = ax
@@ -870,21 +933,19 @@ class PointGroupIdentifier:
                             )
                             elem = ImproperRotationElement(2*group_order, primary_axis)
                             if self.check_element(elem):
-                                pg = PointGroup.from_name("S", group_order, axes=axes)
+                                elements.append(elem)
+                                pg = PointGroup.from_name("S", 2*group_order, axes=axes)
                             else:
                                 pg = PointGroup.from_name("C", group_order, axes=axes)
             else:
                 if has_inversion:
-                    pg = PointGroup.from_name("Ci")
+                    pg = PointGroup.from_name("S", 2) # Ci
                 else:
-                    primary_axis = np.array([0, 0, 1])
                     sd_axis = None
                     for ax in self.reflection_plane_iterator():
-                        if np.abs(np.dot(ax, primary_axis)) < 1 - 1e-2:  # not parallel
-                            ax = np.cross(primary_axis, ax)
-                        else:
-                            ax = np.cross(np.cross(ax, primary_axis), primary_axis) # remove any tolerances
+                        # with no rotation axis the candidate normals are used as-is
                         if np.linalg.norm(ax) < 1e-2: continue
+                        ax = ax / np.linalg.norm(ax)
                         elem = ReflectionElement(ax)
                         if self.check_element(elem):
                             sd_axis = ax
@@ -905,7 +966,7 @@ class PointGroupIdentifier:
 
 def identify_point_group(
         coords, masses=None, groups=None,
-        tol=1e-8, mass_tol=1, mom_tol=1,
+        tol=1e-8, mass_tol=1, mom_tol=None,
         grouping_tol=1e-2,
         realign=True,
         verbose=False

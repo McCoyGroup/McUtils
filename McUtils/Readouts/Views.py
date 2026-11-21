@@ -299,8 +299,8 @@ def as_readout_node(obj, caption=None, dispatch=True, **opts):
     """
     Turn a displayable or data object into a readout node:
 
-    * readout nodes pass through; a `Readout` becomes a section; objects with ``to_readout``
-      contribute their readout as a section
+    * readout nodes pass through; a `Readout` becomes a section; registered adapters take
+      precedence over built-in conversions and objects' own ``to_readout`` methods
     * McUtils `Graphics`: matplotlib/SVG backends -> `ReadoutPlot`; ``x3d`` -> `ReadoutScene`
       (HTML); ``mesh3D`` -> `ReadoutScene` (HTML + PowerPoint)
     * `X3D` objects -> `ReadoutScene`; `Mesh3DAnimation` -> animated `ReadoutScene`
@@ -308,7 +308,8 @@ def as_readout_node(obj, caption=None, dispatch=True, **opts):
     * JHTML elements / Apps components -> `ReadoutHTML`; PowerPoint primitives -> `ReadoutPresML`
     * `TabularData`/`FieldSet`/`ArrayData`, pandas DataFrames, dicts, arrays, PNG bytes, strings
 
-    ``dispatch=False`` skips the object's own ``to_readout`` (used by adapters that implement it).
+    ``dispatch=False`` skips registered adapters and the object's own ``to_readout`` (used by
+    adapters to embed the underlying view without dispatching back to themselves).
     """
     if isinstance(obj, Readout):
         children = obj.children
@@ -318,6 +319,10 @@ def as_readout_node(obj, caption=None, dispatch=True, **opts):
                               state=obj.state,bind=obj.bind,javascript_path=obj.javascript_path)
     if isinstance(obj, ReadoutNode):
         return obj
+    if dispatch:
+        from .Interface import find_readout_adapter, to_readout
+        if find_readout_adapter(obj) is not None:
+            return as_readout_node(to_readout(obj), **opts)
     if isinstance(obj, (TabularData,)):
         return ReadoutTable(obj, **opts)
     if isinstance(obj, FieldSet):
@@ -340,7 +345,7 @@ def as_readout_node(obj, caption=None, dispatch=True, **opts):
     if cls_name == "X3D" and hasattr(obj, "to_widget"):
         return ReadoutScene(html=obj, caption=caption, **opts)
     if dispatch and hasattr(obj, "to_readout") and not isinstance(obj, type):
-        return as_readout_node(obj.to_readout(), **opts)
+        return as_readout_node(to_readout(obj), **opts)
     if hasattr(obj, "format_tex"):
         kind = cls_name
         if kind in ("TeXTable", "Table", "TeXArray", "Array", "TeXBlock"):

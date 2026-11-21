@@ -75,10 +75,18 @@ class PointGroup(metaclass=abc.ABCMeta):
         :return: Constructor keyword arguments for a modified point-group copy.
         :rtype: dict
         """
+        # cached data are passed through without being computed; cached elements are only
+        # kept if the axes they were embedded in are unchanged
+        if dev.is_default(axes):
+            axes = self._axes
+            if dev.is_default(elements):
+                elements = self._elements
+        elif dev.is_default(elements):
+            elements = None
         return dict(
-            character_table=self.character_table if dev.is_default(character_table) else character_table,
-            elements=elements if dev.is_default(elements) else elements,
-            axes=axes if dev.is_default(axes) else axes,
+            character_table=self._character_table if dev.is_default(character_table) else character_table,
+            elements=elements,
+            axes=axes,
         )
     def modify(self,
                character_table=dev.default,
@@ -127,6 +135,40 @@ class PointGroup(metaclass=abc.ABCMeta):
         :rtype: str
         """
         return self.get_name()
+    @abc.abstractmethod
+    def get_rotational_symmetry_number(self) -> int:
+        """
+        The rotational symmetry number, i.e. the order of the group's proper-rotation subgroup.
+
+        :return: the symmetry number
+        :rtype: int
+        """
+        ...
+    @property
+    def rotational_symmetry_number(self) -> int:
+        """
+        The rotational symmetry number, i.e. the order of the group's proper-rotation subgroup
+        (1 for C∞v, 2 for D∞h)
+        """
+        return self.get_rotational_symmetry_number()
+
+    @abc.abstractmethod
+    def get_chirality(self) -> bool:
+        """
+        Whether the group contains only proper rotations, i.e. whether a structure with this
+        point group is non-superimposable on its mirror image.
+
+        :return: the chirality flag
+        :rtype: bool
+        """
+        ...
+    @property
+    def chiral(self) -> bool:
+        """
+        Whether the group has no improper elements (reflections, inversion, improper rotations)
+        """
+        return self.get_chirality()
+
     def __repr__(self):
         """
         **LLM Docstring**
@@ -509,7 +551,9 @@ class PointGroup(metaclass=abc.ABCMeta):
         """
         return self.modify(
             axes=tf @ self.axes,
-            elements=[e.transform(tf) for e in self.elements]
+            # elements are generated lazily in the new axes if they haven't been computed yet,
+            # which also lets the (infinite) linear groups be transformed
+            elements=None if self._elements is None else [e.transform(tf) for e in self._elements]
         )
 
     def get_matrices(self, only_class_representatives=True):
@@ -666,6 +710,29 @@ class NamedPointGroup(PointGroup):
         """
         return self.group.value
 
+    _rotational_symmetry_numbers = {
+        NamedPointGroups.T: 12, NamedPointGroups.Td: 12, NamedPointGroups.Th: 12,
+        NamedPointGroups.O: 24, NamedPointGroups.Oh: 24,
+        NamedPointGroups.I: 60, NamedPointGroups.Ih: 60,
+        NamedPointGroups.Cs: 1
+    }
+    def get_rotational_symmetry_number(self) -> int:
+        """
+        The order of the proper-rotation subgroup (T: 12, O: 24, I: 60, Cs: 1).
+
+        :return: the symmetry number
+        :rtype: int
+        """
+        return self._rotational_symmetry_numbers[self.group]
+    def get_chirality(self) -> bool:
+        """
+        Whether the group is one of the purely rotational groups T, O, I.
+
+        :return: the chirality flag
+        :rtype: bool
+        """
+        return self.group in {NamedPointGroups.T, NamedPointGroups.O, NamedPointGroups.I}
+
     def get_character_table(self):
         """
         **LLM Docstring**
@@ -750,6 +817,43 @@ class ParametrizedPointGroup(PointGroup):
         """
         return self.group.value[:1] + str(self.n) + self.group.value[1:]
 
+    @property
+    def linear(self) -> bool:
+        """
+        Whether this is one of the linear groups, C∞v (`C` with `n=-1`) or D∞h (`D` with `n=-1`)
+        """
+        return self.n is not None and self.n < 0
+    def get_rotational_symmetry_number(self) -> int:
+        """
+        The order of the proper-rotation subgroup: `n` for Cn, Cnv, Cnh; `2n` for Dn, Dnh, Dnd;
+        `n/2` for Sn; 1 for C∞v and 2 for D∞h.
+
+        :return: the symmetry number
+        :rtype: int
+        """
+        g = self.group
+        if self.linear:
+            return 2 if g == ParametrizedPointGroups.D else 1
+        if g in {ParametrizedPointGroups.C, ParametrizedPointGroups.Cv, ParametrizedPointGroups.Ch}:
+            return self.n
+        elif g in {ParametrizedPointGroups.D, ParametrizedPointGroups.Dh, ParametrizedPointGroups.Dd}:
+            return 2 * self.n
+        elif g == ParametrizedPointGroups.S:
+            return self.n // 2
+        else:
+            raise ValueError(f"no symmetry number for group family {g}")
+    def get_chirality(self) -> bool:
+        """
+        Whether the group is a purely rotational Cn or Dn (the linear groups are achiral).
+
+        :return: the chirality flag
+        :rtype: bool
+        """
+        return (
+                not self.linear
+                and self.group in {ParametrizedPointGroups.C, ParametrizedPointGroups.D}
+        )
+
     def get_character_table(self):
         """
         **LLM Docstring**
@@ -759,6 +863,8 @@ class ParametrizedPointGroup(PointGroup):
         :return: The square character table with irreducible representations along rows.
         :rtype: np.ndarray
         """
+        if self.linear:
+            raise NotImplementedError(f"no finite character table for the linear group {self.name}")
         return CharacterTable.point_group(self.group.value, self.n)
     def get_all_character_matrices(self):
         """

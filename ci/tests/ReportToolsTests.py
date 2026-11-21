@@ -70,7 +70,7 @@ class ReadingTests(unittest.TestCase):
         _, _, tools = make()
         self.assertEqual(tools.names(), ["list_sources", "describe_source", "peek", "values", "outline", "compile", "checkpoint", "diff",
                                          "apply_template", "add_heading", "add_readout", "add_text", "set_caption",
-                                         "edit_text", "move", "move_section", "remove", "move_source"])
+                                         "edit_text", "move", "move_section", "remove", "move_source", "apply_edits"])
         self.assertIn("render", make(renderer=True, out_dir="/tmp/x")[2].names())
         with self.assertRaises(ValueError):
             report_toolset(ReportDocument("x"), toy_catalog(), renderer=ReportRenderer(toy_catalog()))
@@ -144,9 +144,9 @@ class ReceiptTests(unittest.TestCase):
     def test_mutating_tools_return_a_receipt_not_the_outline(self):
         doc, _, tools = make()
         v = ok(tools.call("add_heading", {"text": "A"}))
-        self.assertEqual(v, {"ok": True, "block_id": "h1", "n_blocks": 1, "revision": 1})
+        self.assertEqual(v, {"ok": True, "block_id": "h1", "n_blocks": 1, "revision": 1, "order": "h1 A:"})
         v = ok(tools.call("apply_template", {"handle": "water"}))
-        self.assertEqual(sorted(v), ["added", "locked", "n_blocks", "ok", "placeholders", "revision", "skipped_unavailable"])
+        self.assertEqual(sorted(v), ["added", "locked", "n_blocks", "ok", "order", "placeholders", "revision", "skipped_unavailable"])
         self.assertEqual((v["n_blocks"], v["revision"]), (5, 2))
         for name, args in (("move", {"block_id": "h2", "after": "start"}), ("remove", {"block_id": "h2"}),
                            ("edit_text", {"block_id": "h1", "text": "B"})):
@@ -184,7 +184,7 @@ class CompileAndDiffTests(unittest.TestCase):
         self.assertEqual(c["baselines"], ["start", "template"])
         self.assertNotIn("changes_since_last_compile", c)
         self.assertEqual(c["grounding"], {"policy": "grounded", "rel_tol": 1e-3, "small_int_max": 10, "year_range": [1900, 2100],
-                                       "derived": True, "apply_edits": False, "unit_style": "unicode"})
+                                       "derived": True, "apply_edits": True, "unit_style": "unicode"})
         ok(self.tools.call("add_text", {"text": "Value 1648.23.", "cites": ["r2"]}))
         c = ok(self.tools.call("compile"))
         self.assertEqual(c["text_status"], {"template": 2, "checked": 1})
@@ -687,7 +687,7 @@ class SubprocessServerTests(unittest.TestCase):
             self.assertFalse(by_id[5]["result"]["isError"], by_id[5])
             comp = json.loads(by_id[6]["result"]["content"][0]["text"])
             self.assertEqual(comp["grounding"], {"policy": "grounded", "rel_tol": 1e-5, "small_int_max": 3,
-                                                 "year_range": None, "derived": True, "apply_edits": False, "unit_style": "unicode"})
+                                                 "year_range": None, "derived": True, "apply_edits": True, "unit_style": "unicode"})
             self.assertEqual(comp["revision"], 2)
             self.assertNotIn("outline", json.loads(by_id[3]["result"]["content"][0]["text"]))
             text = open(md).read()
@@ -814,8 +814,11 @@ class HintTests(unittest.TestCase):
         from McUtils.Readouts.Reports import REPORT_INSTRUCTIONS
         _, _, tools = make(renderer=True, out_dir="/tmp/x")
         for name in tools.names():
-            self.assertIn(name, REPORT_INSTRUCTIONS, name)
-        for phrase in ("not listed", "locked", "since='template'", "no_numbers", "under"):
+            if name != "apply_edits":          # described by APPLY_EDITS_NOTE, added when the tool is offered
+                self.assertIn(name, REPORT_INSTRUCTIONS, name)
+            else:
+                self.assertIn(name, tools.instructions)
+        for phrase in ("not listed", "locked", "since='template'", "under"):
             self.assertIn(phrase, REPORT_INSTRUCTIONS, phrase)
         self.assertNotIn("sets a checkpoint", REPORT_INSTRUCTIONS)
 

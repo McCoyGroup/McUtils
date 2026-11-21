@@ -476,6 +476,158 @@ class ConstrainedZMatrixTests(unittest.TestCase):
             errors.append(error)
         self.assertGreater(errors[0], 5 * errors[1])
 
+    def test_constraint_jacobian_omits_only_reference_independent_rows(self):
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        xyz = np.concatenate([self.xyz, [[3.0, 2.0, 1.0]]])
+        ordering = co.chain_zmatrix(7)
+        source = co.cartesian_to_zmatrix(xyz, ordering)
+        target = float(nput.pts_norms(xyz[6], xyz[5])) + .02
+        solver = module._ZMatrixConstraintSolver(
+            source.coords, ordering, {(0, 5): 1.5, (6, 5): target}
+        )
+        outside = np.flatnonzero([c[0] == 6 for c in solver.native_coords])
+        self.assertTrue(len(outside) == 3)
+        self.assertFalse(np.isin(outside, solver.geometry_native_indices).any())
+        # Only the explicitly fixed distance is removed from optimization.
+        self.assertTrue(np.isin(outside[1:], solver.free).all())
+        values, jacobian = solver._geometry(solver.q0)
+        np.testing.assert_array_equal(jacobian[:, outside], 0.)
+        perturbed = solver.q0.copy()
+        perturbed[outside[1:]] += .001
+        np.testing.assert_allclose(solver._geometry(perturbed)[0], values, atol=1.e-13)
+        matrix, info = solver.solve()
+        self.assertTrue(info['converged'])
+        self.assert_constraints(matrix, ordering, {(0, 5): 1.5, (6, 5): target})
+
+    def test_stationarity_certificate_avoids_unnecessary_secondary_optimizer(self):
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        native = co.extract_zmatrix_internals(self.ordering, canonicalize=False)
+        restrictions = {c: {'delta_bounds': (-3.e-5, 3.e-5) if len(c) == 2 else (-.1, .1)}
+                        for c in native}
+        target = float(nput.pts_norms(self.xyz[0], self.xyz[5])) + .02
+        restrictions[(0, 5)] = target
+        solver = module._ZMatrixConstraintSolver(self.z.coords, self.ordering, restrictions)
+        with mock.patch('scipy.optimize.lsq_linear', side_effect=AssertionError('unneeded dual iteration')):
+            matrix, info = solver.solve()
+        self.assertTrue(info['converged'])
+        self.assertLessEqual(info['optimality'], solver.optimality_tol)
+        self.assert_constraints(matrix, self.ordering, {(0, 5): target})
+
+    def test_stationarity_fallback_cannot_certify_a_nonstationary_bound(self):
+        from scipy.optimize import lsq_linear
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        coord = tuple(self.ordering[1][:2])
+        solver = module._ZMatrixConstraintSolver(
+            self.z.coords, self.ordering, {coord: {'delta_bounds': (-.1, .1)}}
+        )
+        u = np.zeros(len(solver.free))
+        index = int(np.flatnonzero(solver.free == solver.native_map[module.canonicalize_internal(coord)])[0])
+        u[index] = solver.uupper[index]
+        with mock.patch('scipy.optimize.lsq_linear', wraps=lsq_linear) as bounded:
+            error = solver._optimality(u, np.empty(0), np.empty((0, len(u))))
+        self.assertGreater(error, solver.optimality_tol)
+        self.assertEqual(bounded.call_args.kwargs['method'], 'bvls')
+        self.assertEqual(bounded.call_args.kwargs['max_iter'], 100)
+
+
+    def test_optimizer_tolerance_is_independent_of_acceptance(self):
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        # Check the standard public conversion forwards the stopping option.
+        with mock.patch.object(module.nput, 'scipy_minimize', wraps=module.nput.scipy_minimize) as minimize:
+            solved = self.coordinates().convert(
+                co.ZMatrixCoordinates, constraints={(0, 5): 1.5},
+                constraint_options={'optimizer_tolerance': 1.e-10}
+            )
+        self.assertEqual(minimize.call_args.kwargs['tol'], 1.e-10)
+        info = solved.converter_options['constraint_result']
+        self.assertEqual(info['tolerances']['feasibility'], 1.e-8)
+        self.assertEqual(info['tolerances']['stationarity'], 1.e-6)
+        self.assertEqual(info['tolerances']['optimizer'], 1.e-10)
+        self.assertEqual(info['failed_checks'], [])
+        native = module._ZMatrixConstraintSolver(self.z.coords, self.ordering, {}, tol=1.e-11)
+        self.assertAlmostEqual(native.optimizer_tol, 1.e-13)
+        for bad in (0., -1., np.nan, np.inf):
+            with self.assertRaisesRegex(ValueError, 'optimizer_tolerance'):
+                module._ZMatrixConstraintSolver(self.z.coords, self.ordering, {}, optimizer_tolerance=bad)
+
+    def test_failed_checks_explain_rejection_after_optimizer_success(self):
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        target = float(nput.pts_norms(self.xyz[0], self.xyz[5])) + .02
+        solver = module._ZMatrixConstraintSolver(
+            self.z.coords, self.ordering, {(0, 5): target}, raise_on_failure=False
+        )
+        # A successful optimizer status alone cannot certify unchanged, infeasible input.
+        class Result:
+            nit = 0
+            message = 'synthetic successful stopping status'
+        with mock.patch.object(module.nput, 'scipy_minimize',
+                               side_effect=lambda u, *a, **k: (True, u, Result())):
+            matrix, info = solver.solve()
+        self.assertTrue(info['optimizer_success'])
+        self.assertFalse(info['converged'])
+        self.assertIn('constraints', info['failed_checks'])
+        self.assertGreater(info['residuals'][(0, 5)], info['constraint_tolerances'][(0, 5)])
+
+
+    def test_lazy_constraint_values_upgrade_cached_jacobian(self):
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        solver = module._ZMatrixConstraintSolver(self.z.coords, self.ordering, {(0, 5): 1.5})
+        u = np.clip(np.zeros(len(solver.free)), solver.ulower, solver.uupper)
+        with mock.patch.object(solver.native_spec, 'get_expansion', wraps=solver.native_spec.get_expansion) as native:
+            q, values, jacobian = solver._evaluate(u, derivatives=False)
+            self.assertIsNone(jacobian)
+            self.assertEqual(native.call_count, 0)
+            q2, values2, jacobian2 = solver._evaluate(u)
+            self.assertIsNotNone(jacobian2)
+            self.assertEqual(native.call_count, 1)
+            np.testing.assert_array_equal(q2, q)
+            np.testing.assert_allclose(values2, values, atol=1.e-14, rtol=0.)
+            solver._evaluate(u)
+            solver._evaluate(u, derivatives=False)
+            self.assertEqual(native.call_count, 1)
+
+    def test_slsqp_stops_at_native_acceptance_without_faking_scipy_success(self):
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        original = module.nput.scipy_minimize
+        def optimize(*args, **kwargs):
+            self.assertIn('callback', kwargs['optimizer_settings'])
+            result = original(*args, **kwargs)
+            # SciPy may translate the callback stop into a status-99 result.
+            self.assertFalse(result[-1].success)
+            self.assertEqual(result[-1].status, 99)
+            return result
+        with mock.patch.object(module.nput, 'scipy_minimize', side_effect=optimize):
+            solved = self.coordinates().convert(co.ZMatrixCoordinates, constraints={(0, 5): 1.5})
+        info = solved.converter_options['constraint_result']
+        self.assertTrue(info['converged'])
+        self.assertFalse(info['optimizer_success'])
+        self.assertEqual(info['failed_checks'], [])
+        self.assert_constraints(solved, self.ordering, {(0, 5): 1.5})
+
+    def test_early_acceptance_rejects_bad_stationarity_and_unrelated_stop(self):
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        with mock.patch.object(module._ZMatrixConstraintSolver, '_optimality', return_value=.1):
+            solved = self.coordinates().convert(co.ZMatrixCoordinates, constraints={(0, 5): 1.5},
+                constraint_options={'raise_on_failure': False, 'max_iterations': 3})
+        self.assertFalse(solved.converter_options['constraint_result']['converged'])
+        self.assertIn('stationarity', solved.converter_options['constraint_result']['failed_checks'])
+        with mock.patch.object(module.nput, 'scipy_minimize', side_effect=StopIteration):
+            with self.assertRaises(StopIteration):
+                self.coordinates().convert(co.ZMatrixCoordinates, constraints={(0, 5): 1.5})
+
+    def test_early_acceptance_can_be_disabled(self):
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        original = module.nput.scipy_minimize
+        def optimize(*args, **kwargs):
+            self.assertNotIn('callback', kwargs['optimizer_settings'])
+            return original(*args, **kwargs)
+        with mock.patch.object(module.nput, 'scipy_minimize', side_effect=optimize):
+            solved = self.coordinates().convert(co.ZMatrixCoordinates, constraints={(0, 5): 1.5},
+                constraint_options={'early_convergence': False})
+        self.assertTrue(solved.converter_options['constraint_result']['converged'])
+        for bad in (1, None, 'yes'):
+            with self.assertRaisesRegex(ValueError, 'early_convergence'):
+                module._ZMatrixConstraintSolver(self.z.coords, self.ordering, {}, early_convergence=bad)
 
 if __name__ == '__main__':
     unittest.main()

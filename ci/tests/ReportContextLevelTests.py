@@ -42,8 +42,8 @@ class LevelTests(unittest.TestCase):
         self.assertEqual(set(names[1]), set(LEVEL_TOOLS[1]) - {"render"})
         for gone in ("list_sources", "describe_source", "outline", "checkpoint", "move", "apply_edits"):
             self.assertNotIn(gone, names[1])
-        for lvl in (1, 2, 3):
-            self.assertNotIn("apply_edits", names[lvl], "apply_edits is never part of a level")
+        for lvl in (2, 3):
+            self.assertIn("apply_edits", names[lvl], "apply_edits is part of the standard and full levels")
         self.assertLess(len(names[1]), len(names[2]))
         self.assertEqual(set(names[3]), set(names[2]))
 
@@ -78,35 +78,34 @@ class LevelTests(unittest.TestCase):
         _, t3 = make(3)
         self.assertIn("- s0: Source s0; Structure [summary]; Vibrations [frequencies]; optional: picture", t1.instructions)
         self.assertLess(len(t1.instructions), len(t2.instructions))
-        for t in (t1, t2, t3):
-            self.assertNotIn("apply_edits", t.instructions)
+        self.assertNotIn("apply_edits", t1.instructions)
+        for t in (t2, t3):
+            self.assertIn("apply_edits", t.instructions)
         self.assertIn("Why the rules", t3.instructions)
         self.assertNotIn("Why the rules", t2.instructions)
         self.assertIn("listed below", t2.instructions)
         self.assertIn("Start with list_sources", report_instructions(None, 2))
         self.assertEqual(report_instructions(None, 2, derived=False), REPORT_INSTRUCTIONS)
+        self.assertNotIn("apply_edits", report_instructions(None, 2, derived=False))
         for lvl, tools in ((1, t1), (2, t2), (3, t3)):
             for name in tools.names():
                 if name not in ("compile", "list_sources", "describe_source", "add_heading", "add_readout",
                                 "set_caption", "edit_text", "render") or lvl > 1:
                     self.assertIn(name, tools.instructions, (lvl, name))
 
-    def test_every_level_strongly_encourages_placeholders(self):
+    def test_every_level_explains_placeholders(self):
         for lvl in (1, 2, 3):
             _, tools = make(lvl)
             text = " ".join(tools.instructions.split())
-            lead = "WRITE VALUES FROM THE DATA AS PLACEHOLDERS" if lvl == 1 else "WRITE VALUES AS PLACEHOLDERS"
-            self.assertIn(lead, text, lvl)
             self.assertIn("{r3.frequency[2]}", text, lvl)
-            self.assertIn("unit", text.split(lead, 1)[1][:600], lvl)
-            self.assertIn("never mistyped" if lvl == 1 else "you never copy a digit", text, lvl)
+            self.assertIn("do not type", text, lvl)
             self.assertIn("{=300 K}", text, lvl)               # a number from outside the data has its own marker
             self.assertNotIn("ungrounded", text, lvl)           # the number check is only described when it is on
             desc = {t["name"]: t["description"] for t in tools.tools()}
             for name in ("add_text", "set_caption"):
                 self.assertIn("placeholder", desc[name], (lvl, name))
             if lvl > 1:
-                self.assertIn("WRITE VALUES FROM THE DATA AS PLACEHOLDERS", desc["add_text"])
+                self.assertIn("Quote data as placeholders", desc["add_text"])
 
     def test_derived_values_are_mentioned_only_when_on(self):
         for lvl in (1, 2, 3):
@@ -117,28 +116,29 @@ class LevelTests(unittest.TestCase):
             self.assertNotIn("mean(", {t["name"]: t["description"] for t in off.tools()}["add_text"], lvl)
         self.assertIn("mean(", {t["name"]: t["description"] for t in make(2, allow_derived=True)[1].tools()}["add_text"])
 
-    def test_apply_edits_is_off_by_default_at_every_level_and_on_with_the_flag(self):
-        for lvl in (1, 2, 3):
-            _, tools = make(lvl, apply_edits=True)
+    def test_apply_edits_is_part_of_levels_2_and_3_and_switchable(self):
+        for lvl in (2, 3):
+            _, tools = make(lvl)
             self.assertIn("apply_edits", tools.names(), lvl)
             self.assertIn("apply_edits", tools.instructions, lvl)
-            self.assertNotIn("apply_edits", make(lvl)[1].names(), lvl)
-        for kw in ({"include_tools": ["apply_edits"]}, {"exclude_tools": ["apply_edits"]}):
-            with self.assertRaises(ValueError):
-                make(2, **kw)
-        self.assertEqual(set(make(2, apply_edits=True)[1].names()) - set(make(2)[1].names()), {"apply_edits"})
-        _, tools = make(2, apply_edits=True)
-        self.assertTrue(ok(tools.call("compile"))["grounding"]["apply_edits"])
-        self.assertFalse(ok(make(2)[1].call("compile"))["grounding"]["apply_edits"])
+            _, off = make(lvl, apply_edits=False)
+            self.assertNotIn("apply_edits", off.names(), lvl)
+            self.assertNotIn("apply_edits", off.instructions, lvl)
+        _, on = make(1, apply_edits=True)
+        self.assertIn("apply_edits", on.names())
+        self.assertIn("apply_edits", on.instructions)
+        self.assertIn("apply_edits", make(1, include_tools=["apply_edits"])[1].names())
+        self.assertNotIn("apply_edits", make(2, exclude_tools=["apply_edits"])[1].names())
+        self.assertNotIn("apply_edits", make(1)[1].names())
 
-    def test_compact_receipts_carry_the_order(self):
+    def test_receipts_carry_the_order_at_every_level(self):
         doc, tools = make(1)
         v = ok(tools.call("apply_template", {"handle": "s0"}))
         self.assertEqual(v["order"], "h1 Structure: r1 | h2 Vibrations: r2")
         v = ok(tools.call("add_text", {"text": "Lowest {r2.frequency[1]} cm-1.", "under": "h2"}))
         self.assertEqual(v["order"], "h1 Structure: r1 | h2 Vibrations: r2 p1")
         doc2, tools2 = make(2)
-        self.assertNotIn("order", ok(tools2.call("apply_template", {"handle": "s0"})))
+        self.assertEqual(ok(tools2.call("apply_template", {"handle": "s0"}))["order"], "h1 Structure: r1 | h2 Vibrations: r2")
 
     def test_compact_peek_and_compile(self):
         doc, tools = make(1)

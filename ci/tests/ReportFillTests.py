@@ -27,6 +27,7 @@ def ok(result):
 def make(**kw):
     cat = toy_catalog(water=FillToy("water"))
     doc = ReportDocument("Fill", cat)
+    kw.setdefault("advice", True)      # these tests exercise the number notes, which are opt-in
     tools = report_toolset(doc, cat, **kw)
     ok(tools.call("apply_template", {"handle": "water"}))     # h1 r1 | h2 r2 (frequencies: 1648.23, 3832.71, 3943.88)
     assert [b.id for b in doc.blocks] == ["h1", "r1", "h2", "r2"], doc.outline()

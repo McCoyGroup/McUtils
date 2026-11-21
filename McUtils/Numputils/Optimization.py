@@ -17,6 +17,8 @@ __all__ = [
     "string_method_minimize",
     "scipy_minimize",
     "GradientDescentStepFinder",
+    "GradientFollowingStepFinder",
+    "SphericalGradientFollowingStepFinder",
     "NewtonStepFinder",
     "QuasiNewtonStepFinder",
     "ConjugateGradientStepFinder",
@@ -52,6 +54,10 @@ def lookup_method_name(method):
         'newton':NewtonStepFinder,
         'quasi-newton':QuasiNewtonStepFinder,
         'gradient-descent':GradientDescentStepFinder,
+        'gradient-following':GradientFollowingStepFinder,
+        'spherical-gradient-following':SphericalGradientFollowingStepFinder,
+        'gs2':SphericalGradientFollowingStepFinder,
+        'gonzalez-schlegel':SphericalGradientFollowingStepFinder,
         'eigenvalue-following':EigenvalueFollowingStepFinder,
         'eigenvector-following':EigenvalueFollowingStepFinder,
         'string':StringMethodStepFinder,
@@ -171,7 +177,9 @@ def iterative_step_minimize_step(step_predictor,
     :rtype: tuple
     """
     if unitary:
-        projector = vec_ops.orthogonal_projection_matrix(guess.T)
+        # Each member has its own tangent space. Transposing the whole batch
+        # would project out the span of every member from every other member.
+        projector = vec_ops.orthogonal_projection_matrix(guess[..., :, np.newaxis])
         if orthogonal_projector is not None:
             projector = projector @ orthogonal_projector[np.newaxis]
         if orthogonal_projection_generator is not None:
@@ -1706,6 +1714,263 @@ class GradientDescentStepFinder:
 
         return new_step_dir, jacobian
 
+class GradientFollowingStepFinder:
+    """Integrate a normalized downhill gradient with an Euler--Heun pair.
+
+    Coordinates must already carry the desired metric (mass-weighted Cartesian
+    coordinates for an IRC). ``step_size`` is the maximum integration interval;
+    trials are halved until their absolute Euler--Heun displacement difference
+    is below ``integration_tolerance`` and their energy does not increase.
+    Unlike an optimization line search, this controls the path integration
+    error. Uses the usual ``(guess, mask, projector) -> (step, gradient)`` API.
+    When using this finder directly, set ``gradient_tolerance`` to the outer
+    optimizer's ``tol`` (both default to 1e-8). The caller supplies the desired coordinate metric.
+    """
+    supports_hessian = False
+
+    def __init__(self, func, jacobian, step_size=.05,
+                 integration_tolerance=1e-4, min_step=1e-12,
+                 max_backtracks=40, gradient_tolerance=1e-8, logger=None):
+        for name, value in [('step_size', step_size),
+                            ('integration_tolerance', integration_tolerance),
+                            ('min_step', min_step),
+                            ('gradient_tolerance', gradient_tolerance)]:
+            if not np.isfinite(value) or value <= 0:
+                raise ValueError(f"{name} must be finite and positive")
+        if min_step > step_size:
+            raise ValueError("min_step must not exceed step_size")
+        if not isinstance(max_backtracks, (int, np.integer)) or max_backtracks < 1:
+            raise ValueError("max_backtracks must be a positive integer")
+        self.func = func
+        self.jac = jacobian
+        self.step_size = step_size
+        self.integration_tolerance = integration_tolerance
+        self.min_step = min_step
+        self.max_backtracks = max_backtracks
+        self.gradient_tolerance = gradient_tolerance
+        self.logger = logger
+
+    def __call__(self, guess, mask, projector=None):
+        mask = np.asarray(mask)
+
+        def gradient(points, indices, projection):
+            grad = np.asarray(self.jac(points, indices), dtype=float).reshape(points.shape)
+            if projection is not None:
+                grad = (grad[:, np.newaxis, :] @ projection).reshape(grad.shape)
+            if not np.all(np.isfinite(grad)):
+                raise ValueError("nonfinite gradient during gradient-following integration")
+            return grad
+
+        grad = gradient(guess, mask, projector)
+        norms = np.linalg.norm(grad, axis=-1)
+        # Match iterative_step_minimize's default max-component error metric.
+        active = np.flatnonzero(np.max(np.abs(grad), axis=-1) >= self.gradient_tolerance)
+        steps = np.zeros_like(guess)
+        if len(active) == 0:
+            return steps, grad
+        energy = np.asarray(self.func(guess, mask)).reshape(-1)
+        if not np.all(np.isfinite(energy)):
+            raise ValueError("nonfinite energy during gradient-following integration")
+        tangent = -grad / np.where(norms > 0, norms, 1)[:, np.newaxis]
+        intervals = np.full(len(guess), self.step_size)
+        for _ in range(self.max_backtracks):
+            points = guess[active]
+            h = intervals[active, np.newaxis]
+            euler_step = h * tangent[active]
+            projection = projector
+            if projector is not None and projector.ndim == 3 and len(projector) > 1:
+                projection = projector[active]
+            trial_grad = gradient(points + euler_step, mask[active], projection)
+            trial_norms = np.linalg.norm(trial_grad, axis=-1)
+            trial_tangent = -trial_grad / np.where(trial_norms > 0, trial_norms, 1)[:, np.newaxis]
+            heun_step = h * (tangent[active] + trial_tangent) / 2
+            trial_energy = np.asarray(self.func(points + heun_step, mask[active])).reshape(-1)
+            if not np.all(np.isfinite(trial_energy)):
+                raise ValueError("nonfinite energy during gradient-following integration")
+            error = np.linalg.norm(heun_step - euler_step, axis=-1)
+            overlap = np.sum(tangent[active] * trial_tangent, axis=-1)
+            accepted = ((error <= self.integration_tolerance)
+                        & (trial_energy <= energy[active]) & (overlap > 0))
+            # A stationary predictor can be an endpoint. Check the midpoint's
+            # tangent before accepting it, so a large step cannot skip a bend.
+            stationary = np.max(np.abs(trial_grad), axis=-1) < self.gradient_tolerance
+            if np.any(stationary):
+                stationary_indices = np.flatnonzero(stationary)
+                mid_projection = projection
+                if projection is not None and projection.ndim == 3 and len(projection) > 1:
+                    mid_projection = projection[stationary]
+                mid_grad = gradient(
+                    points[stationary] + euler_step[stationary] / 2,
+                    mask[active[stationary]], mid_projection
+                )
+                mid_norm = np.linalg.norm(mid_grad, axis=-1)
+                mid_tangent = -mid_grad / np.where(mid_norm > 0, mid_norm, 1)[:, np.newaxis]
+                endpoint_error = np.linalg.norm(
+                    h[stationary] * (mid_tangent - tangent[active[stationary]]), axis=-1
+                )
+                endpoint_energy = np.asarray(self.func(
+                    points[stationary] + euler_step[stationary], mask[active[stationary]]
+                )).reshape(-1)
+                stationary[stationary_indices] = (
+                    (endpoint_energy <= energy[active[stationary_indices]])
+                    & (endpoint_error <= self.integration_tolerance)
+                )
+                heun_step[stationary] = euler_step[stationary]
+                accepted |= stationary
+            accepted_indices = active[accepted]
+            steps[accepted_indices] = heun_step[accepted]
+            active = active[~accepted]
+            if len(active) == 0:
+                return steps, grad
+            intervals[active] /= 2
+            if np.any(intervals[active] < self.min_step):
+                break
+        raise RuntimeError(f"gradient-following integration failed to find a downhill step for batch indices {mask[active]}")
+
+
+
+class SphericalGradientFollowingStepFinder:
+    """Follow a gradient using the Gonzalez--Schlegel second-order construction.
+
+    In Euclidean working coordinates, predict a pivot half a ``step_size`` along
+    the downhill tangent and minimize on a sphere of that radius about the
+    pivot. The corrector uses ``iterative_step_minimize(unitary=True)`` with the
+    selected existing minimization step finder. Failed corrections, backward
+    turns, uphill steps, and steps crossing a stationary point are retried with
+    half the interval. No molecular metric or saddle initialization is assumed.
+
+    ``correction_tolerance`` bounds the norm of the sphere-tangent gradient in
+    working-coordinate units. ``correction_options`` configures the inner step
+    finder. Set ``gradient_tolerance`` to the outer runner's ``tol``; both default
+    to 1e-8. The returned gradient is the full allowed gradient at the input,
+    so vanishing correction residuals are not outer convergence criteria.
+    """
+    supports_hessian = False
+
+    def __init__(self, func, jacobian, step_size=.05,
+                 gradient_tolerance=1e-8, correction_tolerance=1e-8,
+                 max_correction_iterations=100, correction_method='quasi-newton',
+                 correction_options=None, min_step=1e-12,
+                 max_backtracks=40, logger=None):
+        for name, value in [('step_size', step_size),
+                            ('gradient_tolerance', gradient_tolerance),
+                            ('correction_tolerance', correction_tolerance),
+                            ('min_step', min_step)]:
+            if not np.isfinite(value) or value <= 0:
+                raise ValueError(f"{name} must be finite and positive")
+        for name, value in [('max_correction_iterations', max_correction_iterations),
+                            ('max_backtracks', max_backtracks)]:
+            if not isinstance(value, (int, np.integer)) or value < 1:
+                raise ValueError(f"{name} must be a positive integer")
+        if min_step > step_size:
+            raise ValueError("min_step must not exceed step_size")
+        self.func = func
+        self.jac = jacobian
+        self.step_size = step_size
+        self.gradient_tolerance = gradient_tolerance
+        self.correction_tolerance = correction_tolerance
+        self.max_correction_iterations = max_correction_iterations
+        self.correction_method = correction_method
+        self.correction_options = {} if correction_options is None else dict(correction_options)
+        self.min_step = min_step
+        self.max_backtracks = max_backtracks
+        self.logger = logger
+
+    def __call__(self, guess, mask, projector=None):
+        guess = np.asarray(guess, dtype=float)
+        mask = np.asarray(mask)
+        if guess.ndim != 2 or len(mask) != len(guess) or not np.all(np.isfinite(guess)):
+            raise ValueError("gradient-following guesses must be finite active coordinate batches")
+
+        def gradient(points, indices):
+            values = np.asarray(self.jac(points, indices), dtype=float).reshape(points.shape)
+            if not np.all(np.isfinite(values)):
+                raise ValueError("nonfinite gradient during spherical gradient following")
+            return values
+
+        def potential(points, indices):
+            values = np.asarray(self.func(points, indices), dtype=float).reshape(len(points))
+            if not np.all(np.isfinite(values)):
+                raise ValueError("nonfinite energy during spherical gradient following")
+            return values
+
+        grad = gradient(guess, mask)
+        projection = None
+        if projector is not None:
+            projection = np.broadcast_to(projector, guess.shape + (guess.shape[-1],))
+            grad = (grad[:, np.newaxis] @ projection).reshape(grad.shape)
+        norms = np.linalg.norm(grad, axis=-1)
+        active = np.flatnonzero(np.max(np.abs(grad), axis=-1) >= self.gradient_tolerance)
+        steps = np.zeros_like(guess)
+        if len(active) == 0:
+            return steps, grad
+        energy = potential(guess, mask)
+        tangents = -grad / np.where(norms > 0, norms, 1)[:, np.newaxis]
+        intervals = np.full(len(guess), self.step_size)
+        for _ in range(self.max_backtracks):
+            original_indices = mask[active]
+            radius = intervals[active] / 2
+            tangent = tangents[active]
+            pivot = guess[active] + radius[:, np.newaxis] * tangent
+            allowed = None if projection is None else projection[active]
+
+            def geometry(u, local_mask):
+                vectors = u
+                if allowed is not None:
+                    vectors = (vectors[:, np.newaxis] @ allowed[local_mask]).reshape(u.shape)
+                lengths = np.linalg.norm(vectors, axis=-1)
+                if np.any(lengths <= np.finfo(float).eps):
+                    raise ValueError("spherical corrector generated a zero direction")
+                unit = vectors / lengths[:, np.newaxis]
+                return pivot[local_mask] + radius[local_mask, np.newaxis] * unit, unit, lengths
+
+            def sphere_potential(u, local_mask):
+                points, _, _ = geometry(u, local_mask)
+                # Scale value and gradient together so the inner tolerance is
+                # a physical tangent-gradient tolerance, independent of radius.
+                return (potential(points, original_indices[local_mask]) - energy[active[local_mask]]) / radius[local_mask]
+
+            def sphere_gradient(u, local_mask):
+                points, unit, lengths = geometry(u, local_mask)
+                values = gradient(points, original_indices[local_mask])
+                values = values - unit * np.sum(values * unit, axis=-1)[:, np.newaxis]
+                if allowed is not None:
+                    values = (values[:, np.newaxis] @ allowed[local_mask]).reshape(values.shape)
+                return values / lengths[:, np.newaxis]
+
+            spec = dict(self.correction_options, method=self.correction_method,
+                        func=sphere_potential, jacobian=sphere_gradient)
+            unit, _, _ = iterative_step_minimize(
+                tangent, spec, unitary=True, prevent_oscillations=False,
+                max_displacement_norm=.5, use_max_for_error=False,
+                tol=self.correction_tolerance,
+                max_iterations=self.max_correction_iterations, logger=self.logger,
+                log_guess=False
+            )
+            local_mask = np.arange(len(active))
+            endpoint, unit, _ = geometry(unit, local_mask)
+            endpoint_gradient = gradient(endpoint, original_indices)
+            if allowed is not None:
+                endpoint_gradient = (endpoint_gradient[:, np.newaxis] @ allowed).reshape(endpoint_gradient.shape)
+            radial_gradient = np.sum(endpoint_gradient * unit, axis=-1)
+            residual = endpoint_gradient - radial_gradient[:, np.newaxis] * unit
+            stationary = np.max(np.abs(endpoint_gradient), axis=-1) < self.gradient_tolerance
+            accepted = (
+                (np.linalg.norm(residual, axis=-1) <= self.correction_tolerance)
+                & (potential(endpoint, original_indices) <= energy[active])
+                & (np.sum(unit * tangent, axis=-1) > 0)
+                & ((radial_gradient < 0) | stationary)
+            )
+            steps[active[accepted]] = endpoint[accepted] - guess[active[accepted]]
+            active = active[~accepted]
+            if len(active) == 0:
+                return steps, grad
+            intervals[active] /= 2
+            if np.any(intervals[active] < self.min_step):
+                break
+        raise RuntimeError(f"spherical gradient-following correction failed for batch indices {mask[active]}")
+
+
 class NetwonDirectHessianGenerator:
 
     line_search = ArmijoSearch
@@ -2132,7 +2397,7 @@ class QuasiNetwonHessianApproximator:
         """
         raise NotImplementedError("abstract")
 
-    def get_jacobian_updates(self, guess, mask, gradient_modifer=None):
+    def get_jacobian_updates(self, guess, mask, gradient_modifer=None, projector=None):
         """
         **LLM Docstring**
 
@@ -2150,6 +2415,11 @@ class QuasiNetwonHessianApproximator:
         new_jacs = self.jac(guess, mask)
         if gradient_modifer is not None:
             new_jacs = gradient_modifer(new_jacs, guess, mask)
+        if projector is not None:
+            # Constraint forces must not enter the inverse-Hessian update or
+            # its multiplication by the gradient. Projecting only the final
+            # step can otherwise create a false constrained stationary point.
+            new_jacs = (new_jacs[..., np.newaxis, :] @ projector).reshape(new_jacs.shape)
         if self.prev_jac is None:
             jac_diffs = new_jacs
         else:
@@ -2198,7 +2468,8 @@ class QuasiNetwonHessianApproximator:
         :return: `(step, gradient)`
         :rtype: tuple
         """
-        new_jacs, jacobian_diffs = self.get_jacobian_updates(guess, mask, gradient_modifer=gradient_modifer)
+        new_jacs, jacobian_diffs = self.get_jacobian_updates(
+            guess, mask, gradient_modifer=gradient_modifer, projector=projector)
         if self.prev_guess is None:
             new_hess = self.initialize_hessians(guess, mask)
         else:

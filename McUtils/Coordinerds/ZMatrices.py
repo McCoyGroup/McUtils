@@ -525,6 +525,17 @@ class _ZMatrixConstraintSolver:
     All optimization variables are scaled, independent Z-matrix entries. The
     Jacobian of each geometric constraint is analytic: (dq/dX)^+ (dc/dX).
     Its rigid-motion gauge is immaterial for internal-coordinate constraints.
+    The chain-rule solve uses only rows in the geometric constraints' recursive
+    Z-matrix reference dependencies. All optimization variables and coordinate
+    restrictions remain present, including variables outside that dependency set.
+    ``constraint_options['optimizer_tolerance']`` controls the optimizer stopping
+    rule independently of final feasibility (``tol``) and stationarity
+    (``optimality_tolerance``) checks. None preserves the historical stopping rule.
+    It never changes the permitted coordinate intervals.
+    With ``early_convergence=True`` (default), SLSQP also checks those same final
+    acceptance criteria after each major iteration and stops once all pass.
+    Set it False to retain the optimizer's own stopping policy for comparisons.
+    Analytic Jacobians are requested only when needed by the optimizer.
     This is deliberately private; CoordinateSet.convert is the public interface.
     """
 
@@ -533,6 +544,14 @@ class _ZMatrixConstraintSolver:
         from .Internals import InternalSpec
         self.tol = float(options.pop('tol', 1.e-8))
         self.optimality_tol = float(options.pop('optimality_tolerance', 1.e-6))
+        optimizer_tol = options.pop('optimizer_tolerance', None)
+        self.optimizer_tol = (min(self.tol * .01, 1.e-12) if optimizer_tol is None
+                              else float(optimizer_tol))
+        if not np.isfinite(self.optimizer_tol) or self.optimizer_tol <= 0:
+            raise ValueError("optimizer_tolerance must be positive and finite")
+        self.early_convergence = options.pop('early_convergence', True)
+        if not isinstance(self.early_convergence, (bool, np.bool_)):
+            raise ValueError("early_convergence must be True or False")
         self.max_iterations = options.pop('max_iterations', 300)
         self.raise_on_failure = options.pop('raise_on_failure', True)
         self.method = options.pop('method', 'slsqp').lower()
@@ -630,6 +649,22 @@ class _ZMatrixConstraintSolver:
                 index = native
             records.append(dict(coordinate=coord, native=native, index=index, specification=spec))
         self.geometry_spec = InternalSpec(geometry_coords, canonicalize=False) if geometry_coords else None
+        # A placed atom depends only on its row and recursively on its three
+        # references. Coordinates on other rows cannot change these geometric
+        # constraints. Keep all optimization variables and restrictions, but
+        # omit identically zero directions from the analytic chain-rule solve.
+        needed = np.zeros(self.natoms, dtype=bool)
+        if geometry_coords:
+            needed[[a for c in geometry_coords for a in c]] = True
+        for row in range(self.natoms - 1, -1, -1):
+            if needed[row]:
+                refs = self.row_order[row, 1:]
+                needed[refs[refs >= 0]] = True
+        self.geometry_native_indices = np.array([
+            i for i, c in enumerate(self.native_coords) if needed[ranks[c[0]]]
+        ], dtype=int)
+        self.geometry_native_terms = frozenset(self.geometry_native_indices)
+        self.geometry_cartesian_indices = (3 * np.flatnonzero(needed)[:, None] + np.arange(3)).ravel()
         self.geometry_kinds = np.array([len(c) - 2 for c in geometry_coords], dtype=int)
         self.geometry_scales = type_scales[self.geometry_kinds]
         self.records = records
@@ -750,32 +785,39 @@ class _ZMatrixConstraintSolver:
         values = expansion[0]
         if not derivatives:
             return values, None
-        forward = self.native_spec.get_expansion(carts, order=1, orthogonalize=False)[1]
-        forward = forward.reshape(3 * self.natoms, len(q)) / self.scales
+        indices = self.geometry_native_indices
+        forward = self.native_spec.get_expansion(
+            carts, order=1, orthogonalize=False, terms=self.geometry_native_terms
+        )[1]
+        forward = forward.reshape(3 * self.natoms, len(indices)) / self.scales[indices]
+        cartesian = self.geometry_cartesian_indices
+        forward = forward[cartesian]
         from scipy.linalg import lstsq
         # Solve the chain rule directly instead of forming a dense inverse. A
         # pivoted QR handles all constraint columns together and reports rank.
         transformed, _, rank, _ = lstsq(
-            forward, expansion[1].reshape(3 * self.natoms, -1),
+            forward, expansion[1].reshape(3 * self.natoms, -1)[cartesian],
             cond=self.rank_tol, lapack_driver='gelsy'
         )
-        if rank != len(q):
+        if rank != len(indices):
             raise ValueError("singular Z-matrix internal-coordinate Jacobian")
         # Input axes precede the output coordinate axis in McUtils expansions.
-        jacobian = transformed.T
+        jacobian = np.zeros((len(values), len(q)))
+        jacobian[:, indices] = transformed.T
         return values, jacobian
 
-    def _evaluate(self, u):
-        if self.cache is not None and np.array_equal(u, self.cache[0]):
+    def _evaluate(self, u, derivatives=True):
+        if (self.cache is not None and np.array_equal(u, self.cache[0])
+                and (not derivatives or self.cache[3] is not None)):
             return self.cache[1:]
         q = self.base.copy()
         q[self.free] = self.q0[self.free] + self.scales[self.free] * u
-        values, jacobian = self._geometry(q)
+        values, jacobian = self._geometry(q, derivatives=derivatives)
         angular = self.geometry_kinds == 2
         values[angular] = self.geometry_centers[angular] + self._wrap(
             values[angular] - self.geometry_centers[angular]
         )
-        jacobian = jacobian[:, self.free]
+        jacobian = None if jacobian is None else jacobian[:, self.free]
         self.cache = (u.copy(), q, values, jacobian)
         return q, values, jacobian
 
@@ -816,7 +858,21 @@ class _ZMatrixConstraintSolver:
             projector = np.eye(len(u))
         if active:
             matrix = projector @ np.array(active).T
-            multipliers = lsq_linear(matrix, -gradient, bounds=(0., np.inf), tol=1.e-12)
+            from scipy.linalg import lstsq
+            # A feasible multiplier vector is a stationarity certificate; it
+            # need not minimize the auxiliary least-squares objective. Clip
+            # negative roundoff in the unconstrained solution and accept only
+            # if the original infinity-norm criterion is already satisfied.
+            trial = np.maximum(lstsq(matrix, -gradient, cond=self.rank_tol,
+                                    lapack_driver='gelsy')[0], 0.)
+            residual = gradient + matrix @ trial
+            if np.max(np.abs(residual), initial=0.) <= self.optimality_tol:
+                return float(np.max(np.abs(residual), initial=0.))
+            # Dense active-set least squares reaches exact zero multipliers
+            # directly. Interior iterations can spend their budget approaching
+            # those zeros, although no Cartesian coordinate is changing.
+            multipliers = lsq_linear(matrix, -gradient, bounds=(0., np.inf),
+                                     method='bvls', tol=1.e-12, max_iter=100)
             gradient = gradient + matrix @ multipliers.x
         return float(np.max(np.abs(gradient), initial=0.))
 
@@ -960,6 +1016,29 @@ class _ZMatrixConstraintSolver:
             output.append(padded.reshape(input_shape * n + output_shape))
         return output, reference
 
+    def _convergence_checks(self, u, q, values, jacobian):
+        """The same physical acceptance criteria during and after optimization."""
+        residuals = self._residuals(q, values)
+        tolerances = np.array([r['tolerance'] for r in self.records])
+        optimality = self._optimality(u, values, jacobian) if len(u) else 0.
+        bound_error = np.max(np.maximum(self.lower - q, q - self.upper) / self.scales, initial=0.)
+        if len(q):
+            realized = self.native_spec.get_expansion(self._cartesians(q), order=0, orthogonalize=False)[0]
+            placement_delta = realized - q
+            placement_delta[self.kinds == 2] = self._wrap(placement_delta[self.kinds == 2])
+            placement_error = np.max(np.abs(placement_delta) / self.scales, initial=0.)
+        else:
+            placement_error = 0.
+        acceptance = dict(constraints=bool(np.all(residuals <= tolerances)),
+                          native_bounds=bool(bound_error <= self.tol),
+                          stationarity=bool(optimality <= self.optimality_tol),
+                          placement=bool(placement_error <= self.tol))
+        failed_checks = [name for name, passed in acceptance.items() if not passed]
+        converged = not failed_checks
+        return dict(residuals=residuals, optimality=float(optimality),
+                    bound_error=float(bound_error), placement_error=float(placement_error),
+                    acceptance=acceptance, failed_checks=failed_checks, converged=converged)
+
     def solve(self):
         from scipy.linalg import qr
         u = np.clip(np.zeros(len(self.free)), self.ulower, self.uupper)
@@ -967,6 +1046,7 @@ class _ZMatrixConstraintSolver:
         residuals = self._residuals(q, values)
         tolerances = np.array([r['tolerance'] for r in self.records])
         unchanged = np.array_equal(q, self.q0) and np.all(residuals <= tolerances)
+        accepted_check = None
         iterations, message, optimizer_success = 0, 'input already satisfies constraints', True
         if not unchanged and len(self.free):
             equality = np.flatnonzero(self.glower == self.gupper)
@@ -985,7 +1065,7 @@ class _ZMatrixConstraintSolver:
             if len(selected):
                 constraints.append(dict(
                     type='eq',
-                    fun=lambda v: (self._evaluate(v)[1][selected] - self.glower[selected]) / self.geometry_scales[selected],
+                    fun=lambda v: (self._evaluate(v, derivatives=False)[1][selected] - self.glower[selected]) / self.geometry_scales[selected],
                     jac=lambda v: self._evaluate(v)[2][selected] / self.geometry_scales[selected, np.newaxis]
                 ))
             for indices, side in ((inequalities[np.isfinite(self.glower[inequalities])], 1),
@@ -994,43 +1074,78 @@ class _ZMatrixConstraintSolver:
                     bound = self.glower if side == 1 else self.gupper
                     constraints.append(dict(
                         type='ineq',
-                        fun=lambda v, ix=indices, s=side, b=bound: s * (self._evaluate(v)[1][ix] - b[ix]) / self.geometry_scales[ix],
+                        fun=lambda v, ix=indices, s=side, b=bound: s * (self._evaluate(v, derivatives=False)[1][ix] - b[ix]) / self.geometry_scales[ix],
                         jac=lambda v, ix=indices, s=side: s * self._evaluate(v)[2][ix] / self.geometry_scales[ix, np.newaxis]
                     ))
             settings = dict(bounds=list(zip(self.ulower, self.uupper)), constraints=constraints)
             if self.method == 'trust-constr':
                 settings['factorization_method'] = 'SVDFactorization'
-            optimizer_success, u, result = nput.scipy_minimize(
-                u, lambda v: .5 * np.dot(self.weights[self.free], v ** 2),
-                jacobian=lambda v: self.weights[self.free] * v,
-                hessian=(lambda v: np.diag(self.weights[self.free])) if self.method == 'trust-constr' else None,
-                method=self.method, unitary=False, line_search=True,
-                tol=min(self.tol * .01, 1.e-12), max_iterations=self.max_iterations,
-                optimizer_settings=settings
-            )
-            iterations, message = int(result.nit), str(result.message)
+            accepted = None
+            checked_iterations = 0
+            if self.early_convergence and self.method == 'slsqp':
+                def check_iteration(v):
+                    nonlocal accepted, accepted_check, checked_iterations
+                    checked_iterations += 1
+                    qtrial, vtrial, jtrial = self._evaluate(v, derivatives=False)
+                    # Avoid costly stationarity and placement checks until feasible.
+                    if (np.any(self._residuals(qtrial, vtrial) > tolerances)
+                            or np.max(np.maximum(self.lower - qtrial, qtrial - self.upper) / self.scales,
+                                      initial=0.) > self.tol):
+                        return
+                    qtrial, vtrial, jtrial = self._evaluate(v)
+                    check = self._convergence_checks(v, qtrial, vtrial, jtrial)
+                    if check['converged']:
+                        accepted = np.array(v, copy=True)
+                        accepted_check = check
+                        raise StopIteration
+                settings['callback'] = check_iteration
+            try:
+                optimizer_success, u, result = nput.scipy_minimize(
+                    u, lambda v: .5 * np.dot(self.weights[self.free], v ** 2),
+                    jacobian=lambda v: self.weights[self.free] * v,
+                    hessian=(lambda v: np.diag(self.weights[self.free])) if self.method == 'trust-constr' else None,
+                    method=self.method, unitary=False, line_search=True,
+                    tol=self.optimizer_tol, max_iterations=self.max_iterations,
+                    optimizer_settings=settings
+                )
+            except StopIteration:
+                if accepted is None:
+                    raise
+                u = accepted
+                iterations, message = checked_iterations, 'native convergence checks satisfied'
+                # SciPy itself did not report successful termination.
+                optimizer_success = False
+            else:
+                if accepted is not None:
+                    # Some SciPy versions catch callback StopIteration themselves.
+                    u = accepted
+                    iterations, message = checked_iterations, 'native convergence checks satisfied'
+                    optimizer_success = False
+                else:
+                    iterations, message = int(result.nit), str(result.message)
             q, values, jacobian = self._evaluate(u)
             residuals = self._residuals(q, values)
         elif not unchanged:
             message = 'no free Z-matrix coordinates remain'
             optimizer_success = False
-        optimality = self._optimality(u, values, jacobian) if len(u) else 0.
-        bound_error = np.max(np.maximum(self.lower - q, q - self.upper) / self.scales, initial=0.)
-        if len(q):
-            realized = self.native_spec.get_expansion(self._cartesians(q), order=0, orthogonalize=False)[0]
-            placement_delta = realized - q
-            placement_delta[self.kinds == 2] = self._wrap(placement_delta[self.kinds == 2])
-            placement_error = np.max(np.abs(placement_delta) / self.scales, initial=0.)
-        else:
-            placement_error = 0.
-        converged = bool(np.all(residuals <= tolerances) and bound_error <= self.tol
-                         and optimality <= self.optimality_tol and placement_error <= self.tol)
+        check = (accepted_check if accepted_check is not None else
+                 self._convergence_checks(u, q, values, jacobian))
+        residuals = check['residuals']
+        optimality, bound_error, placement_error = (check[k] for k in ('optimality', 'bound_error', 'placement_error'))
+        acceptance, failed_checks, converged = (check[k] for k in ('acceptance', 'failed_checks', 'converged'))
         matrix = self._matrix(q)
         displacement = (q - self.q0) / self.scales
         info = dict(
             converged=converged, optimizer_success=bool(optimizer_success),
             message=message, iterations=iterations, optimality=optimality,
-            placement_error=float(placement_error),
+            placement_error=float(placement_error), bound_error=float(bound_error),
+            failed_checks=failed_checks, acceptance=acceptance,
+            tolerances=dict(feasibility=self.tol, stationarity=self.optimality_tol,
+                            optimizer=self.optimizer_tol),
+            constraint_tolerances={
+                r['coordinate']: float(t / (1. if len(r['coordinate']) == 2 else self.angle_factor))
+                for r, t in zip(self.records, tolerances)
+            },
             displacement_norm=float(np.sqrt(np.dot(self.weights, displacement ** 2))),
             residuals={r['coordinate']: float(v / (1. if len(r['coordinate']) == 2 else self.angle_factor))
                        for r, v in zip(self.records, residuals)},
@@ -1041,7 +1156,9 @@ class _ZMatrixConstraintSolver:
         )
         if not converged and self.raise_on_failure:
             raise ValueError(f"Z-matrix constraint solve failed: {message}; "
-                             f"residuals={info['residuals']}; optimality={optimality:g}")
+                             f"failed_checks={failed_checks}; "
+                             f"residuals={info['residuals']}; optimality={optimality:g}; "
+                             f"bound_error={bound_error:g}; placement_error={placement_error:g}")
         return matrix, info
 
 
