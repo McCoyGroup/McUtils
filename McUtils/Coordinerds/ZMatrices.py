@@ -525,8 +525,8 @@ class _ZMatrixConstraintSolver:
     All optimization variables are scaled, independent Z-matrix entries. The
     Jacobian of each geometric constraint is analytic: (dq/dX)^+ (dc/dX).
     Its rigid-motion gauge is immaterial for internal-coordinate constraints.
-    The chain-rule solve uses only rows in the geometric constraints' recursive
-    Z-matrix reference dependencies. All optimization variables and coordinate
+    The chain-rule solve uses complete local Z-matrix bases, with their upstream
+    rigid-motion gauges removed. All optimization variables and coordinate
     restrictions remain present, including variables outside that dependency set.
     ``constraint_options['optimizer_tolerance']`` controls the optimizer stopping
     rule independently of final feasibility (``tol``) and stationarity
@@ -649,26 +649,55 @@ class _ZMatrixConstraintSolver:
                 index = native
             records.append(dict(coordinate=coord, native=native, index=index, specification=spec))
         self.geometry_spec = InternalSpec(geometry_coords, canonicalize=False) if geometry_coords else None
-        # A placed atom depends only on its row and recursively on its three
-        # references. Coordinates on other rows cannot change these geometric
-        # constraints. Keep all optimization variables and restrictions, but
-        # omit identically zero directions from the analytic chain-rule solve.
-        needed = np.zeros(self.natoms, dtype=bool)
-        if geometry_coords:
-            needed[[a for c in geometry_coords for a in c]] = True
-        for row in range(self.natoms - 1, -1, -1):
-            if needed[row]:
-                refs = self.row_order[row, 1:]
-                needed[refs[refs >= 0]] = True
-        self.geometry_native_indices = np.array([
-            i for i, c in enumerate(self.native_coords) if needed[ranks[c[0]]]
-        ], dtype=int)
+        # A local complete Z-matrix determines internal geometry up to rigid
+        # motion. Stop at its own three-atom embedding instead of recursively
+        # retaining the full upstream placement frame. Different local systems
+        # get separate chain-rule solves; distant rings need not share a basis.
+        groups = {}
+        for i, coordinate in enumerate(geometry_coords):
+            needed = set(coordinate)
+            frontier = set(coordinate)
+            # Join paths in the distance-reference tree at their common root.
+            # Row ranks decrease on every parent step, so no all-pairs graph
+            # distances or full ancestor matrix is required.
+            while len(frontier) > 1:
+                last = max(frontier)
+                frontier.remove(last)
+                parent = int(self.row_order[last, 1])
+                frontier.add(parent)
+                needed.add(parent)
+            while True:
+                additions = set()
+                for position, row in enumerate(sorted(needed)):
+                    additions.update(self.row_order[row, 1:1 + min(position, 3)])
+                if additions.issubset(needed):
+                    break
+                needed.update(additions)
+            groups.setdefault(tuple(sorted(needed)), []).append(i)
+        self.geometry_blocks = []
+        for atoms, coordinates in groups.items():
+            atom_set = set(atoms)
+            indices = np.array([i for i, c in enumerate(self.native_spec.coords)
+                                if atom_set.issuperset(c.inds)], dtype=int)
+            self.geometry_blocks.append(dict(
+                atoms=atoms, coordinates=np.array(coordinates, dtype=int), native_indices=indices,
+                cartesian_indices=(3 * np.array(atoms)[:, None] + np.arange(3)).ravel()
+            ))
+        self.geometry_native_indices = np.array(sorted(set(
+            i for block in self.geometry_blocks for i in block['native_indices']
+        )), dtype=int)
         self.geometry_native_terms = frozenset(self.geometry_native_indices)
-        self.geometry_cartesian_indices = (3 * np.flatnonzero(needed)[:, None] + np.arange(3)).ravel()
+        self.geometry_cartesian_indices = np.array(sorted(set(
+            i for block in self.geometry_blocks for i in block['cartesian_indices']
+        )), dtype=int)
+        positions = {i: j for j, i in enumerate(self.geometry_native_indices)}
+        for block in self.geometry_blocks:
+            block['native_positions'] = np.array([positions[i] for i in block['native_indices']], dtype=int)
         self.geometry_kinds = np.array([len(c) - 2 for c in geometry_coords], dtype=int)
         self.geometry_scales = type_scales[self.geometry_kinds]
         self.records = records
         self.cache = None
+        self._cartesian_cache = None
         initial_geometry = self._geometry(self.q0, derivatives=False)[0]
         self.geometry_centers = initial_geometry.copy()
         glower = np.full(len(geometry_coords), -np.inf)
@@ -767,6 +796,8 @@ class _ZMatrixConstraintSolver:
 
     def _cartesians(self, q):
         from .CoordinateSystems.ZMatrixToCartesian import ZMatrixToCartesianConverter
+        if self._cartesian_cache is not None and np.array_equal(q, self._cartesian_cache[0]):
+            return self._cartesian_cache[1].copy()
         if self.natoms == 1:
             return np.asarray([np.zeros(3) if self.origins is None else self.origins])
         carts, _ = ZMatrixToCartesianConverter().convert(
@@ -775,6 +806,7 @@ class _ZMatrixConstraintSolver:
         )
         if not np.all(np.isfinite(carts)):
             raise ValueError("Z-matrix placement produced a singular Cartesian geometry")
+        self._cartesian_cache = (q.copy(), carts.copy())
         return carts
 
     def _geometry(self, q, derivatives=True):
@@ -790,20 +822,24 @@ class _ZMatrixConstraintSolver:
             carts, order=1, orthogonalize=False, terms=self.geometry_native_terms
         )[1]
         forward = forward.reshape(3 * self.natoms, len(indices)) / self.scales[indices]
-        cartesian = self.geometry_cartesian_indices
-        forward = forward[cartesian]
         from scipy.linalg import lstsq
-        # Solve the chain rule directly instead of forming a dense inverse. A
-        # pivoted QR handles all constraint columns together and reports rank.
-        transformed, _, rank, _ = lstsq(
-            forward, expansion[1].reshape(3 * self.natoms, -1)[cartesian],
-            cond=self.rank_tol, lapack_driver='gelsy'
-        )
-        if rank != len(indices):
-            raise ValueError("singular Z-matrix internal-coordinate Jacobian")
-        # Input axes precede the output coordinate axis in McUtils expansions.
+        cartesian_expansion = expansion[1].reshape(3 * self.natoms, -1)
         jacobian = np.zeros((len(values), len(q)))
-        jacobian[:, indices] = transformed.T
+        for block in self.geometry_blocks:
+            local = block['cartesian_indices']
+            selected = block['native_indices']
+            coordinates = block['coordinates']
+            # The local native basis is complete modulo its rigid gauge. All
+            # other native variables preserve that basis and therefore cannot
+            # change these internal constraints. Their derivatives are zero.
+            transformed, _, rank, _ = lstsq(
+                forward[np.ix_(local, block['native_positions'])],
+                cartesian_expansion[np.ix_(local, coordinates)],
+                cond=self.rank_tol, lapack_driver='gelsy'
+            )
+            if rank != len(selected):
+                raise ValueError("singular Z-matrix internal-coordinate Jacobian")
+            jacobian[np.ix_(coordinates, selected)] = transformed.T
         return values, jacobian
 
     def _evaluate(self, u, derivatives=True):
@@ -833,6 +869,10 @@ class _ZMatrixConstraintSolver:
         """Check KKT stationarity with nonnegative inequality multipliers."""
         from scipy.optimize import lsq_linear
         gradient = self.weights[self.free] * u
+        # Zero objective gradient is an exact stationarity certificate with
+        # zero multipliers, independently of the constraint Jacobian.
+        if not np.any(gradient):
+            return 0.
         equal, active = [], []
         for i, (lo, hi) in enumerate(zip(self.glower, self.gupper)):
             row = jacobian[i] / self.geometry_scales[i]
@@ -1042,13 +1082,14 @@ class _ZMatrixConstraintSolver:
     def solve(self):
         from scipy.linalg import qr
         u = np.clip(np.zeros(len(self.free)), self.ulower, self.uupper)
-        q, values, jacobian = self._evaluate(u)
+        q, values, jacobian = self._evaluate(u, derivatives=False)
         residuals = self._residuals(q, values)
         tolerances = np.array([r['tolerance'] for r in self.records])
         unchanged = np.array_equal(q, self.q0) and np.all(residuals <= tolerances)
         accepted_check = None
         iterations, message, optimizer_success = 0, 'input already satisfies constraints', True
         if not unchanged and len(self.free):
+            q, values, jacobian = self._evaluate(u)
             equality = np.flatnonzero(self.glower == self.gupper)
             inequalities = np.flatnonzero(self.glower != self.gupper)
             # Select a locally independent equality set. All omitted equations

@@ -1715,6 +1715,13 @@ class TensorExpansionTerms:
             if self.n == 0:
                 return self.terms.base_qx
             else:
+                if self.n > len(self.terms.qx_terms) or self.terms.qx_terms[self.n - 1] is None:
+                    raise TensorExpansionError(
+                        "Missing coordinate derivative {} (derivative order {}); "
+                        "received {} coordinate derivative entries. Supply the missing "
+                        "derivative or reduce the conversion order; use an explicit zero "
+                        "for a derivative assumed to vanish.".format(self, self.n, len(self.terms.qx_terms))
+                    )
                 return self.terms.qx_terms[self.n - 1]
         def rank(self):
             if isinstance(self.array, (int, float, np.integer, np.floating)) and self.array == 0:
@@ -1751,6 +1758,13 @@ class TensorExpansionTerms:
             if self.m == 0:
                 return self.terms.base_qx
             else:
+                if self.m > len(self.terms.xv_terms) or self.terms.xv_terms[self.m - 1] is None:
+                    raise TensorExpansionError(
+                        "Missing property derivative {} (derivative order {}); "
+                        "received {} property derivative entries. Supply the missing "
+                        "derivative or reduce the conversion order; use an explicit zero "
+                        "for a derivative assumed to vanish.".format(self, self.m, len(self.terms.xv_terms))
+                    )
                 return self.terms.xv_terms[self.m - 1]
         def rank(self):
             if isinstance(self.array, (int, float, np.integer, np.floating)) and self.array == 0:
@@ -1773,7 +1787,19 @@ class TensorExpansionTerms:
             return type(self)(self.terms, self.n + 1, self.m)
 
         def array_generator(self, print_terms=False):
-            return self.terms.qxv_terms[self.n - 1][self.m - 1]
+            mixed = self.terms.qxv_terms
+            row = mixed[self.n - 1] if mixed is not None and self.n <= len(mixed) else None
+            if row is None or self.m > len(row) or row[self.m - 1] is None:
+                raise TensorExpansionError(
+                    "Missing mixed derivative {} (total derivative order {}: {} "
+                    "transformed-coordinate and {} original-coordinate derivatives); "
+                    "received {} mixed derivative rows. Supply the missing derivative "
+                    "or reduce the conversion order; use an explicit zero for a "
+                    "derivative assumed to vanish.".format(
+                        self, self.n + self.m, self.n, self.m, 0 if mixed is None else len(mixed)
+                    )
+                )
+            return row[self.m - 1]
 
         def rank(self):
             if isinstance(self.array, (int, float, np.integer, np.floating)) and self.array == 0:
@@ -1889,19 +1915,24 @@ class TensorDerivativeConverter:
         if order is None:
             order = len(self.terms.qx_terms)
 
-        if order < 0:
-            raise ValueError("cannot convert derivatives between coordinates systems to order 0")
+        if order < 1:
+            raise ValueError("derivative conversion order must be positive (got {})".format(order))
 
         arrays = []
-        deriv = self.terms.QX(1).dot(self.terms.XV(1), 2, 1)
-        arrays.append(deriv.array)
-
-        for i in range(2, order+1):
-            # print(">>>>>", deriv)
-            deriv = deriv.dQ().simplify(check_arrays=check_arrays) # there's an occasional issue with shift simplifications I think...
-            if print_transformations:
-                print(">> order: ", i, deriv)
+        try:
+            deriv = self.terms.QX(1).dot(self.terms.XV(1), 2, 1)
             arrays.append(deriv.array)
+
+            for i in range(2, order+1):
+                # print(">>>>>", deriv)
+                deriv = deriv.dQ().simplify(check_arrays=check_arrays) # there's an occasional issue with shift simplifications I think...
+                if print_transformations:
+                    print(">> order: ", i, deriv)
+                arrays.append(deriv.array)
+        except TensorExpansionError as exc:
+            raise TensorExpansionError(
+                "Cannot convert derivatives through order {}: {}".format(order, exc)
+            ) from exc
 
         arrays = [
             a.array if isinstance(a, TensorExpression.ArrayStack) else a

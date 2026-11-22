@@ -629,5 +629,323 @@ class ConstrainedZMatrixTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'early_convergence'):
                 module._ZMatrixConstraintSolver(self.z.coords, self.ordering, {}, early_convergence=bad)
 
+    def test_feasible_constraints_do_not_need_a_jacobian(self):
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        target = float(np.linalg.norm(self.xyz[0] - self.xyz[5]))
+        solver = module._ZMatrixConstraintSolver(self.z.coords, self.ordering, {(0, 5): target})
+        with mock.patch.object(solver.native_spec, 'get_expansion', wraps=solver.native_spec.get_expansion) as native:
+            values, info = solver.solve()
+        self.assertTrue(info['converged'])
+        self.assertEqual(info['iterations'], 0)
+        self.assertTrue(all(call.kwargs['order'] == 0 for call in native.call_args_list))
+        np.testing.assert_array_equal(values, self.z.coords)
+        self.assert_constraints(values, self.ordering, {(0, 5): target})
+
+    def test_cached_cartesians_are_local_exact_and_defensive(self):
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        solver = module._ZMatrixConstraintSolver(self.z.coords, self.ordering, {})
+        original = solver._cartesians(solver.q0)
+        modified = solver._cartesians(solver.q0)
+        modified[:] = 999.
+        np.testing.assert_array_equal(solver._cartesians(solver.q0), original)
+        trial = solver.q0.copy()
+        trial[0] += .01
+        self.assertGreater(np.linalg.norm(solver._cartesians(trial) - original), .005)
+        np.testing.assert_array_equal(solver._cartesians(solver.q0), original)
+        other = module._ZMatrixConstraintSolver(self.z.coords, self.ordering, {}, origins=np.ones(3))
+        np.testing.assert_allclose(other._cartesians(other.q0), original + 1., atol=1.e-13)
+
+
+class LocalConstraintSupportTests(unittest.TestCase):
+    @staticmethod
+    def solver(n, constraints, ordering=None):
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        z = co.chain_zmatrix(n) if ordering is None else ordering
+        values = np.zeros((n - 1, 3))
+        values[:, 0] = 1.5
+        values[1:, 1] = 1.9
+        values[2:, 2] = .9
+        return module._ZMatrixConstraintSolver(values, z, constraints)
+
+    def test_remote_ring_keeps_only_its_internal_shape(self):
+        for n, start in ((16, 5), (40, 25), (80, 65)):
+            solver = self.solver(n, {(start, start + 5): 3.})
+            self.assertEqual(len(solver.geometry_native_indices), 12)
+            self.assertTrue(all(start <= a <= start + 5
+                for i in solver.geometry_native_indices for a in solver.native_spec.coords[i].inds))
+            u = np.zeros(len(solver.free))
+            jacobian = solver._evaluate(u)[2]
+            outside = sorted(set(range(len(u))) - set(solver.geometry_native_indices))
+            np.testing.assert_array_equal(jacobian[:, outside], 0.)
+            for j in (0, len(u) // 3, *solver.geometry_native_indices):
+                delta = np.zeros_like(u); delta[j] = 1.e-5
+                numerical = (solver._evaluate(u + delta, derivatives=False)[1]
+                             - solver._evaluate(u - delta, derivatives=False)[1]) / 2.e-5
+                np.testing.assert_allclose(jacobian[:, j], numerical, atol=2.e-8, rtol=2.e-8)
+
+    def test_separated_rings_do_not_share_the_chain_between_them(self):
+        solver = self.solver(80, {(5, 10): 3., (55, 60): 3.})
+        self.assertEqual(len(solver.geometry_blocks), 2)
+        self.assertEqual(len(solver.geometry_native_indices), 24)
+        jacobian = solver._evaluate(np.zeros(len(solver.free)))[2]
+        for i, block in enumerate(solver.geometry_blocks):
+            outside = sorted(set(range(len(solver.q0))) - set(block['native_indices']))
+            np.testing.assert_array_equal(jacobian[i, outside], 0.)
+
+    def test_nonlocal_reference_that_changes_shape_is_retained(self):
+        ordering = np.array(co.chain_zmatrix(40))
+        ordering[28, 2:] = [1, 0]
+        solver = self.solver(40, {(25, 30): 3.}, ordering=ordering)
+        self.assertGreater(len(solver.geometry_native_indices), 12)
+        u = np.zeros(len(solver.free)); jacobian = solver._evaluate(u)[2]
+        upstream = [i for i, c in enumerate(solver.native_spec.coords) if c.inds[0] < 25]
+        self.assertGreater(np.max(abs(jacobian[:, upstream])), 1.e-4)
+        for j in upstream + list(solver.geometry_native_indices[-12:]):
+            delta = np.zeros_like(u); delta[j] = 1.e-5
+            numerical = (solver._evaluate(u + delta, derivatives=False)[1]
+                         - solver._evaluate(u - delta, derivatives=False)[1]) / 2.e-5
+            np.testing.assert_allclose(jacobian[:, j], numerical, atol=2.e-8, rtol=2.e-8)
+
+
+class UnconstrainedPacketTests(unittest.TestCase):
+    def setUp(self):
+        from McUtils.ExternalPrograms import ConformerEncoder
+        self.encoder = ConformerEncoder(16)
+        self.z = co.chain_zmatrix(6)
+        self.flat = co.extract_zmatrix_values(co.cartesian_to_zmatrix(
+            ConstrainedZMatrixTests.xyz, self.z).coords, partial_embedding=True)
+        self.bonds = [(i, i + 1) for i in range(5)]
+        self.packet = self.encoder.encode(self.flat, zmatrix=self.z, bonds=self.bonds, pack_angles=True)
+
+    def test_no_closures_use_plain_placement_and_exact_code_check(self):
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        with mock.patch.object(module, '_ZMatrixConstraintSolver', side_effect=AssertionError('unneeded solver')):
+            result, constraints = self.encoder.decode(self.packet, zmatrix=self.z, bonds=self.bonds,
+                return_cartesians=True, record_timing=True)
+        self.assertEqual(constraints, {})
+        self.assertTrue(result.converter_options['encoding_cells_verified'])
+        self.assertNotIn('encoding_intervals', result.converter_options)
+        self.assertEqual(result.converter_options['decoding_timings']['interval_recovery_seconds'], 0.)
+        decoded = self.encoder.decode(self.packet, zmatrix=self.z, bonds=self.bonds)[0]
+        plain = co.zmatrix_to_cartesian(co.zmatrix_from_values(decoded, partial_embedding=True), self.z)
+        np.testing.assert_array_equal(result, plain)
+
+    def test_periodic_endpoint_aliases_do_not_trigger_a_solver(self):
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        distances, angles, dihedrals = self.encoder.stream_packer.split_interleaved_streams(self.flat)
+        for pack_angles in (False, True):
+            for endpoint in (0., -1.e-10):
+                flat = self.encoder.stream_packer.interleave_coordinate_streams(
+                    distances, angles, np.full_like(dihedrals, endpoint))
+                packet = self.encoder.encode(flat, zmatrix=self.z, bonds=self.bonds, pack_angles=pack_angles)
+                with mock.patch.object(module, '_ZMatrixConstraintSolver', side_effect=AssertionError('endpoint alias needs no solver')):
+                    result, _ = self.encoder.decode(packet, zmatrix=self.z, bonds=self.bonds, return_cartesians=True)
+                self.assertTrue(result.converter_options['encoding_cells_verified'])
+
+    def test_header_modes_and_model_pointer_use_the_selected_forward_encoder(self):
+        shared = dict(include_bonds=True, include_angles=False, include_dihedrals=False,
+                      pack_angles=True, pack_constraints=True)
+        for include_settings in (False, True):
+            for include_model in (False, True):
+                packet = self.encoder.encode(self.flat, zmatrix=self.z, bonds=self.bonds,
+                    pack_angles=True, include_settings=include_settings, include_model=include_model, model_id=3)
+                result, _ = self.encoder.decode(packet, zmatrix=self.z, bonds=self.bonds,
+                    include_settings=include_settings, include_model=include_model, settings=shared,
+                    models={3: self.encoder}, model_id=3, return_cartesians=True)
+                self.assertTrue(result.converter_options['encoding_cells_verified'])
+
+    def test_invalid_zero_length_is_rejected_without_bypassing_native_checks(self):
+        flat = self.flat.copy(); flat[0] = 0.
+        packet = self.encoder.encode(flat, zmatrix=self.z, bonds=self.bonds, pack_angles=True)
+        with self.assertRaises(ValueError):
+            self.encoder.decode(packet, zmatrix=self.z, bonds=self.bonds, return_cartesians=True)
+
+    def test_interval_metadata_is_explicitly_available(self):
+        result, _ = self.encoder.decode(self.packet, zmatrix=self.z, bonds=self.bonds,
+            return_cartesians=True, return_intervals=True)
+        self.assertIn('encoding_intervals', result.converter_options)
+        self.assertIn('source_error_bounds', result.converter_options)
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        with mock.patch.object(module, '_ZMatrixConstraintSolver', side_effect=AssertionError('metadata needs no solver')):
+            flat, constraints, settings, intervals = self.encoder.decode(self.packet, zmatrix=self.z, bonds=self.bonds, return_intervals=True)
+        self.assertEqual(len(intervals), len(flat))
+        self.assertEqual(constraints, {})
+        with self.assertRaisesRegex(ValueError, 'return_intervals'):
+            self.encoder.decode(self.packet, return_intervals=True)
+
+    def test_inaccurate_inverse_uses_bounded_path_instead_of_accepting_wrong_cell(self):
+        original = self.encoder.angle_encoder.data_values
+        with mock.patch.object(self.encoder.angle_encoder, 'data_values',
+                               side_effect=lambda quantiles: original(quantiles) + .01):
+            result, _ = self.encoder.decode(self.packet, zmatrix=self.z, bonds=self.bonds,
+                return_cartesians=True, record_timing=True)
+        self.assertTrue(result.converter_options['constraint_result']['converged'])
+        self.assertLess(result.converter_options['encoding_interval_violation'], 1.e-10)
+        self.assertGreater(result.converter_options['decoding_timings']['unconstrained_trial_seconds'], 0.)
+
+
+class InternalSpecBatchTests(unittest.TestCase):
+    xyz = ConstrainedZMatrixTests.xyz
+    specifications = [(0, 1), (3, 2, 1), (5, 4, 3, 2),
+                      (1, 2), (1, 3, 4), (2, 3, 4, 5)]
+
+    def assert_scalar_equivalent(self, spec, xyz, order, **opts):
+        actual = spec.get_direct_derivatives(xyz, order=order, **opts)
+        scalar = spec.get_direct_derivatives(xyz, order=order, combine_expansions=False,
+            **{k: v for k, v in opts.items() if k not in ('base_transformation', 'reference_internals')})
+        expected = nput.combine_coordinate_deriv_expansions(scalar, order=order, base_dim=xyz.ndim - 2,
+            **{k: v for k, v in opts.items() if k in ('base_transformation', 'reference_internals')})
+        for a, b in zip(actual, expected):
+            np.testing.assert_allclose(a, b, atol=2.e-12, rtol=2.e-12)
+        return actual
+
+    def test_values_and_first_derivatives_keep_mixed_coordinate_order(self):
+        spec = co.InternalSpec(self.specifications, canonicalize=False)
+        for xyz in (self.xyz, np.stack([self.xyz, self.xyz + 1.]),
+                    np.broadcast_to(self.xyz, (2, 2) + self.xyz.shape)):
+            for order in (0, 1):
+                for reproject in (False, True):
+                    self.assert_scalar_equivalent(spec, xyz, order, reproject=reproject)
+
+    def test_selected_terms_and_reference_transformations(self):
+        spec = co.InternalSpec(self.specifications, canonicalize=False)
+        for terms in (None, {0, 2, 4, 5}, {1, 2, 3, 5}):
+            count = len(self.specifications) if terms is None else len(terms)
+            for order in (0, 1):
+                self.assert_scalar_equivalent(spec, self.xyz, order, terms=terms,
+                    reference_internals=np.linspace(0, .2, count),
+                    base_transformation=[np.eye(count) * 1.3])
+
+    def test_explicit_caches_and_special_options_use_original_path(self):
+        spec = co.InternalSpec(self.specifications, canonicalize=False)
+        for opts in ({'cache': {}}, {'fixed_atoms': None}):
+            with mock.patch.object(spec.coords[0], 'get_expansion', wraps=spec.coords[0].get_expansion) as scalar:
+                self.assert_scalar_equivalent(spec, self.xyz, 1, **opts)
+                self.assertEqual(scalar.call_count, 2)
+            if 'cache' in opts:
+                self.assertTrue(opts['cache'])
+
+    def test_overridden_coordinate_kernel_is_not_bypassed(self):
+        spec = co.InternalSpec(self.specifications, canonicalize=False)
+        kernel = mock.Mock(wraps=spec.coords[0].forward_conversion)
+        spec.coords[0].forward_conversion = kernel
+        self.assert_scalar_equivalent(spec, self.xyz, 1)
+        self.assertEqual(kernel.call_count, 2)
+
+    def test_values_and_gradients_near_linear_and_planar_geometries(self):
+        spec = co.InternalSpec(self.specifications + [(0, 1, 2), (0, 1, 2, 3)], canonicalize=False)
+        for epsilon in (1.e-3, 1.e-6, 1.e-9):
+            xyz = self.xyz.copy()
+            xyz[0] = [-1., 0., 0.]
+            xyz[1] = [0., 0., 0.]
+            xyz[2] = [1., epsilon, 0.]
+            for order in (0, 1):
+                try:
+                    spec.get_direct_derivatives(xyz, order=order, combine_expansions=False)
+                except ValueError as exc:
+                    with self.assertRaises(type(exc)) as rejected:
+                        spec.get_direct_derivatives(xyz, order=order)
+                    self.assertEqual(str(rejected.exception), str(exc))
+                else:
+                    self.assert_scalar_equivalent(spec, xyz, order)
+        xyz = self.xyz.copy()
+        xyz[:, 2] *= 1.e-10
+        for order in (0, 1):
+            self.assert_scalar_equivalent(spec, xyz, order)
+
+    def test_zero_length_bonds_remain_errors(self):
+        spec = co.InternalSpec([(0, 1), (1, 2)], canonicalize=False)
+        xyz = self.xyz.copy()
+        xyz[0] = xyz[1]
+        for order in (0, 1):
+            for combined in (True, False):
+                with self.assertRaises(ValueError):
+                    spec.get_direct_derivatives(xyz, order=order, combine_expansions=combined)
+
+    def test_higher_derivatives_match_the_scalar_path(self):
+        spec = co.InternalSpec(self.specifications, canonicalize=False)
+        for order in (2, 3, 4):
+            for xyz in (self.xyz, np.stack([self.xyz, self.xyz + .1])):
+                self.assert_scalar_equivalent(spec, xyz, order)
+
+
+
+class GeneralTensorDerivativeTests(unittest.TestCase):
+    def test_norm_and_unit_derivatives_on_circle_through_eighth_order(self):
+        for dimension in (2, 3, 7):
+            for batch in ((), (2, 3)):
+                phase = np.linspace(.2, .7, int(np.prod(batch)) if batch else 1).reshape(batch)
+                expansion = []
+                for order in range(9):
+                    value = np.zeros(batch + (dimension,))
+                    value[..., 0] = np.cos(phase + order * np.pi / 2)
+                    value[..., 1] = np.sin(phase + order * np.pi / 2)
+                    if dimension > 2 and order == 0:
+                        value[..., 2] = .5
+                    expansion.append(value.reshape(batch + (1,) * order + (dimension,)))
+                norm, unit = nput.vec_norm_unit_deriv(expansion, 8)
+                radius = np.sqrt(1.25) if dimension > 2 else 1.
+                np.testing.assert_allclose(norm[0], radius, atol=2.e-14, rtol=2.e-14)
+                for order in range(1, 9):
+                    np.testing.assert_allclose(norm[order], 0., atol=2.e-11, rtol=0.)
+                for actual, expected in zip(unit, expansion):
+                    np.testing.assert_allclose(actual, expected / radius, atol=2.e-11, rtol=2.e-11)
+                selected = nput.vec_norm_unit_deriv(expansion, [8, 0, 5, 8])
+                for actual, expected in zip(selected, (norm, unit)):
+                    for a, order in zip(actual, (8, 0, 5, 8)):
+                        np.testing.assert_allclose(a, expected[order], atol=2.e-13, rtol=2.e-13)
+
+    def test_operation_chains_preserve_noncommuting_products_at_every_order(self):
+        import itertools
+        import math
+        rng = np.random.default_rng(392513)
+        factors = [(rng.normal(size=(2, 2)), rng.normal(size=(2, 2))) for _ in range(5)]
+        arguments = []
+        for base, slope in factors:
+            if arguments:
+                arguments.append([-1, 0])
+            arguments.append([base, slope[np.newaxis]])
+        actual = nput.tensorops_deriv(*arguments, order=[6, 0, 4, 1, 3, 5, 2])
+        for tensor, order in zip(actual, (6, 0, 4, 1, 3, 5, 2)):
+            expected = np.zeros((2, 2))
+            for differentiated in itertools.combinations(range(len(factors)), order):
+                product = np.eye(2)
+                for i, (base, slope) in enumerate(factors):
+                    product = product @ (slope if i in differentiated else base)
+                expected += math.factorial(order) * product
+            np.testing.assert_allclose(tensor, expected.reshape((1,) * order + (2, 2)),
+                                       atol=2.e-10, rtol=2.e-11)
+
+    def test_real_geometry_accepts_complex_coordinate_derivatives(self):
+        expansion = []
+        for order in range(7):
+            value = np.array([np.cos(.3 + order * np.pi / 2),
+                              np.sin(.3 + order * np.pi / 2), .5 if order == 0 else 0.])
+            if order:
+                value = value * (1j ** order)
+            expansion.append(value.reshape((1,) * order + (3,)))
+        norm, unit = nput.vec_norm_unit_deriv(expansion, 6)
+        np.testing.assert_allclose(norm[0], np.sqrt(1.25), atol=2.e-14, rtol=2.e-14)
+        for order in range(1, 7):
+            np.testing.assert_allclose(norm[order], 0., atol=2.e-11, rtol=0.)
+        for actual, vector in zip(unit, expansion):
+            np.testing.assert_allclose(actual, vector / np.sqrt(1.25), atol=2.e-11, rtol=2.e-11)
+
+    def test_symmetry_plans_do_not_reuse_geometry_values(self):
+        rng = np.random.default_rng(39529)
+        for dtype in (np.float32, np.float64, np.complex128):
+            for _ in range(5):
+                a = rng.normal(size=(2, 3, 3, 3)).astype(dtype)
+                if np.issubdtype(dtype, np.complexfloating):
+                    a += 1j * rng.normal(size=a.shape)
+                a = a + np.swapaxes(a, -1, -2)
+                tensor = np.einsum('...ij,...kl->...ijkl', a, a)
+                expected = (tensor + np.einsum('...ik,...jl->...ijkl', a, a)
+                            + np.einsum('...il,...jk->...ijkl', a, a))
+                actual = nput.nca_symmetrize(tensor, (2, 2), shared=2, identical=True)
+                np.testing.assert_allclose(actual, expected, atol=2.e-5, rtol=2.e-6)
+
+
+
 if __name__ == '__main__':
     unittest.main()
