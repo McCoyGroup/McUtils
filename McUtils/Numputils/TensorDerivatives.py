@@ -1,4 +1,5 @@
 import collections
+import functools
 import itertools, numpy as np, math
 # import uuid
 
@@ -907,7 +908,8 @@ def concatenate_expansions(a_expansion_or_expansion_list, b_expansion=None, conc
 
 def inverse_transformation(forward_expansion, order, reverse_expansion=None,
                            allow_pseudoinverse=False,
-                           nonzero_cutoff=None
+                           nonzero_cutoff=None,
+                           coordinate_selection=None
                            ):
     """
     **LLM Docstring**
@@ -929,6 +931,10 @@ def inverse_transformation(forward_expansion, order, reverse_expansion=None,
     :type allow_pseudoinverse: bool
     :param nonzero_cutoff: singular-value cutoff for a regularized inverse
     :type nonzero_cutoff: float | None
+    :param coordinate_selection: inverse input coordinates to retain at every order;
+        omitted input coordinates are held constant. Requires a complete inverse
+        Jacobian when supplying reverse_expansion.
+    :type coordinate_selection: array-like | slice | None
     :return: the inverse transformation expansion
     :rtype: list
     """
@@ -946,6 +952,17 @@ def inverse_transformation(forward_expansion, order, reverse_expansion=None,
     else:
         reverse_expansion = list(reverse_expansion)
         B = reverse_expansion[0]
+
+    if coordinate_selection is not None:
+        # Preserve the complete correction operator B, while constructing only
+        # the requested inverse input axes. This avoids materializing derivatives
+        # along coordinates that will immediately be held constant.
+        selected = np.atleast_1d(np.arange(B.shape[-2])[coordinate_selection])
+        reverse_expansion = [
+            t if is_zero(t) else np.asarray(t)[
+                (...,) + np.ix_(*([selected] * (n + 1))) + (slice(None),)
+            ] for n, t in enumerate(reverse_expansion)
+        ]
 
     if not is_numeric(order): order = np.max(order)
     order = list(range(len(reverse_expansion) + 1, order + 1))
@@ -1527,11 +1544,11 @@ def vec_norm_unit_deriv(vec_expansion, order, base_expansion=None, raise_on_fail
     Compute the derivative expansions of both the norm and the unit vector of a
     vector expansion.
 
-    Builds the norm-derivative series in closed form using integer partitions
-    (restricted to first/second powers of the base vector) and then re-expands both
-    the norm and the unit vector in terms of the original vector's derivatives. A
-    zero-length vector raises (or returns `(None, None)` when `raise_on_failure` is
-    off).
+    Propagate the identities ``r*r = a.a`` and ``r*u = a`` with the
+    generalized product rule. At each order only the lower-order norm/unit
+    tensors and the supplied vector derivatives are needed. Explicit cached
+    component derivatives retain their existing chain-rule interpretation.
+    Zero-length vectors keep the established mask/error convention.
 
     :param vec_expansion: expansion of the vector
     :type vec_expansion: list
@@ -1551,8 +1568,6 @@ def vec_norm_unit_deriv(vec_expansion, order, base_expansion=None, raise_on_fail
         norms, units = vec_norm_unit_deriv(vec_expansion, max(orders),
             base_expansion=base_expansion, raise_on_failure=raise_on_failure)
         return (None, None) if norms is None else ([norms[o] for o in orders], [units[o] for o in orders])
-
-    from ..Combinatorics import IntegerPartitioner
 
     a = vec_expansion[0]
     r = np.linalg.norm(a, axis=-1)
@@ -1580,89 +1595,38 @@ def vec_norm_unit_deriv(vec_expansion, order, base_expansion=None, raise_on_fail
         else:
             bad_pos = None
 
-    a_expansion = [a, vec_ops.identity_tensors(a.shape[:-1], a.shape[-1])]
-
-    if not is_numeric(order):
-        order = max(order)
-
-    base_expansion = [] if base_expansion is None else list(base_expansion)
     shared = len(a.shape[:-1])
-    for o in range(len(base_expansion), order + 2):
-        if o == 0:
-            base_expansion.append(r)
-            continue
-
-        t = 0
-        rr = np.expand_dims(r, [-(i+1) for i in range(o)])
-        # print("->"*20, o, "<-"*20)
-        for k in itertools.chain(*IntegerPartitioner.partitions(o)):
-            if max(k) > 2: continue
-            factor = a_expansion[k[0]-1]
-            for p in k[1:]:
-                factor = _scalar_prod(factor, a_expansion[p-1], shared=shared)
-            factor = nca_symmetrize(factor, k, shared=shared, identical=True)
-
-            # compute powers
-            e = (o + 1) // 2
-            n = len(k)
-            s = o - (1 - o%2)
-            x = s + 2*(n - e)
-            pref = ((-1)**(s+n)) * odd_fac(x) / (rr**x)
-            # print("!", n//2, odd_fac(n//2), e, k, x)
-            t += factor * pref
-        base_expansion.append(t)
-
-    # if base_expansion is None:
-    #     a = vec_expansion[0]
-    #     r = np.linalg.norm(a, axis=-1)
-    #     if a.ndim > 1:
-    #         u = a / r[..., np.newaxis]
-    #     else:
-    #         u = a / r
-    #     base_expansion = [r, u]
-    # base_expansion = list(base_expansion)
-    # norm_inv_expansion = scalarinv_deriv(base_expansion, order=len(base_expansion)-2)
-    #
-    # a_expansion = [vec_expansion[0], vec_ops.identity_tensors(base_expansion[1].shape[:-1], 3)]
-    #
-    # if not is_numeric(order):
-    #     order = max(order)
-    #
-    # for o in range(len(base_expansion), order+2):
-    #     norm_inv_expansion = norm_inv_expansion + scalarinv_deriv(base_expansion, order=[o-1])
-    #     base_expansion = base_expansion + scalarprod_deriv(
-    #         norm_inv_expansion,
-    #         a_expansion,
-    #         order=[o - 1],
-    #         identical=True
-    #     )
-
-    # print([b.shape for b in base_expansion])
-    # print([v.shape for v in vec_expansion])
     if bad_pos is not None:
-        vec_expansion = [
-            v[good_pos]
-            for v in vec_expansion
-        ]
+        vec_expansion = [v[good_pos] if not is_zero(v) else v for v in vec_expansion]
 
-    # reexpand in terms of original vectors
-    norm_expansion = [base_expansion[0]] + (
-        tensor_reexpand(
-            vec_expansion[1:],
-            base_expansion[1:],
-            order
-            # shared=vec_expansion[0].ndim - 1
-        ) if order > 0 else []
-    )
-
-    unit_expansion = [base_expansion[1]] + (
-        tensor_reexpand(
-            vec_expansion[1:],
-            base_expansion[2:],
-            order
-            # shared=vec_expansion[0].ndim - 1
-        ) if order > 0 else []
-    )
+    if base_expansion is None:
+        # Work in the caller's derivative coordinates, without constructing
+        # a second expansion through order n+1 in vector-component space.
+        vector_expansion = [np.asanyarray(v, dtype=np.result_type(v, float))
+                            if not is_zero(v) else 0 for v in vec_expansion[:order + 1]]
+        squared = tensordot_deriv(vector_expansion, vector_expansion, order,
+                                  axes=[-1, -1], shared=shared)
+        inverse_r = 1 / np.asanyarray(r, dtype=np.result_type(r, float))
+        norm_expansion = [r]
+        unit_expansion = [_broadcast_mul(inverse_r, vector_expansion[0])]
+        for o in range(1, order + 1):
+            known_norm = nca_op_order_deriv(_scalar_prod, o,
+                norm_expansion, norm_expansion, shared, [], [], False, shared, False)
+            norm_expansion.append(_broadcast_mul(.5 * inverse_r, squared[o] - known_norm))
+            known_unit = nca_op_order_deriv(_scalar_prod, o,
+                norm_expansion, unit_expansion, shared, [], [shared], False, shared, False)
+            vector = vector_expansion[o] if o < len(vector_expansion) else 0
+            unit_expansion.append(_broadcast_mul(inverse_r, vector - known_unit))
+    else:
+        base_expansion = list(base_expansion)
+        if len(base_expansion) < order + 2:
+            component_norms, _ = vec_norm_unit_deriv(
+                [a, vec_ops.identity_tensors(a.shape[:-1], a.shape[-1])], order + 1)
+            base_expansion.extend(component_norms[len(base_expansion):])
+        norm_expansion = [base_expansion[0]] + tensor_reexpand(
+            vec_expansion[1:], base_expansion[1:], order)
+        unit_expansion = [base_expansion[1]] + tensor_reexpand(
+            vec_expansion[1:], base_expansion[2:], order)
 
     if bad_pos is not None:
         # need to inject back in the missing positions
@@ -1670,6 +1634,9 @@ def vec_norm_unit_deriv(vec_expansion, order, base_expansion=None, raise_on_fail
         # each depth and injecting constant -1 arrays everywhere
         new_norm_expansion = []
         for i,n in enumerate(norm_expansion):
+            if is_zero(n):
+                new_norm_expansion.append(0)
+                continue
             full_tensor = np.zeros(base_shape + n.shape[shared:], dtype=float)
             ix = good_pos + (slice(None),)*i
             full_tensor[ix] = n
@@ -1678,6 +1645,9 @@ def vec_norm_unit_deriv(vec_expansion, order, base_expansion=None, raise_on_fail
 
         new_unit_expansion = []
         for i, n in enumerate(unit_expansion):
+            if is_zero(n):
+                new_unit_expansion.append(0)
+                continue
             full_tensor = np.zeros(base_shape + n.shape[shared:], dtype=float)
             ix = good_pos + (slice(None),) * i
             full_tensor[ix] = n
@@ -2454,27 +2424,10 @@ def nca_partition_terms(partition):
     :param partition:
     :return:
     """
-    _, counts = np.unique(partition, return_counts=True)
-
-    # compute the reduced multinomial coefficient in stable (enough) form
-    multinomial_num = np.flip(np.arange(1, 1 + np.sum(partition)))
-    multinomial_denum = np.concatenate([
-        np.arange(1, 1 + j)
-        for j in partition
-    ])
-    multi_redux_terms = np.concatenate([
-        np.arange(1, 1 + j)
-        for j in counts
-    ])
-    full_denom = np.flip(np.sort(np.concatenate([multinomial_denum, multi_redux_terms])))
-    numl = len(multinomial_num)
-    denl = len(full_denom)
-    if numl > denl:
-        full_denom = np.concatenate([full_denom, np.ones(numl - denl, dtype=full_denom.dtype)])
-    elif denl > numl:
-        multinomial_num = np.concatenate([multinomial_num, np.ones(denl - numl, dtype=multinomial_num.dtype)])
-
-    return np.round(np.prod(multinomial_num / full_denom))
+    counts = collections.Counter(partition)
+    denominator = math.prod(math.factorial(int(size)) ** count
+                            * math.factorial(count) for size, count in counts.items())
+    return math.factorial(int(sum(partition))) // denominator
 
 max_symm_perm_order = 4
 unique_permutation_cache = {}
@@ -2667,6 +2620,24 @@ def get_nca_symmetrizing_perms(partition,
 
     return perm_inds, scaling
 
+@functools.lru_cache(maxsize=256)
+def _nca_symmetrization_plan(partition, ndim, shared, identical, contract,
+                            use_base_perms, filter_unique, reweight):
+    """Plan axis permutations once; no tensor values enter this cache."""
+    perm_idx = get_nca_perm_idx(partition, contract=contract, identical=identical)
+    if reweight or (reweight is None and identical):
+        perm_inds, scaling = get_nca_symmetrizing_perms(
+            partition, perm_idx, filter_unique=filter_unique,
+            use_base_perms=use_base_perms, identical=identical)
+    else:
+        perm_inds, _ = get_unique_permutations(perm_idx)
+        scaling = None
+    start = 0 if shared is None else shared
+    prefix = tuple(range(start))
+    suffix = tuple(range(start + len(perm_idx), ndim))
+    return tuple(prefix + tuple(start + int(i) for i in p) + suffix
+                 for p in perm_inds), scaling
+
 def nca_symmetrize(tensor, partition,
                    shared=None,
                    identical=False,
@@ -2708,31 +2679,13 @@ def nca_symmetrize(tensor, partition,
     :rtype: np.ndarray
     """
 
-    perm_idx = get_nca_perm_idx(partition, contract=contract, identical=identical)
-    # sometimes we overcount, so we factor that out here
-    if reweight or (reweight is None and identical):
-        perm_inds, scaling = get_nca_symmetrizing_perms(partition, perm_idx,
-                                                        filter_unique=filter_unique,
-                                                        use_base_perms=use_base_perms,
-                                                        identical=identical)
+    perm_inds, scaling = _nca_symmetrization_plan(
+        tuple(partition), tensor.ndim, shared, identical, contract,
+        use_base_perms, filter_unique, reweight)
+    if scaling is not None:
         tensor = tensor * scaling
-    else:
-        perm_inds, _ = get_unique_permutations(perm_idx)
-        inv_perm = np.argsort(np.argsort(perm_idx))
-        # perm_inds = inv_perm[perm_inds]
-
     if shared is None:
         shared = 0
-        perm_inds = [
-            list(p) + list(range(len(p), tensor.ndim))
-            for p in perm_inds
-        ]
-    else:
-        l = list(range(shared))
-        perm_inds = [
-            l + [shared + pp for pp in p] + list(range(shared+len(p), tensor.ndim))
-            for p in perm_inds
-        ]
 
     t = sum(
         tensor.transpose(p)
@@ -3251,8 +3204,10 @@ def tensorops_deriv(
     applied to several expansions.
 
     Canonicalizes the alternating `(expansion, op, expansion, ...)` arguments,
-    resolves any symbolic axis specifications, and sums the multi-operand Leibniz
-    terms over all partitions at each requested order.
+    resolves any symbolic axis specifications, and propagates truncated
+    expansions along the operation chain. Each intermediate expansion is
+    evaluated once with the generalized binary product rule, preserving operand
+    order and avoiding repeated prefix contractions across derivative assignments.
 
     :param expansion_op_pairs: alternating expansions and operation specs
     :type expansion_op_pairs: Sequence
@@ -3286,15 +3241,27 @@ def tensorops_deriv(
     ops = _
 
 
-    if isinstance(order, int):
-        order = list(range(order+1))
-
-    partition_generator = get_term_generator(len(expansions))
-    derivs = [
-        nca_multi_op_order_deriv(partition_generator, o, expansions, ops, shared,
-                                 root_dim=expansions[0][0].ndim - (0 if shared is None else shared)
-                                 )
-        for o in order
-    ]
-
-    return derivs
+    orders = list(range(order + 1)) if is_numeric(order) else list(order)
+    if not orders:
+        return []
+    max_order = max(orders)
+    current = expansions[0]
+    for position, (other, (op, axes, contract)) in enumerate(zip(expansions[1:], ops)):
+        a_dim = next((np.ndim(t) - o for o, t in enumerate(current)
+                      if not is_zero(t) and not (np.ndim(t) == 0 and t == 0)), None)
+        b_dim = next((np.ndim(t) - o for o, t in enumerate(other)
+                      if not is_zero(t) and not (np.ndim(t) == 0 and t == 0)), None)
+        target_orders = orders if position == len(ops) - 1 else range(max_order + 1)
+        if a_dim is None or b_dim is None:
+            current = [0 for _ in target_orders]
+            continue
+        a_axes, b_axes = axes
+        a_axes = [a_axes] if is_numeric(a_axes) else a_axes
+        b_axes = [b_axes] if is_numeric(b_axes) else b_axes
+        a_axes = [x if x >= 0 else a_dim + x for x in a_axes]
+        b_axes = [x if x >= 0 else b_dim + x for x in b_axes]
+        deriv_axis = a_dim - len(a_axes) if contract else a_dim
+        current = [nca_op_order_deriv(op, o, current, other, deriv_axis,
+                                      a_axes, b_axes, contract, shared, False)
+                   for o in target_orders]
+    return current if ops else [current[o] if o < len(current) else 0 for o in orders]

@@ -487,10 +487,15 @@ def record_nodes(obj, name="record", depth=0, max_depth=3, max_items=12, units=N
     """
     A generic view of a record (dict, namedtuple, dataclass): scalars become a field list,
     arrays become array blocks (small ones shown as tables), lists of homogeneous records become
-    tables, nested records become subsections. ``units`` maps field names to unit names.
+    tables, nested records become subsections. Registered adapters and instance ``to_readout``
+    methods take precedence over these generic field conversions. ``units`` maps field names to unit names.
     """
     units = units or {}
     items = _items(obj)
+    if (items is None and isinstance(obj, (list, tuple)) and obj
+            and all(_items(row) is not None for row in obj)):
+        # Use the same record-sequence handling as a nested record field.
+        items = [(name, obj)]
     if items is None:
         if isinstance(obj, np.ndarray) or (isinstance(obj, (list, tuple)) and obj and
                                            all(isinstance(x, numbers.Number) for x in obj)):
@@ -502,9 +507,12 @@ def record_nodes(obj, name="record", depth=0, max_depth=3, max_items=12, units=N
     for k, v in items:
         key = _slug(k)
         label = str(k).replace("_", " ")
-        if v is None or (isinstance(v, (list, tuple, dict)) and len(v) == 0):
+        if find_readout_adapter(v) is not None or (hasattr(v, "to_readout") and not isinstance(v, type)):
+            from .Views import as_readout_node
+            nodes.append(as_readout_node(v, id=key, title=label))
+        elif v is None or (isinstance(v, (list, tuple, dict)) and len(v) == 0):
             continue
-        if _is_scalar(v):
+        elif _is_scalar(v):
             fields.append(Field(key, _scalar(v), label=label, unit=units.get(k)))
         elif isinstance(v, (list, tuple)) and all(isinstance(x, str) for x in v) and len(v) <= 24:
             fields.append(Field(key, ", ".join(v), label=label))
@@ -532,9 +540,6 @@ def record_nodes(obj, name="record", depth=0, max_depth=3, max_items=12, units=N
                 nodes.append(ReadoutSection(*subs, id=key, title=label))
         elif _items(v) is not None and depth < max_depth:
             nodes.append(ReadoutSection(*record_nodes(v, k, depth + 1, max_depth, max_items), id=key, title=label))
-        elif hasattr(v, "to_readout"):
-            from .Views import as_readout_node
-            nodes.append(as_readout_node(v, id=key, title=label))
         else:
             fields.append(Field(key, f"{type(v).__name__}", label=label))
     out = []

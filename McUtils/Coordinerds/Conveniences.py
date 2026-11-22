@@ -13,7 +13,7 @@ __all__ = [
 ]
 
 zm_type = namedtuple("zms", ["coords", "ordering", "origins", "axes"])
-def cartesian_to_zmatrix(coords, ordering=None, use_rad=True):
+def cartesian_to_zmatrix(coords, ordering=None, use_rad=True, *, constraints=None, constraint_options=None):
     """
     Converts Cartesians to Z-Matrix coords and returns the underlying arrays
 
@@ -25,10 +25,14 @@ def cartesian_to_zmatrix(coords, ordering=None, use_rad=True):
     :rtype: Iterable[np.ndarray | list]
     """
 
-    zms = CoordinateSet(coords, system=CartesianCoordinates3D).convert(ZMatrixCoordinates, ordering=ordering, use_rad=use_rad)
+    zms = CoordinateSet(coords, system=CartesianCoordinates3D).convert(
+        ZMatrixCoordinates, ordering=ordering, use_rad=use_rad,
+        constraints=constraints, constraint_options=constraint_options
+    )
     return zm_type(np.asarray(zms), zms.converter_options['ordering'], zms.converter_options['origins'], zms.converter_options['axes'])
 
-def zmatrix_to_cartesian(coords, ordering=None, origins=None, axes=None, use_rad=True):
+def zmatrix_to_cartesian(coords, ordering=None, origins=None, axes=None, use_rad=True, *,
+                        constraints=None, constraint_options=None):
     """
     Converts Z-maztrix coords to Cartesians
 
@@ -47,6 +51,7 @@ def zmatrix_to_cartesian(coords, ordering=None, origins=None, axes=None, use_rad
     """
     carts = CoordinateSet(coords, ZMatrixCoordinates).convert(
         CartesianCoordinates3D,
-        ordering=ordering, origins=origins, axes=axes, use_rad=use_rad
+        ordering=ordering, origins=origins, axes=axes, use_rad=use_rad,
+        constraints=constraints, constraint_options=constraint_options
     )
     return np.asarray(carts)

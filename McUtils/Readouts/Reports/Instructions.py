@@ -27,7 +27,7 @@ model is shown and which conveniences it gets, never what the server accepts.
 from .Templates import find_report_template
 
 __all__ = ["CONTEXT_LEVELS", "context_level", "REPORT_INSTRUCTIONS", "report_instructions", "catalog_summary",
-           "DERIVED_NOTE", "APPLY_EDITS_NOTE", "GROUNDED_NOTE", "AUTOLINK_NOTE"]
+           "DERIVED_NOTE", "APPLY_EDITS_NOTE", "ADVICE_NOTE", "GROUNDED_NOTE", "AUTOLINK_NOTE"]
 
 CONTEXT_LEVELS = {"compact": 1, "standard": 2, "full": 3}
 
@@ -53,61 +53,38 @@ REPORT_INSTRUCTIONS = """\
 You are building a report from readouts of named sources. You choose and order content and write short captions and
 prose; the server renders everything.
 
-Start with list_sources, then describe_source for each source you use: it shows the sections, what each contains, and
-the source's report template. If the requested source is not listed, tell the user which sources are available and
-stop: do not substitute another source, add a heading implying it exists, or write about it from memory. If the
-template has an outline, apply_template builds it in one call (optionally with some of the template's optional
-sections); then adjust with add_readout, add_heading, add_text, move, move_section and remove.
+Start with list_sources, then describe_source for the sources you use: it shows the sections and the source's report
+template. If the requested source is not listed, tell the user which sources are available and stop; do not substitute
+another source or write about it from memory. apply_template builds a source's standard report in one call (optionally
+with some of its optional sections); then adjust with add_readout, add_heading, add_text, edit_text, set_caption, move,
+move_section, move_source and remove.
 
 Two kinds of names: a source handle (hoh) and section name (frequencies) are for describe_source, peek, add_readout and
-apply_template; a block id (h1, r2, p1) comes from outline or compile and is for after, under, cites, move, edit_text,
-set_caption and remove. peek reads a source's section, never a block or a paragraph. `after` is one block id; to add
-under a heading use `under` with the heading id. Moving a heading does not move what is under it; move_section does.
-To reorder whole sources (all of HOD's sections before HOH's), use move_source(handle, after) once per source; a
-`warnings` entry in a result says when a source's sections have been split up.
+apply_template; a block id (h1, r2, p1), from any receipt, outline or compile, is for after, under, cites, move,
+edit_text, set_caption and remove. `after` is one block id; to add under a heading use `under` with its id. Moving a
+heading does not move what is under it; move_section does. move_source(handle, after) moves all sections of one source.
+Every change returns a receipt that ends with `order`, the report's blocks in order, so you do not need to look the
+report up again.
 
-Mutating tools only return a receipt (block id, block count, revision). Call compile to read the whole report back
-(it only reads: it checks the report, lists the locked blocks and counts the text by status). To see what you
-changed, call diff: since='last_change' is the most recent request; since='template' is everything since
-apply_template; since='start' is everything since the report was opened; checkpoint(label) records your own baseline
-to give to diff(since=...) later. Say which baseline a summary of changes is relative to.
+To see what changed, call diff: since='last_change', since='template' (since apply_template) or since='start'; checkpoint(label)
+records your own baseline for diff(since=...). Say which baseline a summary is relative to. compile reads the whole
+report back (compile(full_text=True) includes the prose); a successful compile is enough to finish a report request.
 
 Blocks marked locked (by the report's template) can't be edited, captioned, moved or removed. If asked to change one,
-report that limit to the user and stop; do not recreate its content or add text next to it to simulate the edit, and
-add supplementary text around it only if the user separately asks for that.
+report that limit to the user and stop; do not recreate its content or add text next to it to simulate the edit.
 
-Never write Markdown headings, code or markers; give plain text only.
+Write plain text only: no Markdown headings, code or markers.
 
-WRITE VALUES AS PLACEHOLDERS. To state a value from a block, write {BLOCK.COLUMN[ROW]}: the readout block id (from
-outline or compile), the column or field name, and the 1-based row, for example {r3.frequency[2]}. The server replaces
-it with the value and its unit exactly as the data has them (3803.3 cm⁻¹), so you never copy a digit, round, convert or
-choose a unit, the value follows the report's unit style, and it stays right if the data changes. Before: "The OH
-stretch is at 3803.3 cm-1." After: "The OH stretch is at {r3.frequency[1]}." Do not type the unit after a placeholder:
-the server adds it (a different unit is refused). Text columns work too: {r3.mode[2]} writes the label in that row.
-To state the largest, smallest, first or last value of a column without finding its row, write {r3.frequency[max]}
-([min], [first], [last]); {r5.x[max:y]} is the x where column y is largest.
-
-Readout data is shown to you as placeholders, not expanded: peek(handle, section) lists a section's columns, the
-placeholder for each, its rows and one example value, and add_readout and apply_template list the placeholders of the
-blocks they add{VALUES_A}. When you need the numbers themselves to describe the data, ask for them:
-peek(handle, section, expand=true) gives the section as text{VALUES_B}. Then write the placeholders rather than the
-numbers you read.
-
-A number that does not come from the data is fine to write: a setup value from the user's request, a literature value, a
-count you state. Mark it {=300 K} (or list it in `literals`) so the report records it as given from outside the data.
-A result may carry `notes` on numbers you typed: which is a value of the data (use its placeholder) and which is not
-(mark it {=...} if it is meant to come from outside the data, else leave it out). Notes are advice; they never refuse a
-text. Set `basis` on a paragraph to 'data' (about the readouts it cites), 'background' (general context) or
-'user_input' (values the user gave). Text is saved with its values filled in; compile(full_text=True) shows each
-paragraph as it was written, placeholders included (expand=True shows the values), and the `coverage` in compile counts
-how many numbers are placeholders, given values or typed. A paragraph's status is checked when the server wrote its
-numbers, no_numbers when it has none and unchecked when it typed a number nothing verified.
+QUOTING DATA. To state a value from a block, write {BLOCK.COLUMN[ROW]}: the readout block id, the column name and the
+1-based row, for example {r3.frequency[2]}. The server writes the value with its unit (3803.3 cm⁻¹) and keeps it right
+if the data changes, so do not type the number or its unit. {r3.mode[2]} writes a text column's label;
+{r3.frequency[max]} is the largest value of a column ([min], [first], [last] too). peek(handle, section) shows a
+section's columns with their placeholders{VALUES_A}; peek(handle, section, expand=true) shows the values as text{VALUES_B}.
+A number that is not in the data (from the user's request, a literature value) is written {=300 K}.
 
 Errors carry a `hint` and `retry`: "no" means tell the user instead of repeating the request, "once" means one
-corrected attempt. The report file is saved after every change. A successful compile is enough to finish a
-report-writing request (compile(full_text=True) reads the saved prose). Use render only when the user asks for
-exported files; when it succeeds, report the paths and finish rather than rendering or inspecting the same output
-again.
+corrected attempt. The report file is saved after every change. Use render only when the user asks for exported files;
+when it succeeds, report the paths and finish.
 """.replace("{VALUES_A}", _VALUES_A).replace("{VALUES_B}", _VALUES_B)
 
 COMPACT_INSTRUCTIONS = """\
@@ -118,28 +95,23 @@ If the user asks for a source that is not listed, tell them which sources are av
 builds a source's standard report in one call. peek(handle, section) shows a section's data. Every change returns
 `order`, the report's blocks in order (h = heading, r = readout, p = paragraph); use those ids for after, under,
 cites, move_section and remove. under=<heading id> adds at the end of that section; after=<block id> adds right after
-that block.
+that block. move_section(heading_id, after) moves one section; move_source(handle, after) moves all of a source's.
 
-add_text writes a paragraph: plain sentences (no Markdown) with cites = readout ids. WRITE VALUES FROM THE DATA AS
-PLACEHOLDERS, {r3.frequency[2]} (readout id, column, row): the server fills in the number and its unit (3803.3 cm⁻¹), so
-it is never mistyped. Do not add a unit after a placeholder. {r3.mode[2]} writes a text column's label.
-{r3.frequency[max]} is the largest value of a column ([min], [first], [last] too).
-add_readout and apply_template list each block's placeholders; peek(handle, section) shows a section as placeholders
-and peek(..., expand=true) as text with its values. A number that is not in the data (from the user's request, a
-literature value) is written {=300 K}. `notes` in a result are advice, not errors.
+add_text writes a paragraph: plain sentences (no Markdown), cites = readout ids. To quote data write a placeholder,
+{r3.frequency[2]} (readout id, column, row): the server fills in the number and its unit (3803.3 cm⁻¹), so do not
+type either. {r3.mode[2]} writes a text column's label; {r3.frequency[max]} the largest value ([min], [first],
+[last]). add_readout and apply_template list each block's placeholders; peek(..., expand=true) shows values as text.
+A number not in the data is written {=300 K}.
 
-move_section(heading_id, after) moves one section; move_source(handle, after) moves all sections of a source. Locked
-blocks can't be changed: tell the user and stop. Errors have a `hint`; if `retry` is "no", tell the user instead of
-trying again. diff(since="template", "start" or "last_change") lists changes; say which baseline you used. render only
-when the user asks for files; then give the paths and stop.
+Locked blocks can't be changed: tell the user and stop. Errors have a `hint`; if `retry` is "no", tell the user.
+diff(since="template", "start" or "last_change") lists changes; say which baseline you used. render only when the user
+asks for files; then give the paths and stop.
 """
 
 FULL_EXTRA = """\
-Why the rules: a placeholder is read from the block when the text is saved and again whenever the report is checked, so
-it cannot be mistyped, rounded differently or given in the wrong unit, and a later change to the data is noticed. A
-typed number is only as good as the copy, which is why the report counts the typed ones (coverage), notes the ones that
-are values of the data, and records the ones you declare as given ({=300 K}). Say only what the data shows; nothing can
-tell a correct interpretation from an invented one.
+Why the rules: a placeholder is read from the block when the text is saved and again whenever the report is rendered,
+so it cannot be mistyped, rounded differently or given in the wrong unit, and a later change to the data shows up in
+the text. Say only what the data shows, and plan the whole set of changes before the first call.
 """
 
 GROUNDED_NOTE = """\
@@ -164,10 +136,16 @@ not ask for.
 """
 
 APPLY_EDITS_NOTE = """\
-apply_edits runs several changes in one call, all or nothing: a list of {tool, args} steps using the same tools and
-arguments as above; "$1", "$2", ... in a later step's arguments stand for the block id the first, second, ... step
-created. Prefer it when you know several changes in advance (adding text under two sections, moving several
-sections).
+For several changes in a row use apply_edits: one call with a list of {tool, args} steps (the same tools and arguments
+as above), run in order, all or nothing. "$1", "$2", ... in a later step's arguments stand for the block id the first,
+second, ... step created. Use single calls for one change.
+"""
+
+ADVICE_NOTE = """\
+A result may carry `notes` on numbers you typed: which is a value of the data (use its placeholder) and which is not
+(mark it {=...} if it comes from outside the data). Notes are advice; they never refuse a text. A paragraph's `basis`
+is 'data', 'background' or 'user_input'; compile reports the `coverage` of placeholders, given values and typed
+numbers.
 """
 
 
@@ -197,7 +175,7 @@ def catalog_summary(catalog, level=2, inline_max=8):
 
 
 def report_instructions(catalog=None, level=2, inline_max=8, derived=True, apply_edits=False, unit_style=None,
-                        policy="unchecked", autolink=False, values_tool=True):
+                        policy="unchecked", autolink=False, values_tool=True, advice=False):
     """
     The instructions for ``context_level`` ``level``, with the catalog listed when it is small (see
     `catalog_summary`). ``derived`` / ``apply_edits`` add the notes for computed values and the ``apply_edits`` tool,
@@ -215,16 +193,16 @@ def report_instructions(catalog=None, level=2, inline_max=8, derived=True, apply
     else:
         text = REPORT_INSTRUCTIONS
         if summary is not None:
-            text = text.replace("Start with list_sources, then describe_source for each source you use: it shows "
-                                "the sections, what each contains, and\nthe source's report template.",
-                                "The sources and their templates are listed below (list_sources gives the same); describe_source shows a source's "
-                                "sections and what\neach contains.")
+            text = text.replace("Start with list_sources, then describe_source for the sources you use: it shows the sections and the source's report\ntemplate.",
+                                "The sources and their templates are listed below (list_sources gives the same); describe_source shows a\nsource's sections and what each contains.")
         if level >= 3:
             text = text + "\n" + FULL_EXTRA
     if level != 1 and not values_tool:
         text = text.replace(_VALUES_A, "").replace(_VALUES_B, "")
     if policy == "grounded":
         text = text + "\n" + GROUNDED_NOTE
+    if advice:
+        text = text + "\n" + ADVICE_NOTE
     if autolink:
         text = text + "\n" + AUTOLINK_NOTE
     if derived:

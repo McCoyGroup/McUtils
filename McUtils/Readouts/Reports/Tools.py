@@ -41,7 +41,8 @@ Under ``unchecked`` a text is marked ``unchecked`` if it types a number (other t
 (``code="writing_disabled"``).
 
 Computed values (``{mean(...)}``) are on unless ``allow_derived=False``; ``apply_edits`` (several edits in one atomic call)
-exists only with ``apply_edits=True``.
+is offered at context levels 2 and 3 (level 1 with ``apply_edits=True``; ``apply_edits=False`` removes it). ``advice`` (notes on typed
+numbers, ``basis``, ``coverage``) is off unless asked for.
 """
 
 import re
@@ -114,12 +115,13 @@ REPORT_RETRY.update({code: "after_fix" for code in ("needs_citation", "unknown_b
 _ALL = ("list_sources", "describe_source", "peek", "values", "outline", "compile", "checkpoint", "diff", "apply_template",
         "add_heading", "add_readout", "add_text", "set_caption", "edit_text", "move", "move_section", "remove",
         "move_source", "apply_edits", "render")
-# ``apply_edits`` is never part of a level: the owner turns it on with ``apply_edits=True`` (``--apply-edits``).
+# ``apply_edits`` (several edits in one atomic call) is part of levels 2 and 3, the models that plan ahead; level 1 keeps
+# single-call tools unless ``apply_edits=True`` / ``include_tools`` adds it (``apply_edits=False`` removes it).
 LEVEL_TOOLS = {
     1: ("peek", "compile", "diff", "apply_template", "add_heading", "add_readout", "add_text", "set_caption",
         "edit_text", "move_section", "remove", "move_source", "render"),
-    2: tuple(t for t in _ALL if t != "apply_edits"),
-    3: tuple(t for t in _ALL if t != "apply_edits"),
+    2: _ALL,
+    3: _ALL,
     # level 1 has no ``values``: its receipts and ``peek`` footers list the placeholders (``include_tools`` adds it)
 }
 
@@ -160,8 +162,8 @@ _NAMES = {"type": "array", "items": {"type": "string", "minLength": 1, "maxLengt
 
 
 def report_toolset(doc, catalog, renderer=None, policy="unchecked", rel_tol=1e-3, small_int_max=10, year_range=(1900, 2100), out_dir=None,
-                   on_change=None, hints=None, allow_derived=True, apply_edits=False, context_level=2,
-                   include_tools=None, exclude_tools=None, inline_max=8, unit_style=None, autolink=False, advice=True):
+                   on_change=None, hints=None, allow_derived=True, apply_edits=None, context_level=2,
+                   include_tools=None, exclude_tools=None, inline_max=8, unit_style=None, autolink=False, advice=False):
     """
     The tools for editing ``doc`` (a `ReportDocument` built against ``catalog``).
 
@@ -226,12 +228,11 @@ def report_toolset(doc, catalog, renderer=None, policy="unchecked", rel_tol=1e-3
     level = _level_of(context_level)
     inlined = len(catalog) <= inline_max
     named = set(include_tools or ()) | set(exclude_tools or ())
-    if "apply_edits" in named:
-        raise ValueError("apply_edits is switched on with apply_edits=True (--apply-edits), not with include_tools / "
-                         "exclude_tools")
     enabled = set(LEVEL_TOOLS[level]) | set(include_tools or ())
     if apply_edits:
         enabled.add("apply_edits")
+    elif apply_edits is False:
+        enabled.discard("apply_edits")
     if level == 1 and not inlined:
         enabled |= {"list_sources", "describe_source"}
     enabled -= set(exclude_tools or ())
@@ -300,10 +301,9 @@ def report_toolset(doc, catalog, renderer=None, policy="unchecked", rel_tol=1e-3
             warn = doc.grouping_warnings()
             if warn:
                 out["warnings"] = warn
-            if level == 1:
-                out["order"] = order_line()
-                if warn:
-                    out["next"] = warn[0]["detail"]
+            out["order"] = order_line()
+            if level == 1 and warn:
+                out["next"] = warn[0]["detail"]
             return out
         return run
 
@@ -499,13 +499,19 @@ def report_toolset(doc, catalog, renderer=None, policy="unchecked", rel_tol=1e-3
                 "locked": doc.locked, "text_status": doc.text_status(), "problems": [e.to_dict() for e in doc.validate()],
                 "warnings": (doc.grouping_warnings() + doc.duplicate_readouts()
                              + doc.display_warnings()),
-                "coverage": doc.number_coverage(rel_tol=rel_tol, small_int_max=small_int_max, year_range=year_range),
                 "baselines": list(track["baselines"]),
+                **checking(),
+                **({"next": _compile_next()} if level == 1 else {})}
+
+    def checking():
+        # number counts and settings are only reported when the owner switched number handling on
+        if not (advice_on or autolink or policy is not WritingPolicy.UNCHECKED):
+            return {}
+        return {"coverage": doc.number_coverage(rel_tol=rel_tol, small_int_max=small_int_max, year_range=year_range),
                 "grounding": {"policy": policy.value, "rel_tol": rel_tol, "small_int_max": small_int_max,
                               "year_range": None if year_range is None else list(year_range),
-                              "derived": allow_derived, "apply_edits": apply_edits,
-                              "unit_style": doc.unit_style or UnitsData.label_style},
-                **({"next": _compile_next()} if level == 1 else {})}
+                              "derived": allow_derived, "apply_edits": "apply_edits" in enabled,
+                              "unit_style": doc.unit_style or UnitsData.label_style}}
 
     def _compile_next():
         if doc.validate():
@@ -893,6 +899,7 @@ def report_toolset(doc, catalog, renderer=None, policy="unchecked", rel_tol=1e-3
         "The OH stretch is at {r3.frequency[1]}, about {r3.frequency[2]} above the bend. The run used {=300 K}."],
         "description": "Plain prose. Write a value from the data as a placeholder, {r3.frequency[2]}; a number that "
                        "comes from outside the data as {=300 K}."}
+    checked_on = bool(advice_on or policy is WritingPolicy.GROUNDED)
     literals_schema = {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 60}, "maxItems": 10,
                        "description": "Numbers in the text that do not come from the data, exactly as the text "
                                       "writes them ('300 K'); the report records them as given. The same as writing "
@@ -907,19 +914,14 @@ def report_toolset(doc, catalog, renderer=None, policy="unchecked", rel_tol=1e-3
                    "cites": {"type": "array", "items": _ID, "maxItems": 20, "description": "Readout block ids from "
                              "`outline` or `compile`; blocks the placeholders name are cited for you. Required only "
                              "under the grounded policy."},
-                   "after": _AFTER, "under": _UNDER, "literals": literals_schema, "autolink": autolink_schema,
-                   "basis": basis_schema}, ["text"]),
-              "Adds a paragraph. Plain prose only (no Markdown headings, code or markers). WRITE VALUES FROM THE "
-              "DATA AS PLACEHOLDERS, {r3.frequency[2]} (block id, column, 1-based row): the server writes the number "
-              f"and its unit from the data ({example}), so it is never mistyped or in the wrong unit and stays right "
-              "if the data changes; do not type the number or the unit after it. `values`, the receipts of "
-              "`add_readout` and `apply_template` and `peek` list the placeholders of a block; a text column works "
-              "the same way ({r3.mode[2]}). Before: 'The OH stretch is at 3803.3 cm-1.' After: 'The OH stretch is at "
-              "{r3.frequency[1]}.' A number that does not come from the data (a setup value, a literature value, "
-              "something the user gave) is fine to write: mark it {=300 K} (or list it in `literals`) so the report "
-              "records it as given. Referenced blocks are cited automatically." + derived_note + " The result lists "
-              "`filled` (the values the server wrote) and `notes` when you typed a number: a value of the data gets "
-              "its placeholder, any other the marker for a given value. Notes never refuse the text." + grounded_note)
+                   "after": _AFTER, "under": _UNDER, "literals": literals_schema,
+                   **({"autolink": autolink_schema} if checked_on or autolink else {}),
+                   **({"basis": basis_schema} if checked_on else {})}, ["text"]),
+              "Adds a paragraph of plain prose (no Markdown). Quote data as placeholders, {r3.frequency[2]} (block id, "
+              f"column, 1-based row): the server writes the number and its unit ({example}); do not type either. "
+              "A number that is not in the data is written {=300 K} (or listed in `literals`). Blocks named by "
+              "placeholders are cited for you." + derived_note + (" Typed numbers get `notes` in the result (advice, "
+              "never a refusal)." if advice_on else "") + grounded_note)
     add("set_caption", mutating(set_caption), obj({"block_id": _ID, "text": {"type": "string", "minLength": 1,
                                                                                     "maxLength": 300}},
                                                          ["block_id", "text"]),
@@ -929,7 +931,9 @@ def report_toolset(doc, catalog, renderer=None, policy="unchecked", rel_tol=1e-3
               obj({"block_id": _ID, "text": text_schema,
                    "cites": {"type": "array", "items": _ID, "maxItems": 20, "description": "Replace the paragraph's "
                              "cited blocks (default: keep them)."},
-                   "literals": literals_schema, "autolink": autolink_schema, "basis": basis_schema},
+                   "literals": literals_schema,
+                   **({"autolink": autolink_schema} if checked_on or autolink else {}),
+                   **({"basis": basis_schema} if checked_on else {})},
                   ["block_id", "text"]),
               "Replaces the text of a paragraph, callout or heading. Write a paragraph the way `add_text` says: values "
               "from the data as placeholders, given numbers as {=300 K}; `compile(full_text=true)` shows a paragraph "
@@ -1014,6 +1018,7 @@ def report_toolset(doc, catalog, renderer=None, policy="unchecked", rel_tol=1e-3
                   "returns the paths and any problems.")
     tools.context_level = level
     tools.instructions = report_instructions(catalog, level, inline_max=inline_max, derived=allow_derived,
-                                             apply_edits=apply_edits, unit_style=doc.unit_style,
-                                             policy=policy.value, autolink=autolink, values_tool="values" in enabled)
+                                             apply_edits="apply_edits" in enabled,
+                                             unit_style=doc.unit_style, policy=policy.value, autolink=autolink,
+                                             values_tool="values" in enabled, advice=advice_on)
     return tools

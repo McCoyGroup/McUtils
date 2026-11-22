@@ -610,7 +610,7 @@ def dh_group_matrices(n, elements=None):
         ]
         flips = [flips[e] for e in elements]
         diags = np.ones((len(flips), 3))
-        for i,f in flips:
+        for i,f in enumerate(flips):
             diags[i, f] = -1
         return nput.vec_tensordiag(diags)
     elif n%2 == 1:
@@ -2089,7 +2089,7 @@ def O_group_matrices(elements=None):
                      [1, -1, 1],
                      [1, -1, -1]])
     if elements is None:
-        elements = len(perms)
+        elements = np.arange(len(perms))
 
     mats = np.zeros((len(elements), 3, 3))
     perms = perms[elements,]
@@ -2311,7 +2311,7 @@ def Oh_group_matrices(elements=None):
                      [1, 1, -1],
                      [-1, -1, 1]])
     if elements is None:
-        elements = len(perms)
+        elements = np.arange(len(perms))
 
     mats = np.zeros((len(elements), 3, 3))
     perms = perms[elements,]
@@ -2415,7 +2415,7 @@ def T_group_matrices(elements=None):
                      [-1, 1, -1],
                      [-1, 1, -1]])
     if elements is None:
-        elements = len(perms)
+        elements = np.arange(len(perms))
 
     mats = np.zeros((len(elements), 3, 3))
     perms = perms[elements,]
@@ -2555,7 +2555,7 @@ def Td_group_matrices(elements=None):
                      [1, -1, -1],
                      [1, -1, -1]])
     if elements is None:
-        elements = len(perms)
+        elements = np.arange(len(perms))
 
     mats = np.zeros((len(elements), 3, 3))
     perms = perms[elements,]
@@ -2700,7 +2700,7 @@ def Th_group_matrices(elements=None):
                      [1, 1, -1],
                      [1, 1, -1]])
     if elements is None:
-        elements = len(perms)
+        elements = np.arange(len(perms))
 
     mats = np.zeros((len(elements), 3, 3))
     perms = perms[elements,]
@@ -2722,7 +2722,51 @@ def Th_group_names():
     names = T_group_names()
     return [s+"g" for s in names] + [s+"u" for s in names]
 
+def Cs_point_group():
+    """
+    The character table of Cs (E, σ)
+
+    :return: the character table
+    :rtype: np.ndarray
+    """
+    return np.array([[1, 1], [1, -1]])
+def Cs_group_classes():
+    """
+    Permutation representatives and conjugacy classes of Cs, which is isomorphic to C2
+
+    :return: the permutations and classes
+    :rtype: tuple
+    """
+    return cyclic_group_classes(2)
+def Cs_group_matrices(elements=None):
+    """
+    Cartesian matrices of E and σ(xy) for Cs
+
+    :param elements: the elements to return
+    :type elements: Iterable[int] | None
+    :return: the matrices
+    :rtype: np.ndarray
+    """
+    if elements is None:
+        elements = np.arange(2)
+    mats = np.array([np.eye(3), np.diag([1., 1., -1.])])
+    return mats[np.asanyarray(elements, dtype=int),]
+def Cs_group_names():
+    """
+    Irrep labels of Cs
+
+    :return: the labels
+    :rtype: list[str]
+    """
+    return ["A'", "A''"]
+
 fixed_size_point_group_map = {
+    "Cs": {
+        "characters":Cs_point_group,
+        "classes":Cs_group_classes,
+        "matrices":Cs_group_matrices,
+        "names":Cs_group_names
+    },
     'I': {
         "characters":I_point_group,
         "classes":I_group_classes,

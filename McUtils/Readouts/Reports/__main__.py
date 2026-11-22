@@ -14,8 +14,10 @@ def main(argv=None):
                         "number must be in the cited data and text must cite; structure_only: the model writes no text")
     p.add_argument("--autolink", action="store_true",
                    help="rewrite typed numbers that are exactly a value of the data into placeholders (off by default)")
-    p.add_argument("--no-advice", action="store_true",
-                   help="leave the notes about typed numbers out of text results (on by default)")
+    p.add_argument("--advice", action="store_true",
+                   help="add notes about typed numbers to text results, plus `basis` and the `coverage` in compile "
+                        "(off by default)")
+    p.add_argument("--no-advice", action="store_true", help="kept for existing commands (advice is off by default)")
     p.add_argument("--rel-tol", type=float, default=1e-3,
                    help="relative tolerance of the number check and the notes (default 1e-3; a number also matches "
                         "within half a unit of its last written digit)")
@@ -38,9 +40,11 @@ def main(argv=None):
     p.add_argument("--no-derived", action="store_true",
                    help="refuse computed values ({mean(r3.frequency[2], r3.frequency[3])}); single placeholders like "
                         "{r3.frequency[2]} are always filled in")
-    p.add_argument("--apply-edits", action="store_true",
-                   help="offer the apply_edits tool (several edits in one atomic call); off by default, at every "
-                        "context level")
+    p.add_argument("--apply-edits", action="store_true", default=None,
+                   help="offer the apply_edits tool (several edits in one atomic call) at every context level "
+                        "(default: levels 2 and 3 only)")
+    p.add_argument("--no-apply-edits", dest="apply_edits", action="store_false",
+                   help="do not offer apply_edits, whatever the context level")
     p.add_argument("--unit-style", choices=["unicode", "ascii", "latex"], default=None,
                    help="how filled values write their unit: unicode (3803.3 cm⁻¹), ascii (3803.3 cm-1) or latex "
                         "($3803.3\\,\\mathrm{cm^{-1}}$); stored in the report (default: the UnitsData label style)")
@@ -48,7 +52,7 @@ def main(argv=None):
     serve_report(a.report, a.sources, out_dir=a.out_dir, policy=a.policy, rel_tol=a.rel_tol, small_int_max=a.small_int_max,
                  year_range=None if a.check_years else (1900, 2100), title=a.title, lock=a.lock, unlock=a.unlock, call_log=a.call_log,
                  allow_derived=not a.no_derived, apply_edits=a.apply_edits, context_level=a.context_level, include_tools=a.tools,
-                 exclude_tools=a.no_tools, unit_style=a.unit_style, autolink=a.autolink, advice=not a.no_advice)
+                 exclude_tools=a.no_tools, unit_style=a.unit_style, autolink=a.autolink, advice=a.advice and not a.no_advice)
 
 
 if __name__ == "__main__":

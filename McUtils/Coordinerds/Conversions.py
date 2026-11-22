@@ -104,7 +104,7 @@ def tile_order_list(ol, ncoords):
 
 def convert_cartesian_to_zmatrix(coords, *, ordering, use_rad=True, return_derivs=None, order=None,
             strip_embedding=False,
-            derivative_method='new'):
+            derivative_method='new', constraints=None, constraint_options=None):
     """The ordering should be specified like:
 
     [
@@ -128,6 +128,14 @@ def convert_cartesian_to_zmatrix(coords, *, ordering, use_rad=True, return_deriv
     :rtype: np.ndarray
     """
 
+    if constraints is not None:
+        from .CoordinateSystems.CartesianToZMatrix import CartesianToZMatrixConverter
+        converter = CartesianToZMatrixConverter()
+        method = converter.convert_many if np.ndim(coords) > 2 else converter.convert
+        return method(np.asarray(coords), ordering=ordering, use_rad=use_rad,
+                      return_derivs=return_derivs, order=order,
+                      strip_embedding=strip_embedding, derivative_method=derivative_method,
+                      constraints=constraints, constraint_options=constraint_options)
     if coords.ndim > 2:
         base_shape = coords.shape
         new_coords = np.reshape(coords, (np.prod(base_shape[:-1]),) + base_shape[-1:])
@@ -521,7 +529,9 @@ def convert_zmatrix_to_cartesians(
         axes=None,
         use_rad=True,
         return_derivs=None,
-        order=None
+        order=None,
+        constraints=None,
+        constraint_options=None
 ):
     """Expects to get a list of configurations
     These will look like:
@@ -553,6 +563,13 @@ def convert_zmatrix_to_cartesians(
     :return:
     :rtype:
     """
+    if constraints is not None:
+        from .CoordinateSystems.ZMatrixToCartesian import ZMatrixToCartesianConverter
+        converter = ZMatrixToCartesianConverter()
+        method = converter.convert_many if np.ndim(coordlist) > 2 else converter.convert
+        return method(np.asarray(coordlist), ordering=ordering, use_rad=use_rad,
+                      origins=origins, axes=axes, return_derivs=return_derivs,
+                      order=order, constraints=constraints, constraint_options=constraint_options)
     # TODO: introduce fast derivs back into this coordinate system by extracting "specs" from the ordering
     #      and then partially inverting
     if return_derivs: raise NotImplementedError("analytic derivatives need maintenance")

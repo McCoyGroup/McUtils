@@ -35,6 +35,8 @@ class ZMatrixToCartesianConverter(CoordinateSystemConverter):
                      use_direct_expansions=False,
                      orthogonalize_derivatives=True,
                      spec=None,
+                     constraints=None,
+                     constraint_options=None,
                      **kw
                      ):
         """Expects to get a list of configurations
@@ -67,6 +69,20 @@ class ZMatrixToCartesianConverter(CoordinateSystemConverter):
         :return:
         :rtype:
         """
+        constraint_result = None
+        constrained_derivatives = None
+        original_ordering = ordering
+        if constraints is not None:
+            coordlist, projection_options = ZMatrixCoordinates.constrain_coords(
+                coordlist, ordering=ordering, constraints=constraints,
+                origins=origins, axes=axes, use_rad=use_rad,
+                constraint_options=constraint_options, return_derivs=return_derivs,
+                order=order, derivative_kind='cartesian'
+            )
+            constraint_result = projection_options['constraint_result']
+            constrained_derivatives = projection_options.get('derivs')
+            check_angles = False
+            return_derivs, order = False, None
         #TODO: introduce fast derivs back into this coordinate system by extracting "specs" from the ordering
         #      and then partially inverting
         # if return_derivs: raise NotImplementedError("analytic derivatives need maintenance")
@@ -252,6 +268,11 @@ class ZMatrixToCartesianConverter(CoordinateSystemConverter):
             total_points = total_points[np.arange(len(atom_ordering))[:, np.newaxis], rev_ord] #wat?
 
         converter_opts = dict(use_rad=use_rad, ordering=ordering)
+        if constraint_result is not None:
+            converter_opts.update(ordering=original_ordering, origins=origins, axes=axes,
+                                  constraint_result=constraint_result)
+            if constrained_derivatives is not None:
+                converter_opts['derivs'] = constrained_derivatives
         if return_derivs:
             if use_direct_expansions:
                 if spec is None:
@@ -272,6 +293,8 @@ class ZMatrixToCartesianConverter(CoordinateSystemConverter):
         total_points, opts = self.convert_many(coords[np.newaxis], **kw)
         if 'derivs' in opts:
             opts['derivs'] = [o[0] for o in opts['derivs']]
+        if 'constraint_result' in opts:
+            opts['constraint_result'] = opts['constraint_result'][0]
         return total_points[0], opts
 
 __converters__ = [ ZMatrixToCartesianConverter() ]

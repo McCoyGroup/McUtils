@@ -595,7 +595,66 @@ class ASEMolecule(ExternalMolecule):
                 for k,r in prop_arrays.items()
             }
 
-    def calculate_energy(self, geoms=None, order=None, calc=None, hessian_func_attr='get_hessian'):
+    default_hessian_methods = ('get_hessian', 'hessian')
+    """
+    The Hessian sources tried, in order, when no method is given: a `get_hessian(atoms)`
+    method (MACE, and calculators following that convention) and then a `'hessian'`
+    calculator property (FAIRChem/UMA with Hessian prediction enabled, and other
+    calculators that list `'hessian'` in `implemented_properties`).
+    """
+
+    @classmethod
+    def resolve_hessian_function(cls, calc, hessian_method=None):
+        """
+        Find how to get a Hessian from the ASE calculator `calc`.
+
+        `hessian_method` may be
+
+        * `None` (or `True`): try `default_hessian_methods` in order
+        * a string: a calculator method taking the `Atoms` (e.g. `'get_hessian'`), or else
+          the name of a calculator property listed in `calc.implemented_properties`
+          (e.g. `'hessian'`)
+        * a callable `f(calc, atoms)` returning the Hessian
+        * a sequence of any of the above, tried in order
+        * `False`: never use an analytic Hessian
+
+        :return: a function `atoms -> hessian`, or `None` if nothing in `hessian_method` is
+          available from `calc`
+        :rtype: Callable | None
+        """
+        if hessian_method is None or hessian_method is True:
+            hessian_method = cls.default_hessian_methods
+        if hessian_method is False or calc is None:
+            return None
+        if isinstance(hessian_method, str) or callable(hessian_method):
+            hessian_method = [hessian_method]
+        for method in hessian_method:
+            if callable(method):
+                return (lambda f: lambda atoms: f(calc, atoms))(method)
+            attr = getattr(calc, method, None)
+            if callable(attr):
+                return attr
+            if method in (getattr(calc, 'implemented_properties', None) or ()):
+                return (lambda name: lambda atoms: calc.get_property(name, atoms))(method)
+        return None
+
+    @classmethod
+    def prep_hessian(cls, hessian, natoms):
+        """
+        Coerce a calculator's Hessian to a `(3 natoms, 3 natoms)` array; a committee's list of
+        Hessians (as MACE returns for several models) is averaged.
+        """
+        if isinstance(hessian, (list, tuple)):
+            hessian = np.mean([np.asanyarray(h, dtype=float) for h in hessian], axis=0)
+        if hasattr(hessian, 'detach'):  # torch tensors
+            hessian = hessian.detach().cpu().numpy()
+        hessian = np.asanyarray(hessian, dtype=float)
+        ncoord = 3 * natoms
+        if hessian.size != ncoord * ncoord:
+            raise ValueError(f"expected a Hessian with {ncoord}x{ncoord} entries, got shape {hessian.shape}")
+        return hessian.reshape(ncoord, ncoord)
+
+    def calculate_energy(self, geoms=None, order=None, calc=None, hessian_func_attr=None):
         """
         **LLM Docstring**
 
@@ -610,8 +669,10 @@ class ASEMolecule(ExternalMolecule):
         :param order: the derivative order (`None`/`0`=energy, `1`=gradient, `2`=Hessian)
         :type order: int | None
         :param calc: the calculator to use
-        :param hessian_func_attr: the calculator attribute providing the Hessian
-        :type hessian_func_attr: str
+        :param hessian_func_attr: how to get the Hessian from the calculator (a method or property
+          name, a callable `f(calc, atoms)`, or a sequence of these; `None` tries
+          `default_hessian_methods`), see `resolve_hessian_function`
+        :type hessian_func_attr: str | Callable | Sequence | None
         :return: the energy, or a tuple of `(energy, gradient[, hessian])`
         :rtype: float | np.ndarray | tuple
         :raises ValueError: for order > 2, or order 2 without Hessian support
@@ -625,11 +686,15 @@ class ASEMolecule(ExternalMolecule):
             props.append('forces')
         extra_calcs = None
         if order > 1:
-            if hasattr(calc, hessian_func_attr):
-                hessian_func = getattr(calc, hessian_func_attr)
-                extra_calcs = lambda m:{'hessian':calc.get_hessian(m)}
-            else:
-                raise ValueError("ASE calculators only need to implement forces")
+            hessian_func = self.resolve_hessian_function(calc, hessian_func_attr)
+            if hessian_func is None:
+                raise ValueError(
+                    f"{type(calc).__name__} provides no Hessian via {hessian_func_attr!r} "
+                    f"(defaults: {self.default_hessian_methods}); ASE calculators only need to "
+                    f"implement forces, so finite-difference the gradient instead"
+                )
+            natoms = len(self.masses)
+            extra_calcs = lambda m:{'hessian':self.prep_hessian(hessian_func(m), natoms)}
         if order > 2:
             raise ValueError("ASE calculators don't support 3rd derivatives by default")
         res = self.calculate_props(props, geoms=geoms, calc=calc, extra_calcs=extra_calcs)

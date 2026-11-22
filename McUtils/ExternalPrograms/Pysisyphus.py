@@ -1218,12 +1218,14 @@ def run_pysisyphus(
     optimizer_settings = optimizer_settings.copy()
     if max_cycles is not None:
         optimizer_settings['max_cycles'] = max_cycles
-    if max_step is None and max_step is not None:
+    if max_step is None and max_displacement is not None:
         max_step = max_displacement
     if max_step is not None:
         optimizer_settings['max_step'] = max_step
         # optimizer_settings['trust_max'] = max_step
-    if thresh is None:
+    if thresh is not None:
+        optimizer_settings['thresh'] = thresh
+    else:
         if tol is not None:
             optimizer_settings['rms_force'] = tol
         if use_max_for_error:

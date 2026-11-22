@@ -11,9 +11,9 @@ from __future__ import annotations
 import enum
 import functools
 import hashlib
+import types
 import inspect
 import json
-import marshal
 import sys
 from pathlib import Path
 
@@ -47,6 +47,26 @@ def file_hash(path, algorithm='sha256', chunk_size=1 << 20):
         for chunk in iter(lambda: stream.read(chunk_size), b''):
             digest.update(chunk)
     return digest.hexdigest()
+
+def _code_digest(code):
+    """
+    A digest of a code object's instructions, constants, names and signature. `marshal.dumps` is not
+    used because its output for the same code object changes once the code has run (CPython's
+    reference flags and adaptive bytecode), which made function fingerprints unstable within a process.
+
+    :param code: the code object
+    :type code: types.CodeType
+    :return: the hex digest
+    :rtype: str
+    """
+    def describe(c):
+        return (
+            c.co_code,
+            tuple(describe(k) if isinstance(k, types.CodeType) else (type(k).__name__, repr(k)) for k in c.co_consts),
+            c.co_names, c.co_varnames, c.co_freevars, c.co_cellvars,
+            c.co_argcount, c.co_posonlyargcount, c.co_kwonlyargcount, c.co_flags
+        )
+    return hashlib.sha256(repr(describe(code)).encode()).hexdigest()
 
 def freeze(value, *, seen=None, handlers=(), pre_handlers=(), exclude_attrs=()):
     """
@@ -106,7 +126,7 @@ def freeze(value, *, seen=None, handlers=(), pre_handlers=(), exclude_attrs=()):
         return ['method', rec(value.__self__), rec(value.__func__)]
     if inspect.isfunction(value):
         return ['function', value.__module__, value.__qualname__,
-                hashlib.sha256(marshal.dumps(value.__code__)).hexdigest(),
+                _code_digest(value.__code__),
                 rec(value.__defaults__),
                 rec(tuple(c.cell_contents for c in (value.__closure__ or ())))]
     identity = id(value)

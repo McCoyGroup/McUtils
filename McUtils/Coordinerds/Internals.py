@@ -1250,15 +1250,66 @@ class InternalSpec:
         :rtype: Any
         """
         coords = np.asanyarray(coords)
+        batch_primitives = (isinstance(order, (int, np.integer)) and order >= 0
+                            and combine_expansions and not opts
+                            and (cache is True or cache is False or cache is None)
+                            and coords.shape[-1] == 3)
         if cache is False:
             cache = None
         elif cache is True:
             cache = {}
-        subexpansions = [
-            c.get_expansion(coords, order=order, cache=cache, reproject=reproject, **opts)
-            for i, c in enumerate(self.coords)
-            if (terms is None or i in terms)
-        ]
+        selected = [c for i, c in enumerate(self.coords) if terms is None or i in terms]
+        subexpansions = [None] * len(selected)
+        if batch_primitives:
+            # These native kernels broadcast over coordinate-index arrays. Keep
+            # custom coordinate classes, overridden kernels and special options
+            # on their original per-coordinate path.
+            for primitive, conversion in ((Distance, nput.dist_vec),
+                                          (Angle, nput.angle_vec),
+                                          (Dihedral, nput.dihed_vec)):
+                positions = [i for i, c in enumerate(selected)
+                             if type(c) is primitive and c.forward_conversion is conversion
+                             and len(set(c.inds)) == len(c.inds)
+                             and all(0 <= a < coords.shape[-2] for a in c.inds)]
+                if len(positions) < 2:
+                    continue
+                indices = np.array([selected[i].inds for i in positions], dtype=int)
+                # Evaluate independent local atom blocks in one geometry batch,
+                # rather than rebuilding a full-molecule projection per primitive.
+                # Scatter every derivative axis into its original Cartesian slots.
+                # A cache supplied by the caller is never bypassed or mutated
+                # differently; explicit dictionaries use the scalar path above.
+                local_coords = coords[..., indices, :]
+                try:
+                    expansion = conversion(local_coords, *range(indices.shape[-1]), order=order,
+                                           cache=None, reproject=True)
+                except ValueError:
+                    # Singular primitives retain the original coordinate order
+                    # and scalar diagnostics, including native rejection rules.
+                    subexpansions = [None] * len(selected)
+                    break
+                slots = (3 * indices[..., np.newaxis] + np.arange(3)).reshape(len(indices), -1)
+                for derivative_order in range(1, len(expansion)):
+                    full = np.zeros(coords.shape[:-2] + (len(indices),)
+                                    + (3 * coords.shape[-2],) * derivative_order,
+                                    dtype=expansion[derivative_order].dtype)
+                    positions_index = np.arange(len(indices)).reshape(
+                        (len(indices),) + (1,) * derivative_order)
+                    cartesian_index = tuple(slots.reshape(
+                        (len(indices),) + (1,) * axis + (slots.shape[-1],)
+                        + (1,) * (derivative_order - axis - 1))
+                        for axis in range(derivative_order))
+                    full[(Ellipsis, positions_index) + cartesian_index] = expansion[derivative_order]
+                    expansion[derivative_order] = full
+                coordinate_axis = coords.ndim - 2
+                for j, i in enumerate(positions):
+                    selection = (slice(None),) * coordinate_axis + (j,)
+                    subexpansions[i] = [e[selection] for e in expansion]
+        for i, c in enumerate(selected):
+            if subexpansions[i] is None:
+                subexpansions[i] = c.get_expansion(
+                    coords, order=order, cache=cache, reproject=reproject, **opts
+                )
 
         if combine_expansions:
             base_dim = coords.ndim - 2

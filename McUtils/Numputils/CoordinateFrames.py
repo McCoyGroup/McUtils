@@ -731,9 +731,12 @@ def translation_rotation_invariant_transformation(
 
 EmbeddingData = collections.namedtuple("PrincipleAxisData", ['coords', 'com', 'axes'])
 EckartData = collections.namedtuple('EckartData', ['rotations', 'coordinates', 'reference_data', 'coord_data'])
-def principle_axis_embedded_coords(coords, masses=None, sel=None):
+def principle_axis_embedded_coords(coords, masses=None, sel=None, return_moments=False):
     """
-    Returns coordinate embedded in the principle axis frame
+    Returns coordinates embedded in the principal-axis frame.
+
+    :param return_moments: return (principal moments, EmbeddingData) instead of
+        only EmbeddingData; the default preserves the existing return format
 
     :param coords:
     :type coords:
@@ -762,7 +765,8 @@ def principle_axis_embedded_coords(coords, masses=None, sel=None):
     coords = np.matmul(og_coords - com[..., np.newaxis, :], pax_axes)
     # coords = np.matmul(coords, pax_axes)
 
-    return EmbeddingData(coords, com, pax_axes)
+    frame = EmbeddingData(coords, com, pax_axes)
+    return (moms, frame) if return_moments else frame
 
 def _prep_eckart_data(ref, coords, masses, in_paf=False, sel=None):
     """
@@ -1530,3 +1534,234 @@ def incremental_eckart_rmsd(coords,
         np.concatenate([z, base_rmsd], axis=-1),
         axis=-1
     )
+
+# Rigid-body mechanics compose the frame, inertia and rotation tools above.
+from .TransformationMatrices import rotation_matrix as _rigid_rotation_matrix
+
+__all__ += [
+    'rigid_body_frame', 'rigid_body_orientations', 'rigid_body_coordinates',
+    'rigid_body_wrench', 'rigid_body_angular_velocity', 'rigid_body_velocities',
+    'rigid_body_velocity_projection', 'rigid_body_force_distribution',
+    'rigid_body_free_rotation'
+]
+
+
+def _rigid_body_sites(coordinates, masses=None):
+    coordinates = np.asarray(coordinates, dtype=float)
+    if (coordinates.ndim < 2 or coordinates.shape[-1] != 3 or coordinates.shape[-2] == 0
+            or not np.all(np.isfinite(coordinates))):
+        raise ValueError('sites must have finite (..., nsites, 3) shape with nsites > 0')
+    masses = np.ones(coordinates.shape[-2]) if masses is None else np.asarray(masses, dtype=float)
+    if masses.shape != (coordinates.shape[-2],) or not np.all(np.isfinite(masses)) or np.any(masses <= 0):
+        raise ValueError('site masses must be finite and positive, one per site')
+    return coordinates, masses
+
+
+def _rigid_body_vector(vector, name):
+    vector = np.asarray(vector, dtype=float)
+    if vector.ndim < 1 or vector.shape[-1] != 3 or not np.all(np.isfinite(vector)):
+        raise ValueError(name + ' must have finite (..., 3) shape')
+    return vector
+
+
+def _rigid_body_rotations(rotations):
+    rotations = np.asarray(rotations, dtype=float)
+    if (rotations.ndim < 2 or rotations.shape[-2:] != (3, 3)
+            or not np.all(np.isfinite(rotations))
+            or not np.allclose(rotations @ np.swapaxes(rotations, -1, -2), np.eye(3), atol=1.e-10, rtol=0)
+            or np.any(np.linalg.det(rotations) < 0)):
+        raise ValueError('orientations must be proper orthogonal rotation matrices')
+    return rotations
+
+
+def rigid_body_frame(coordinates, masses=None):
+    """Return (principal moments, EmbeddingData) for fixed reference sites.
+
+    Uses moments_of_inertia and the existing EmbeddingData record. Frame coords
+    are centered principal-axis coordinates; axes map body columns to lab columns.
+    All units are supplied by the caller. Zero moments identify point/linear
+    bodies; no fictitious rotational degree of freedom is added.
+    """
+    coordinates, masses = _rigid_body_sites(coordinates, masses)
+    moments, frame = principle_axis_embedded_coords(coordinates, masses, return_moments=True)
+    tolerance = 128*np.finfo(float).eps*np.maximum(moments.max(axis=-1, keepdims=True), np.finfo(float).tiny)
+    moments = np.where(moments > tolerance, moments, 0.)
+    if np.any(~np.isin(np.count_nonzero(moments, axis=-1), (0, 2, 3))):
+        raise ValueError('reference has an invalid inertia tensor')
+    return moments, frame
+
+
+def rigid_body_orientations(body_coordinates, coordinates, masses=None, *, moments=None, check=True, atol=1.e-8):
+    """Fit proper body-to-lab rotations from centered principal-frame sites.
+
+    body_coordinates are one reference frame from rigid_body_frame.coords.
+    Uses the existing Eckart alignment for nonlinear bodies and vector alignment
+    for linear bodies. Point orientations are identity; linear roll is a gauge.
+    With check=True, distorted geometries are rejected rather than projected.
+    """
+    body, masses = _rigid_body_sites(body_coordinates, masses)
+    coordinates, _ = _rigid_body_sites(coordinates, masses)
+    if body.ndim != 2 or coordinates.shape[-2:] != body.shape:
+        raise ValueError('one body reference must match the queried site shape')
+    if not np.isfinite(atol) or atol < 0:
+        raise ValueError('orientation tolerance must be finite and nonnegative')
+    if moments is None:
+        moments = rigid_body_frame(body, masses)[0]
+    moments = np.asarray(moments, dtype=float)
+    if moments.shape != (3,) or not np.all(np.isfinite(moments)) or np.any(moments < 0):
+        raise ValueError('moments must be three finite nonnegative principal moments')
+    centered = coordinates - center_of_mass(coordinates, masses)[..., None, :]
+    rank = np.count_nonzero(moments)
+    if rank == 0:
+        rotation = np.broadcast_to(np.eye(3), coordinates.shape[:-2] + (3, 3)).copy()
+    elif rank == 2:
+        axis = int(np.argmin(moments))
+        site = int(np.argmax(np.abs(body[:, axis])))
+        direction = centered[..., site, :] / body[site, axis]
+        norm = np.linalg.norm(direction, axis=-1)
+        if np.any(norm == 0):
+            raise ValueError('linear rigid sites must not collapse')
+        direction = direction/norm[..., None]
+        # McUtils' vector alignment acts on rows; body orientations act on columns.
+        rotation = np.swapaxes(_rigid_rotation_matrix(
+            np.broadcast_to(np.eye(3)[axis], direction.shape), direction), -1, -2)
+    elif rank == 3:
+        data = rmsd_minimizing_transformation(body, centered.reshape((-1, len(body), 3)), masses=masses,
+                                               proper_rotation=True, planar_ref_tolerance=None)
+        rotation = (data.coord_data.axes @ np.swapaxes(data.rotations, -1, -2)
+                    @ np.swapaxes(data.reference_data.axes, -1, -2))
+        rotation = rotation.reshape(coordinates.shape[:-2] + (3, 3))
+    else:
+        raise ValueError('a rigid body must have zero, two or three rotational degrees of freedom')
+    if check:
+        scale = max(float(np.max(np.linalg.norm(body, axis=-1))), 1.)
+        if np.any(np.abs(centered - body @ np.swapaxes(rotation, -1, -2)) > atol*scale):
+            raise ValueError('coordinates are not a rigid transform of the reference')
+    return rotation
+
+
+def rigid_body_coordinates(body_coordinates, centers, orientations):
+    """Place centered reference sites with body-to-lab proper rotations."""
+    body, _ = _rigid_body_sites(body_coordinates)
+    centers = _rigid_body_vector(centers, 'centers')
+    rotations = _rigid_body_rotations(orientations)
+    return body @ np.swapaxes(rotations, -1, -2) + centers[..., None, :]
+
+
+def rigid_body_wrench(coordinates, forces, masses=None):
+    """Net force and lab-frame torque about the center of mass of one body."""
+    coordinates, masses = _rigid_body_sites(coordinates, masses)
+    forces, _ = _rigid_body_sites(forces, masses)
+    r = coordinates - center_of_mass(coordinates, masses)[..., None, :]
+    return forces.sum(axis=-2), np.cross(r, forces).sum(axis=-2)
+
+
+def rigid_body_angular_velocity(coordinates, velocities=None, masses=None, *, angular_momentum=None, check_range=False):
+    """Lab-frame omega = I^+ L, using site velocities or a supplied lab momentum.
+
+    check_range rejects a vector along an unobservable point/linear-body axis.
+    The inverse is only 3x3: no dense 3N-by-3N Cartesian projector is assembled.
+    """
+    coordinates, masses = _rigid_body_sites(coordinates, masses)
+    if (velocities is None) == (angular_momentum is None):
+        raise ValueError('provide exactly one of site velocities or angular momentum')
+    r = coordinates - center_of_mass(coordinates, masses)[..., None, :]
+    if velocities is not None:
+        velocities, _ = _rigid_body_sites(velocities, masses)
+        angular_momentum = np.cross(r, masses[:, None]*velocities).sum(axis=-2)
+    else:
+        angular_momentum = _rigid_body_vector(angular_momentum, 'angular momentum')
+    inertia = inertia_tensors(r, masses=masses)
+    inverse = np.linalg.pinv(inertia, rcond=128*np.finfo(float).eps, hermitian=True)
+    omega = (inverse @ angular_momentum[..., None])[..., 0]
+    if check_range:
+        residual = (inertia @ omega[..., None])[..., 0] - angular_momentum
+        tolerance = 1.e-10*np.maximum(1., np.linalg.norm(angular_momentum, axis=-1))
+        if np.any(np.linalg.norm(residual, axis=-1) > tolerance):
+            raise ValueError('torque or angular momentum acts about an unobservable rigid-body axis')
+    return omega
+
+
+def rigid_body_velocities(coordinates, linear_velocities, angular_velocities, masses=None):
+    """Site velocities V + omega cross (r-COM); all vectors in the lab frame."""
+    coordinates, masses = _rigid_body_sites(coordinates, masses)
+    linear = _rigid_body_vector(linear_velocities, 'linear velocities')
+    angular = _rigid_body_vector(angular_velocities, 'angular velocities')
+    r = coordinates - center_of_mass(coordinates, masses)[..., None, :]
+    return linear[..., None, :] + np.cross(angular[..., None, :], r)
+
+
+def rigid_body_velocity_projection(coordinates, velocities, masses=None):
+    """Retain rigid translation and rotation, preserving both momenta.
+
+    This is the retained-motion counterpart of translation_rotation_projector,
+    applied in O(N) storage through the existing center-of-mass/inertia tools.
+    """
+    coordinates, masses = _rigid_body_sites(coordinates, masses)
+    velocities, _ = _rigid_body_sites(velocities, masses)
+    return rigid_body_velocities(coordinates, center_of_mass(velocities, masses),
+                                  rigid_body_angular_velocity(coordinates, velocities, masses), masses)
+
+
+def rigid_body_force_distribution(coordinates, forces, torques, masses=None):
+    """Minimum mass-metric site forces realizing a body force and torque.
+
+    Preserves virtual work on rigid motions. Torques about null inertia axes
+    are rejected. This is a force distribution, not atomistic backmapping.
+    """
+    coordinates, masses = _rigid_body_sites(coordinates, masses)
+    forces = _rigid_body_vector(forces, 'forces')
+    torques = _rigid_body_vector(torques, 'torques')
+    r = coordinates-center_of_mass(coordinates, masses)[..., None, :]
+    angular = rigid_body_angular_velocity(coordinates, masses=masses, angular_momentum=torques, check_range=True)
+    return forces[..., None, :]*(masses/masses.sum())[:, None] + masses[:, None]*np.cross(angular[..., None, :], r)
+
+
+def _rigid_body_rotation_vector(vector):
+    angle = np.linalg.norm(vector, axis=-1)
+    axis = vector/np.where(angle > 0, angle, 1.)[..., None]
+    axis = np.where((angle > 0)[..., None], axis, np.array([1., 0., 0.]))
+    return _rigid_rotation_matrix(axis, angle)
+
+
+def rigid_body_free_rotation(orientations, angular_momenta, moments, timestep):
+    """Symmetric free-rotor drift with fixed lab-frame angular momenta.
+
+    Uses five exact principal-axis subflows for nonlinear bodies (Dullweber,
+    Leimkuhler & McLachlan, JCP 107, 5840, 1997, doi:10.1063/1.474310), exact
+    linear-body rotation, and identity drift for zero-moment points. Arbitrary
+    leading batch/body axes broadcast; masses and units are not prescribed.
+    """
+    rotations = _rigid_body_rotations(orientations)
+    momenta = _rigid_body_vector(angular_momenta, 'angular momenta')
+    moments = _rigid_body_vector(moments, 'principal moments')
+    dt = float(timestep)
+    if not np.isfinite(dt) or np.any(moments < 0):
+        raise ValueError('timestep must be finite and moments nonnegative')
+    shape = np.broadcast_shapes(rotations.shape[:-2], momenta.shape[:-1], moments.shape[:-1])
+    rotations = np.broadcast_to(rotations, shape+(3, 3)).copy().reshape((-1, 3, 3))
+    momenta = np.broadcast_to(momenta, shape+(3,)).reshape((-1, 3))
+    moments = np.broadcast_to(moments, shape+(3,)).reshape((-1, 3))
+    rank = np.count_nonzero(moments, axis=-1)
+    if np.any(~np.isin(rank, (0, 2, 3))):
+        raise ValueError('a rigid body must have zero, two or three rotational degrees of freedom')
+    body_momentum = (np.swapaxes(rotations, -1, -2) @ momenta[..., None])[..., 0]
+    null = np.where(moments == 0, body_momentum, 0.)
+    if np.any(np.linalg.norm(null, axis=-1) > 1.e-10*np.maximum(1., np.linalg.norm(momenta, axis=-1))):
+        raise ValueError('angular momentum acts about an unobservable rigid-body axis')
+    linear = rank == 2
+    if np.any(linear):
+        transverse = moments[linear].max(axis=-1)
+        positive = moments[linear] > 0
+        if np.any(np.abs(np.where(positive, moments[linear]-transverse[:, None], 0.)) > 1.e-10*transverse[:, None]):
+            raise ValueError('linear bodies require equal transverse moments')
+        rotations[linear] = _rigid_body_rotation_vector(dt*momenta[linear]/transverse[:, None]) @ rotations[linear]
+    nonlinear = rank == 3
+    if np.any(nonlinear):
+        current, momentum, inertia = rotations[nonlinear], momenta[nonlinear], moments[nonlinear]
+        for axis, fraction in ((0, .5), (1, .5), (2, 1.), (1, .5), (0, .5)):
+            component = np.sum(current[..., :, axis]*momentum, axis=-1)
+            vector = (fraction*dt*component/inertia[:, axis])[..., None]*np.eye(3)[axis]
+            current = current @ _rigid_body_rotation_vector(vector)
+        rotations[nonlinear] = current
+    return rotations.reshape(shape+(3, 3))
