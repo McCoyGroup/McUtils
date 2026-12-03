@@ -277,13 +277,15 @@ class HTMLReadoutRenderer(ReadoutRenderer):
             runtime["x3dom"] = {'script':None,'stylesheet':None,'inline':True} if self.offline else self.runtime_info()
         from ...Jupyter.JHTML.JavaScript import JSState
         with JSState.rendering(self.javascript_path,offline=self.offline,asset_paths=self.asset_paths):
-            path = JSState.runtime_path(element,self.javascript_path)
-            shared = JSState.resource_elements(element,javascript_path=path)
+            shared = JSState.resource_elements(element,javascript_path=self.javascript_path)
             replace = {getattr(el,'attrs',{}).get('id') for el in shared} - {None}
             resources = JSState.unique_resources([el for el in self._head if getattr(el,'attrs',{}).get('id') not in replace]+shared)
-        if any(getattr(el,'attrs',{}).get('id')=='mcutils-apps-native-js' for el in resources):
-            needs.add('mcutils-ui')
-            runtime['mcutils-ui'] = {'script':None if path=='inline' else path,'inline':path=='inline'}
+        for resource in resources:
+            attrs = getattr(resource, 'attrs', {})
+            if attrs.get('id') == 'mcutils-apps-native-js':
+                needs.add('mcutils-ui')
+                script = attrs.get('src')
+                runtime['mcutils-ui'] = {'script': script, 'inline': script is None}
         head = [el if isinstance(el,str) else el.tostring() for el in resources]
         css = self.css() if self.css_mode == "stylesheet" else None
         return FragmentResult(element.tostring(), needs, runtime, head, css)
@@ -318,8 +320,7 @@ class HTMLReadoutRenderer(ReadoutRenderer):
         head = [H.Meta(charset="utf-8"), viewport,
                 H.Title(readout.title or "Readout"),
                 H.Style("html,body{margin:0;background:#F6F8FA} body{padding:16px 0}")]
-        path = JSState.runtime_path(body,self.javascript_path)
-        shared = JSState.resource_elements(body,javascript_path=path)
+        shared = JSState.resource_elements(body,javascript_path=self.javascript_path)
         replace = {getattr(el,'attrs',{}).get('id') for el in shared} - {None}
         resources = [el for el in self._head if getattr(el,'attrs',{}).get('id') not in replace]+shared
         if self._has_scenes and self.mode=='static' and not self.offline:
@@ -357,7 +358,7 @@ class HTMLReadoutRenderer(ReadoutRenderer):
                     header.append(H.Div("Units — " + ", ".join(labels), cls="mcr-meta"))
         style = [] if self.css_mode == "stylesheet" else [H.Style(self.css())]
         head_div = [H.Div(*header, cls="mcr-header")] if header else []
-        return H.Div(*style, *head_div, *self._children(node, ctx), cls="mcr-root", id="mcr-" + node.id)
+        return H.Div(*style, *head_div, *self._children(node, ctx), cls="mcr-root", id="mcr-" + node.id, style=node.style)
 
     @handles(ReadoutSection)
     def render_section(self, node, ctx):
@@ -371,13 +372,13 @@ class HTMLReadoutRenderer(ReadoutRenderer):
         body = H.Div(*kids, cls="mcr-body")
         cls = "mcr-section" if level == 1 else "mcr-section mcr-subsection"
         if self.collapsible:
-            return H.Details(H.Summary(heading), body, cls=cls, open=True, id=f"mcr-{ctx.path_string.replace('/', '-')}")
-        return H.Div(H.Div(heading), body, cls=cls)
+            return H.Details(H.Summary(heading), body, cls=cls, open=True, id=f"mcr-{ctx.path_string.replace('/', '-')}", style=node.style)
+        return H.Div(H.Div(heading), body, cls=cls, style=node.style)
 
     @handles(ReadoutText)
     def render_text(self, node, ctx):
         cls = "mcr-text" + {"note": " mcr-note", "error": " mcr-error"}.get(node.role, "")
-        return self.H.P(str(node.text), cls=cls)
+        return self.H.P(str(node.text), cls=cls, style=node.style)
 
     def _block_title(self, node):
         return [self.H.Div(node.title, cls="mcr-block-title")] if node.title else []
@@ -462,11 +463,11 @@ class HTMLReadoutRenderer(ReadoutRenderer):
         cap = node.format_caption(self.theme)
         if cap:
             kids.append(H.Figcaption(cap))
-        result = H.Figure(*kids, cls="mcr-scene", style=f"width:{w + 2}px")
+        result = H.Figure(*kids, cls="mcr-scene", style=f"width:{w + 2}px;max-width:100%;",data_mcr_scene_size=json.dumps([w,h]))
         if node.bind:
             from ...Jupyter.JHTML.JavaScript import JSState
             result = JSState.bind_element(result, node.bind, adapter='x3d')
-        return result
+        return self._layout_root(result,ctx.extra['app_theme']) if 'app_theme' in ctx.extra else result
 
     @handles(ReadoutScene)
     def render_scene(self, node, ctx):
@@ -530,7 +531,7 @@ class HTMLReadoutRenderer(ReadoutRenderer):
 
     def _app_theme(self, node, ctx):
         from ...Jupyter.Apps import AppTheme
-        theme = AppTheme(node.ui_theme) if node.ui_theme is not None else ctx.extra.get('app_theme',AppTheme.current())
+        theme = AppTheme(node.ui_theme) if getattr(node,'ui_theme',None) is not None else ctx.extra.get('app_theme',AppTheme.current())
         key = ('app-theme',theme.name)
         if key not in ctx.cache:
             ctx.cache[key] = True
@@ -563,8 +564,9 @@ class HTMLReadoutRenderer(ReadoutRenderer):
         attrs=theme.attrs(node.html_attrs)
         attrs.setdefault('id','mcr-grid-'+node.id)
         body = theme.component('grid',*cells,mode=self.mode,style=style,**attrs)
-        if node.collapse_below is not None:
-            body = self.H.Div(self.H.Style(Grid.responsive_css(attrs['id'],node.collapse_below)),body)
+        if node.collapse_below is not None or node.responsive:
+            body = self.H.Div(self.H.Style(Grid.responsive_css(attrs['id'],node.collapse_below,node.responsive,node.container)),body,
+                              style={'container-type':'inline-size'} if node.container else {})
         return self._layout_root(body,theme)
 
     @handles(ReadoutFlex)

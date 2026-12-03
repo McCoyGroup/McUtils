@@ -1,10 +1,13 @@
 import numpy as np
 from .. import Numputils as nput
+from ..Numputils import TensorDerivatives as td
 
 
 __all__ = [
     "convert_cartesian_to_zmatrix",
-    "convert_zmatrix_to_cartesians"
+    "convert_zmatrix_to_cartesians",
+    "ZMatrixCoordinateConversion",
+    "zmatrix_coordinate_conversion"
 ]
 
 def get_dists(points, centers):
@@ -729,3 +732,619 @@ def convert_zmatrix_to_cartesians(
             converter_opts['derivs'] = derivs[1:][:return_deriv_order]
 
     return total_points, converter_opts
+
+
+class ZMatrixCoordinateConversion:
+    """A reusable internal-coordinate conversion from a valid Z-matrix.
+
+    ``zmatrix`` is a topologically ordered sequence of rows ``(atom, bond_ref,
+    angle_ref, dihedral_ref)``. Initial rows may be shortened or padded with
+    negative references. An existing three-column reference-only array is also
+    accepted, with implicit atoms 0, 1, ... . Alternatively supply an insertion-
+    ordered mapping ``atom: parents`` (or ``atom: {'parents': parents}``).
+
+    This is a *construction chart*, not an arbitrary collection of internals:
+    references precede the atom they place, lengths are positive, bends are in
+    (0, pi), and reference triples used by later rows are noncollinear. The
+    topology is assumed valid; no rigidity, completion, or branch search runs.
+
+    Values use the nonembedding row order: the second atom's distance, the
+    third atom's distance and bend, then distance/bend/torsion triples. Angles
+    are in radians. ``input_coordinates`` records this exact derivative order.
+    Targets are atom tuples of length 2, 3, or 4, in the desired output order.
+
+    The compiled plan contains tree paths and scalar dot/triple contractions.
+    It never constructs atomic positions, component vectors, or Cartesian
+    derivatives. Evaluation caches are local to each call, so a plan can be
+    reused for different values, batches, and derivative orders.
+    """
+
+    def __init__(self, zmatrix, coordinates=None):
+        if hasattr(zmatrix, 'items'):
+            rows = [(i,) + tuple(p['parents'] if isinstance(p, dict) else p)
+                    for i, p in zmatrix.items()]
+        else:
+            rows = list(zmatrix)
+            if rows and all(len(r) == 3 for r in rows):
+                rows = [(0,)] + [(i + 1,) + tuple(r) for i, r in enumerate(rows)]
+        self.ordering = tuple(tuple(int(a) for a in row[:min(n + 1, 4)])
+                              for n, row in enumerate(rows))
+        if not self.ordering:
+            raise ValueError('a Z-matrix must contain a root atom')
+        self.atoms = tuple(row[0] for row in self.ordering)
+        self.input_coordinates = tuple(row[:k + 2]
+            for row in self.ordering[1:] for k in range(len(row) - 1))
+        self._value_slots = tuple((n, k) for n, row in enumerate(self.ordering)
+                                  for k in range(len(row) - 1))
+        self._inputs = {}
+        offset = 0
+        for edge, row in enumerate(self.ordering[1:]):
+            self._inputs[edge] = tuple(range(offset, offset + len(row) - 1))
+            offset += len(row) - 1
+        self._parents = {row[0]: (row[1], n - 1)
+                         for n, row in enumerate(self.ordering) if n}
+        self._depths = {self.atoms[0]: 0}
+        for atom, parent, *_ in self.ordering[1:]:
+            self._depths[atom] = self._depths[parent] + 1
+        self._paths = {}
+        self._references = {}
+        for edge, row in enumerate(self.ordering[1:]):
+            if edge >= 2:
+                atom, c, b, a = row
+                self._references[edge] = (self._path(a, b), self._path(b, c))
+        native = {self._canonical(c): i for i, c in enumerate(self.input_coordinates)}
+        if coordinates is None:
+            coordinates = self.input_coordinates
+        else:
+            coordinates = tuple(coordinates)
+            if coordinates and nput.is_int(coordinates[0]):
+                coordinates = (coordinates,)
+        self.coordinates = tuple(tuple(int(i) for i in c) for c in coordinates)
+        self._targets = []
+        roots = set()
+        for coord in self.coordinates:
+            if not 2 <= len(coord) <= 4 or len(set(coord)) != len(coord):
+                raise ValueError(f'expected 2, 3, or 4 distinct atoms, got {coord}')
+            if any(i not in self.atoms for i in coord):
+                raise ValueError(f'target contains an atom outside the Z-matrix: {coord}')
+            direct = native.get(self._canonical(coord))
+            if direct is not None:
+                self._targets.append((direct, ()))
+                continue
+            if len(coord) == 2:
+                paths = (self._path(*coord),)
+            elif len(coord) == 3:
+                a, b, c = coord
+                paths = (self._path(b, a), self._path(b, c))
+            else:
+                paths = tuple(self._path(a, b) for a, b in zip(coord, coord[1:]))
+            self._targets.append((None, paths))
+            for left in paths:
+                for right in paths:
+                    roots.update(self._dot_dependencies(left, right))
+            if len(coord) == 4:
+                roots.update(self._triple_dependencies(*paths))
+        # Explicit postorder traversal avoids recursion limits on long chains.
+        schedule = []
+        resolved = set()
+        for root in sorted(roots):
+            stack = [(root, False)]
+            while stack:
+                key, ready = stack.pop()
+                if key in resolved:
+                    continue
+                if ready:
+                    schedule.append(key)
+                    resolved.add(key)
+                else:
+                    stack.append((key, True))
+                    stack.extend((dep, False) for dep in sorted(self._dependencies(key), reverse=True)
+                                 if dep not in resolved)
+        self._schedule = tuple(schedule)
+
+    @staticmethod
+    def _canonical(coord):
+        return min(coord, coord[::-1])
+
+    def _path(self, a, b):
+        key = (a, b)
+        if key not in self._paths:
+            left, right = a, b
+            edges = []
+            while left != right:
+                if self._depths[left] >= self._depths[right]:
+                    left, edge = self._parents[left]
+                    edges.append((edge, -1))
+                else:
+                    right, edge = self._parents[right]
+                    edges.append((edge, 1))
+            path = tuple(sorted(edges))
+            self._paths[key] = path
+            self._paths[b, a] = tuple((i, -s) for i, s in path)
+        return self._paths[key]
+
+    @staticmethod
+    def _gkey(i, j):
+        return ('g', min(i, j), max(i, j))
+
+    @staticmethod
+    def _tkey(i, j, k):
+        if i == j or i == k or j == k:
+            return None, 0
+        inversions = (i > j) + (i > k) + (j > k)
+        return ('t',) + tuple(sorted((i, j, k))), (-1 if inversions % 2 else 1)
+
+    def _dot_dependencies(self, left, right):
+        return {self._gkey(i, j) for i, _ in left for j, _ in right}
+
+    def _triple_dependencies(self, a, b, c):
+        return {key for i, _ in a for j, _ in b for k, _ in c
+                if (key := self._tkey(i, j, k)[0]) is not None}
+
+    def _dependencies(self, key):
+        kind, *indices = key
+        if kind == 'c':
+            u, v = self._references[indices[0]]
+            return (self._dot_dependencies(u, u) | self._dot_dependencies(v, v)
+                    | self._dot_dependencies(u, v))
+        if kind == 'g':
+            i, j = indices
+            if i == j or self._bend_edge(i, j) is not None:
+                return set()
+            u, v = self._references[j]
+            x = ((i, 1),)
+            return ({('c', j)} | self._dot_dependencies(x, u)
+                    | self._dot_dependencies(x, v) | self._triple_dependencies(x, u, v))
+        i, j, k = indices
+        u, v = self._references[k]
+        x, y = ((i, 1),), ((j, 1),)
+        return ({('c', k)} | self._triple_dependencies(x, y, u)
+                | self._triple_dependencies(x, y, v)
+                | self._dot_dependencies(x, u) | self._dot_dependencies(x, v)
+                | self._dot_dependencies(y, u) | self._dot_dependencies(y, v))
+
+    def _bend_edge(self, i, j):
+        """Recognize a row's bend against a single existing reference edge."""
+        if j == 1:
+            _, center, other = self.ordering[2]
+            return self._path(other, center)[0][1]
+        if j >= 2:
+            v = self._references[j][1]
+            if len(v) == 1 and v[0][0] == i:
+                return v[0][1]
+        return None
+
+    def __call__(self, values, order=None, *, value_format='flat'):
+        """Evaluate all targets, or return ordinary derivative tensors through order.
+
+        ``order=None`` returns an array of shape ``batch + (n_targets,)``.
+        ``order=k`` returns ``[values, Jacobian, ..., D**k]``; degree ``d``
+        has shape ``batch + (n_inputs,)*d + (n_targets,)``. Derivatives are
+        ordinary partial derivatives, including every mixed partial, without
+        factorial scaling. There is no fixed derivative-order cutoff.
+
+        The default input shape is ``batch + (n_inputs,)``. Explicit
+        ``value_format='matrix'`` accepts ``batch + (n_atoms-1, 3)`` (the
+        existing converter layout), or ``batch + (n_atoms, 3)`` including the
+        root row. Undefined embedding entries are ignored. Derivative axes
+        always use the flat nonembedding input order.
+
+        Torsion values are wrapped using atan2. Their derivatives describe
+        the local continuous angular chart, including at planar geometries;
+        the wrapped value has the usual branch cut at +/-pi. Singular
+        reference frames and undefined target angles raise ValueError.
+        """
+        requested = order
+        if order is None:
+            order = 0
+        if not nput.is_int(order) or order < 0:
+            raise ValueError('derivative order must be a nonnegative integer')
+        values = self._prepare_values(values, value_format)
+        result = _ZMatrixCoordinateDerivatives(self, values, int(order)).evaluate()
+        return result[0] if requested is None else result
+
+    def _prepare_values(self, values, value_format='flat'):
+        values = np.asarray(values, dtype=float)
+        if value_format == 'matrix':
+            if values.ndim < 2 or values.shape[-1] != 3 or values.shape[-2] not in (
+                    len(self.atoms), len(self.atoms) - 1):
+                raise ValueError('matrix values must have shape (..., n_atoms[-1], 3)')
+            shift = len(self.atoms) - values.shape[-2]
+            rows, cols = zip(*self._value_slots) if self._value_slots else ((), ())
+            values = values[..., np.asarray(rows, dtype=int) - shift, np.asarray(cols, dtype=int)]
+        elif value_format != 'flat':
+            raise ValueError("value_format must be 'flat' or 'matrix'")
+        if values.ndim < 1 or values.shape[-1] != len(self.input_coordinates):
+            raise ValueError(f'expected {len(self.input_coordinates)} nonembedding Z-matrix values')
+        return values
+
+    def as_coordinate_system(self, reference, constraints=None, *, base_system=None,
+                             value_format='matrix', chart=None, metric=None, name=None, **options):
+        """Bind a finite, reduced CompositeCoordinateSystem to one reference.
+
+        Off-manifold native proposals map to fixed free labels; lifting those
+        labels retracts onto the bound constraint levels. Reuse the returned
+        system for displaced geometries: rebuilding at each point would rebase
+        the coordinates. Constraint functions and implicit jets stay intrinsic.
+        """
+        from .CoordinateSystems import CompositeCoordinateSystem, ZMatrixCoordinates, CoordinateSystem
+        reference_options = dict(getattr(reference, 'converter_options', None) or {})
+        if base_system is None:
+            base_system = getattr(reference, 'system', None)
+        raw = np.array(reference, dtype=float, copy=True)
+        raw.setflags(write=False)
+        q = self._prepare_values(raw, value_format)
+        if q.ndim != 1:
+            raise ValueError('bind a composite chart to one reference geometry')
+        if base_system is None:
+            base_system = (ZMatrixCoordinates if value_format == 'matrix' else
+                           CoordinateSystem(dimension=(len(q),), coordinate_shape=(len(q),)))
+        if value_format == 'matrix':
+            layout = raw.shape
+            shift = len(self.atoms) - layout[-2]
+            slots = np.array([(row-shift)*3 + col for row,col in self._value_slots], dtype=int)
+        else:
+            layout, slots = raw.shape, np.arange(len(q))
+        factor = np.array([1. if len(c) == 2 else
+                           (1. if reference_options.get('use_rad', True) else np.pi/180.)
+                           for c in self.input_coordinates])
+        q = q * factor
+        constraint_conversion = type(self)(self.ordering, ())
+
+        def provider(values, order=0):
+            return constraint_conversion.get_constraint_expansions(values, constraints, order=order)[1]
+
+        def domain(values):
+            distance = np.array([len(c) == 2 for c in self.input_coordinates])
+            bend = np.array([len(c) == 3 for c in self.input_coordinates])
+            return (np.all(np.isfinite(values), axis=-1)
+                    & np.all(values[..., distance] > 0, axis=-1)
+                    & np.all((values[..., bend] > 0) & (values[..., bend] < np.pi), axis=-1))
+
+        if chart is None:
+            chart = nput.ConstrainedCoordinateChart(q, provider, metric=metric, domain=domain, **options)
+        elif len(chart.reference) != len(q):
+            raise ValueError('bound chart has a different Z-matrix dimension')
+        d = chart.dimension
+        default_options = dict(reference_options,
+            ordering=reference_options.get('ordering',
+                np.asarray([row + (-1,)*(4-len(row)) for row in self.ordering])),
+            use_rad=reference_options.get('use_rad', True))
+        default_options.pop('derivs', None)
+        default_options.pop('constraints', None)
+        default_options.pop('constraint_result', None)
+
+        def forward(values, order=0, return_derivs=None, **kwargs):
+            native = self._prepare_values(values, value_format) * factor
+            jet = chart.to_free(native, order=order)
+            opts = dict(default_options)
+            if order:
+                batch = native.shape[:-1]
+                first = np.zeros(batch + (raw.size, d))
+                first[..., slots, :] = factor[:, None] * jet[1]
+                opts['derivs'] = [first.reshape(batch + layout + (d,))]
+                opts['derivs'] += [np.broadcast_to(0., batch + layout*k + (d,)) for k in range(2, order+1)]
+            return jet[0], opts
+
+        def inverse(values, order=0, return_derivs=None, **kwargs):
+            jet = chart.get_expansion(values, order=order)
+            batch = np.shape(values)[:-1]
+            packed = np.broadcast_to(raw, batch + layout).copy().reshape(batch + (raw.size,))
+            packed[..., slots] = jet[0] / factor
+            opts = dict(default_options)
+            if order:
+                derivatives = []
+                for degree, tensor in enumerate(jet[1:], 1):
+                    full = np.zeros(batch + (d,)*degree + (raw.size,))
+                    full[..., slots] = tensor / factor
+                    derivatives.append(full.reshape(batch + (d,)*degree + layout))
+                opts['derivs'] = derivatives
+            return packed.reshape(batch + layout), opts
+
+        system = CompositeCoordinateSystem.register(base_system, forward, inverse_conversion=inverse,
+            jacobian=lambda values, order=1, **kw: forward(values, order=order, **kw)[1]['derivs'],
+            inverse_jacobian=lambda values, order=1, **kw: inverse(values, order=order, **kw)[1]['derivs'],
+            pointwise=False, batched=True, name=name, dimension=(d,), coordinate_shape=(d,))
+        system.constraint_chart = chart
+        system.zmatrix_conversion = self
+        system.embedding_coords = None
+        system.reference_values = raw.copy()
+        system.converter_options = dict(default_options)
+        return system
+
+    def get_expansion(self, values, order=0, *, value_format='flat', transformation=None):
+        """Full coordinate jet, optionally expressed in a precomputed free chart."""
+        expansion = self(values, order=order, value_format=value_format)
+        return (nput.constrain_coordinate_expansion(expansion, order=order, transformation=transformation)
+                if transformation is not None else expansion)
+
+    def get_constraint_expansion(self, values, order=1, *, value_format='flat'):
+        """Use these coordinates as constraints, in canonical flat input axes."""
+        values = self._prepare_values(values, value_format)
+        return nput.constraint_expansion(self, values, order=order)
+
+    def get_constraint_expansions(self, values, constraints, order=1, *, coordinate_expansion=None):
+        """Pool target and function-constraint internals in one canonical plan.
+
+        Providers are functions returning full jets, CoordinateFunctions, or
+        atom tuples for frozen internals. Compatible Z-matrix converters share
+        one union of dependencies; expression evaluation receives slices of the
+        same precomputed jet. Return ``(target_jet, canonical_constraint_jet)``.
+        """
+        values = self._prepare_values(values)
+        if constraints is None:
+            providers = []
+        elif callable(constraints) or hasattr(constraints, 'get_expansion'):
+            providers = [constraints]
+        else:
+            providers = list(constraints)
+            if providers and all(nput.is_int(i) for i in providers):
+                providers = [tuple(providers)]
+        # Keep one compiled pool, independent of derivative order and numerical
+        # values. Finite lifts repeatedly evaluate this same constraint set.
+        key = tuple(('internal', tuple(provider))
+                    if isinstance(provider, (tuple, list, np.ndarray)) and all(nput.is_int(i) for i in provider)
+                    else ('function', id(provider), id(getattr(provider, 'coordinate_conversion', None)))
+                    for provider in providers)
+        previous = getattr(self, '_constraint_plan', None)
+        if previous is None or previous[0] != key:
+            internals, functions = [], []
+            for provider in providers:
+                if isinstance(provider, (tuple, list, np.ndarray)) and all(nput.is_int(i) for i in provider):
+                    internals.append(tuple(provider))
+                else:
+                    functions.append(provider)
+            if internals:
+                functions.insert(0, type(self)(self.ordering, internals))
+            converters = [self]
+            for provider in functions:
+                conversion = (provider if isinstance(provider, ZMatrixCoordinateConversion) else
+                              getattr(provider, 'coordinate_conversion', None))
+                if isinstance(conversion, ZMatrixCoordinateConversion) and conversion.ordering == self.ordering:
+                    converters.append(conversion)
+            coordinates = list(self.coordinates)
+            for conversion in converters[1:]:
+                for coordinate in conversion.coordinates:
+                    if coordinate not in coordinates:
+                        coordinates.append(coordinate)
+            merged = self if tuple(coordinates) == self.coordinates else type(self)(self.ordering, coordinates)
+            extra = type(self)(self.ordering, coordinates[len(self.coordinates):])
+            positions = {c: i for i, c in enumerate(coordinates)}
+            selections = {id(c): [positions[x] for x in c.coordinates] for c in converters}
+            # functions retain providers, so identity keys cannot be recycled.
+            previous = key, (functions, merged, extra, selections)
+            self._constraint_plan = previous
+        functions, merged, extra, selections = previous[1]
+        if coordinate_expansion is None:
+            combined = merged(values, order=order)
+        elif not extra.coordinates:
+            combined = coordinate_expansion
+        else:
+            extra_jet = extra(values, order=order)
+            combined = [np.concatenate((coordinate_expansion[d], extra_jet[d]), axis=-1)
+                        for d in range(order + 1)]
+        cache = {identity: [term[..., indices] for term in combined]
+                 for identity, indices in selections.items()}
+        jets = []
+        for provider in functions:
+            if id(provider) in cache:
+                jets.append(nput.constraint_expansion(provider, values, order=order, expansion=cache[id(provider)]))
+            else:
+                conversion = getattr(provider, 'coordinate_conversion', None)
+                kwargs = ({'coordinate_expansion': cache[id(conversion)]} if id(conversion) in cache else {})
+                jets.append(nput.constraint_expansion(provider, values, order=order, **kwargs))
+        if jets:
+            constraints = [np.concatenate([jet[0] for jet in jets], axis=-1)]
+            if order:
+                constraints += nput.concatenate_expansions([jet[1:] for jet in jets])
+        else:
+            constraints = [np.empty(values.shape[:-1] + (values.shape[-1],) * d + (0,))
+                           for d in range(order + 1)]
+        return cache[id(self)], constraints
+
+    def constrained_expansion(self, values, constraints=None, order=1, *, value_format='flat',
+                              constraint_expansion=None, transformation=None,
+                              return_info=False, **options):
+        """Local derivatives with omitted internals or generic functions frozen.
+
+        The reference must be feasible; constraints are frozen at their current
+        values. This computes a local chart, not a finite constraint solve.
+        All decomposition, curvature, and consistency checks are in Numputils.
+        """
+        values = self._prepare_values(values, value_format)
+        if transformation is None:
+            derivative_order = max(1, order)
+            if constraint_expansion is None:
+                expansion, constraint_expansion = self.get_constraint_expansions(values, constraints, order=derivative_order)
+            else:
+                if constraints is not None:
+                    raise ValueError('provide constraint functions or a precomputed constraint jet, not both')
+                expansion = self(values, order=order)
+            return nput.constrain_coordinate_expansion(expansion, constraint_expansion[1:], order=order,
+                                                       return_info=return_info, **options)
+        if constraints is not None or constraint_expansion is not None:
+            raise ValueError('a precomputed chart already fixes the constraints')
+        return nput.constrain_coordinate_expansion(self(values, order=order), order=order,
+                                                   transformation=transformation, return_info=return_info, **options)
+
+
+class _ZMatrixCoordinateDerivatives:
+    """Per-evaluation scalar contractions, using Numputils' derivative algebra."""
+
+    def __init__(self, conversion, values, order):
+        self.conversion = conversion
+        self.values = values
+        self.order = order
+        self.cache = {}
+        self.inputs = {}
+        self.zero = [np.zeros(values.shape[:-1])] + [0] * order
+
+    def input(self, index):
+        if index not in self.inputs:
+            result = [self.values[..., index]]
+            if self.order:
+                gradient = np.zeros_like(self.values)
+                gradient[..., index] = 1
+                result += [gradient] + [0] * (self.order - 1)
+            self.inputs[index] = result
+        return self.inputs[index]
+
+    def add(self, *terms):
+        return td.add_expansions(*terms, order=self.order) if terms else self.zero
+
+    def scale(self, term, factor):
+        return td.scale_expansion(term, factor)
+
+    def subtract(self, a, b):
+        return td.subtract_expansions(a, b, order=self.order)
+
+    def multiply(self, a, b):
+        return td.scalarprod_deriv(a, b, self.order)
+
+    def power(self, term, exponent, context, *, allow_zero=False, roundoff_scale=None):
+        value = np.asarray(term[0])
+        if allow_zero and self.order == 0 and roundoff_scale is not None:
+            tolerance = 64 * np.finfo(float).eps * roundoff_scale
+            value = np.where((value < 0) & (value >= -tolerance), 0., value)
+            term = [value]
+        if np.any(~np.isfinite(value)) or np.any(value < 0) or (
+                np.any(value == 0) and not (allow_zero and self.order == 0)):
+            raise ValueError(f'singular {context} in Z-matrix coordinate conversion')
+        return td.scalarpow_deriv(term, exponent, self.order)
+
+    def trig(self, term, cosine=False):
+        function = nput.cos_deriv if cosine else nput.sin_deriv
+        return td.scalarfunc_deriv(function, term, self.order)
+
+    def atan2(self, sine, cosine):
+        if np.any((np.asarray(sine[0]) == 0) & (np.asarray(cosine[0]) == 0)):
+            raise ValueError('undefined target angle in Z-matrix coordinate conversion')
+        # All inputs are expansions of ordinary scalar functions. The existing
+        # signed-angle recurrence applies directly, with symmetric partials.
+        return td._arctan2_deriv(sine, cosine, self.order, symmetric_coordinates=True)
+
+    def dot(self, left, right):
+        c = self.conversion
+        return self.add(*(self.scale(self.cache[c._gkey(i, j)], si * sj)
+                          for i, si in left for j, sj in right))
+
+    def triple(self, a, b, c):
+        terms = []
+        for i, si in a:
+            for j, sj in b:
+                for k, sk in c:
+                    key, sign = self.conversion._tkey(i, j, k)
+                    if sign:
+                        terms.append(self.scale(self.cache[key], si * sj * sk * sign))
+        return self.add(*terms)
+
+    def coefficients(self, edge):
+        u, v = self.conversion._references[edge]
+        length, bend, torsion = (self.input(i) for i in self.conversion._inputs[edge])
+        vv, uv, uu = self.dot(v, v), self.dot(u, v), self.dot(u, u)
+        inverse_v = self.power(vv, -.5, 'reference bond')
+        inverse_cross = self.power(self.subtract(self.multiply(uu, vv), self.multiply(uv, uv)),
+                                   -.5, 'reference plane')
+        ls = self.multiply(length, self.trig(bend))
+        lsc = self.multiply(ls, self.trig(torsion, cosine=True))
+        alpha = self.scale(self.multiply(self.multiply(lsc, self.multiply(vv, inverse_v)),
+                                        inverse_cross), -1)
+        beta = self.add(self.scale(self.multiply(self.multiply(length, self.trig(bend, cosine=True)),
+                                                inverse_v), -1),
+                        self.multiply(self.multiply(self.multiply(lsc, uv), inverse_v), inverse_cross))
+        gamma = self.multiply(self.multiply(ls, self.trig(torsion)), inverse_cross)
+        return alpha, beta, gamma
+
+    def evaluate_invariant(self, key):
+        kind, *indices = key
+        c = self.conversion
+        if kind == 'c':
+            return self.coefficients(indices[0])
+        if kind == 'g':
+            i, j = indices
+            if i == j:
+                length = self.input(c._inputs[i][0])
+                return self.multiply(length, length)
+            sign = c._bend_edge(i, j)
+            if sign is not None:
+                left, right = self.input(c._inputs[i][0]), self.input(c._inputs[j][0])
+                bend = self.input(c._inputs[j][1])
+                return self.scale(self.multiply(self.multiply(left, right), self.trig(bend, cosine=True)),
+                                  -sign)
+            u, v = c._references[j]
+            x = ((i, 1),)
+            alpha, beta, gamma = self.cache['c', j]
+            return self.add(self.multiply(alpha, self.dot(x, u)), self.multiply(beta, self.dot(x, v)),
+                            self.multiply(gamma, self.triple(x, u, v)))
+        i, j, k = indices
+        u, v = c._references[k]
+        x, y = ((i, 1),), ((j, 1),)
+        alpha, beta, gamma = self.cache['c', k]
+        determinant = self.subtract(self.multiply(self.dot(x, u), self.dot(y, v)),
+                                    self.multiply(self.dot(x, v), self.dot(y, u)))
+        return self.add(self.multiply(alpha, self.triple(x, y, u)),
+                        self.multiply(beta, self.triple(x, y, v)), self.multiply(gamma, determinant))
+
+    def evaluate_target(self, coord, target):
+        direct, paths = target
+        if direct is not None:
+            term = self.input(direct)
+            if len(coord) == 4:
+                term = [np.arctan2(np.sin(term[0]), np.cos(term[0]))] + term[1:]
+            return term
+        if len(coord) == 2:
+            bound = sum(np.abs(self.values[..., self.conversion._inputs[i][0]]) for i, _ in paths[0]) ** 2
+            return self.power(self.dot(paths[0], paths[0]), .5, f'target distance {coord}',
+                              allow_zero=True, roundoff_scale=bound)
+        if len(coord) == 3:
+            a, b = paths
+            aa, bb, ab = self.dot(a, a), self.dot(b, b), self.dot(a, b)
+            self.power(aa, .5, f'target angle {coord}')
+            self.power(bb, .5, f'target angle {coord}')
+            sine = self.power(self.subtract(self.multiply(aa, bb), self.multiply(ab, ab)),
+                              .5, f'target angle {coord}', allow_zero=True,
+                              roundoff_scale=np.abs(aa[0] * bb[0]) + ab[0] ** 2)
+            return self.atan2(sine, ab)
+        a, b, c = paths
+        aa, bb, cc = self.dot(a, a), self.dot(b, b), self.dot(c, c)
+        ab, bc, ac = self.dot(a, b), self.dot(b, c), self.dot(a, c)
+        self.power(self.subtract(self.multiply(aa, bb), self.multiply(ab, ab)),
+                   .5, f'first target dihedral plane {coord}')
+        self.power(self.subtract(self.multiply(bb, cc), self.multiply(bc, bc)),
+                   .5, f'second target dihedral plane {coord}')
+        sine = self.multiply(self.power(bb, .5, f'target dihedral axis {coord}'), self.triple(a, b, c))
+        cosine = self.subtract(self.multiply(ab, bc), self.multiply(bb, ac))
+        return self.atan2(sine, cosine)
+
+    def evaluate(self):
+        for key in self.conversion._schedule:
+            self.cache[key] = self.evaluate_invariant(key)
+        targets = [self.evaluate_target(coord, target)
+                   for coord, target in zip(self.conversion.coordinates, self.conversion._targets)]
+        batch, dimension = self.values.shape[:-1], self.values.shape[-1]
+        return [np.stack([np.broadcast_to(t[degree], batch + (dimension,) * degree)
+                          for t in targets], axis=-1) if targets else
+                np.empty(batch + (dimension,) * degree + (0,))
+                for degree in range(self.order + 1)]
+
+
+def zmatrix_coordinate_conversion(zmatrix, values, coordinates=None, order=None, *, value_format='flat'):
+    """Derive a batch of distances, bends, and signed torsions from a valid Z-matrix.
+
+    See :class:`ZMatrixCoordinateConversion` for topology/value formats and
+    derivative tensor axes. Passing a compiled conversion as ``zmatrix`` reuses
+    its paths and contraction schedule; in that case omit ``coordinates``.
+
+    Examples
+    --------
+    ``zmatrix_coordinate_conversion(ordering, q, [(0, 4), (0, 2, 4),
+    (0, 1, 3, 4)], order=3)`` returns values and every partial derivative
+    through third order with respect to the nonembedding Z-matrix values.
+    """
+    if isinstance(zmatrix, ZMatrixCoordinateConversion):
+        if coordinates is not None:
+            raise ValueError('coordinates are already fixed by the compiled conversion')
+        conversion = zmatrix
+    else:
+        conversion = ZMatrixCoordinateConversion(zmatrix, coordinates)
+    return conversion(values, order=order, value_format=value_format)

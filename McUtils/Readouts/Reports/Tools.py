@@ -249,7 +249,7 @@ def report_toolset(doc, catalog, renderer=None, policy="unchecked", rel_tol=1e-3
             if code in tools.hints:
                 tools.hints[code] = (tools.hints[code].replace("outline or compile", "compile or the `order` of a receipt")
                                      .replace("from outline", "from compile or the `order` of a receipt"))
-    unknown = named - set(_ALL)
+    unknown = named - set(_ALL) - {'group_layout','remove_layout'}
     if unknown:
         raise ValueError(f"unknown tool names {sorted(unknown)}; the tools are {list(_ALL)}")
     raw = {}           # name -> the unwrapped function (for apply_edits)
@@ -496,6 +496,7 @@ def report_toolset(doc, catalog, renderer=None, policy="unchecked", rel_tol=1e-3
         else:
             blocks = flagged(doc.outline())
         return {"revision": track["revision"], "title": doc.title, "n_blocks": len(doc.blocks), "blocks": blocks,
+                "layouts": doc.meta.get('layout_groups',[]),
                 "locked": doc.locked, "text_status": doc.text_status(), "problems": [e.to_dict() for e in doc.validate()],
                 "warnings": (doc.grouping_warnings() + doc.duplicate_readouts()
                              + doc.display_warnings()),
@@ -955,6 +956,15 @@ def report_toolset(doc, catalog, renderer=None, policy="unchecked", rel_tol=1e-3
               "Moves every section that shows one source (for example all of HOD's Structure and Vibrations) "
               "together to a new place, keeping their order. Use this to reorder whole sources; `move_section` "
               "moves one section.")
+
+    # Layout tools are opt-in through include_tools; established model contexts
+    # retain their existing tool lists while the slide subset is experimental.
+    add('group_layout',mutating(lambda **kw:doc.group_layout(**kw).to_dict()),
+        obj({'block_ids':dict(_NAMES,minItems=1),'kind':{'type':'string','enum':['grid','flex']},
+             'columns':{'type':'integer','minimum':1},'options':{'type':'object'},'group_id':_ID},['block_ids']),
+        'Arrange consecutive existing blocks in a grid or flex layout, retaining their ids, citations and values. Options use ReadoutGrid/ReadoutFlex settings.')
+    add('remove_layout',mutating(lambda group_id:doc.remove_layout(group_id).to_dict()),
+        obj({'group_id':_ID},['group_id']),'Remove layout grouping without deleting any content.')
 
     steps = {"add_heading": add_heading, "add_readout": add_readout, "add_text": add_text, "set_caption": set_caption,
              "edit_text": edit_text, "move": move, "move_section": move_section, "move_source": move_source,

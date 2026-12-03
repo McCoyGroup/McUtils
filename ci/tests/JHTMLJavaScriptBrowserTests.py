@@ -15,6 +15,13 @@ from McUtils.Readouts import ReadoutSection, ReadoutTable, ReadoutPlot
 from McUtils.Readouts.Renderers.HTML import HTMLReadoutRenderer
 
 
+def setUpModule():
+    # Browser checks must exercise the local assets before they are published.
+    context = JSState.rendering(javascript_path='inline')
+    context.__enter__()
+    unittest.addModuleCleanup(context.__exit__, None, None, None)
+
+
 @_test_unittest.skipUnless(_RUN_EXTRAS, "optional dependencies; set MCUTILS_TEST_EXTRAS=1")
 class JavaScriptBrowserTests(unittest.TestCase):
     @classmethod

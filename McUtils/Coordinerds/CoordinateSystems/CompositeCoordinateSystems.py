@@ -1,8 +1,10 @@
 import uuid
+import inspect
 import numpy as np
 
 from .CoordinateSystem import CoordinateSystem
 from .CoordinateSystemConverter import CoordinateSystemConverter
+from .CoordinateUtils import coordinate_shape, _flat_derivatives, _restore_derivatives
 from ... import Numputils as nput
 import weakref
 
@@ -70,6 +72,20 @@ class CompositeCoordinateSystem(CoordinateSystem):
         return cls._register_cache[(base_system, conversion)]
     def unregister(self):
         raise NotImplementedError("destructor not here yet")
+
+    def preregister_converters(self):
+        # Molecular and other instance-specific base systems install their
+        # graph edges lazily. A composite must expose those edges too.
+        if not self._preregistered:
+            self._owns_base_registration = not self.base_system._preregistered
+            self.base_system.preregister_converters()
+        super().preregister_converters()
+
+    def deregister_converters(self):
+        owns = self._preregistered and getattr(self, '_owns_base_registration', False)
+        super().deregister_converters()
+        if owns:
+            self.base_system.deregister_converters()
     def __repr__(self):
         return "{}({}, {})".format(
             type(self).__name__,
@@ -96,44 +112,79 @@ class CompositeCoordinateSystemConverter(CoordinateSystemConverter):
         else:
             raise NotImplementedError("bad value for '{}': {}".format('direction', self.direction))
         return convertser
-    def convert(self, coords, **kw):
+    @staticmethod
+    def _requested_order(order, return_derivs):
+        def maximum(value):
+            if value is None or value is False:
+                return 0
+            if isinstance(value, (int, np.integer)):
+                return int(value)
+            return max(value, default=0)
+        result = max(maximum(order), maximum(return_derivs))
+        if result < 0:
+            raise ValueError('derivative order must be nonnegative')
+        return result
+
+    def convert(self, coords, order=0, derivs=None, return_derivs=None, **kw):
+        requested = self._requested_order(order, return_derivs)
+        function = self.get_conversion()
+        controls = dict(order=requested, return_derivs=bool(requested))
+        try:
+            signature = inspect.signature(function)
+            accepts_all = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in signature.parameters.values())
+            controls = {k:v for k,v in controls.items() if accepts_all or k in signature.parameters}
+        except (TypeError, ValueError):
+            controls = {}
+        call_options = dict(kw, **controls)
         if self.system.pointwise:
-            return nput.apply_by_coordinates(self.get_conversion(), coords, **kw)
+            def component_function(*parts, **options):
+                value = function(*parts, **options)
+                if isinstance(value, tuple) and len(value) == 2 and isinstance(value[1], dict):
+                    return np.asarray(value[0]), value[1]
+                return np.asarray(value), {}
+            result = nput.apply_by_coordinates(component_function, coords, reroll=True, **call_options)
         else:
-            return self.get_conversion()(coords, **kw)
-    def convert_many(self,
-                     coords,
-                     order=0,
-                     derivs=None,
-                     return_derivs=None,
-                     **kw):
-        # if self.system.max_expansion_order > 0:
-        #     raise NotImplementedError(...)
-        # else:
-        if self.system.pointwise:
-            base, opts = nput.apply_by_coordinates(self.get_conversion(), coords, **kw)
-        elif self.system.batched:
-            base, opts = self.convert(coords, **kw)
+            result = function(coords, **call_options)
+        if isinstance(result, tuple) and len(result) == 2 and isinstance(result[1], dict):
+            base, opts = result
+            opts = dict(opts)
         else:
-            base, opts = super().convert_many(coords, **kw)
-
-        if return_derivs:
-            if order is None or order == 0: order = 1
-
-        if order > 0:
-            if self.direction == 'inverse':
-                test_jacobian = self.system.inverse_jacobian
-                inv_jacobian = self.system.fwd_jacobian
-            else:
-                test_jacobian = self.system.fwd_jacobian
-                inv_jacobian = self.system.inverse_jacobian
-
-            if test_jacobian is not None:
-                opts['derivs'] = test_jacobian(coords, order=order, **kw)
-            elif inv_jacobian is not None:
-                opts['derivs'] = nput.inverse_transformation(inv_jacobian(coords, order=order, **kw), order)
-
+            base, opts = result, {}
+        base = np.asarray(base)
+        # An upstream jet is not a local derivative of this conversion.
+        if not requested:
+            opts.pop('derivs', None)
+            return base, opts
+        source = coordinate_shape(coords, self.types[0])
+        target = coordinate_shape(base, self.types[1])
+        batch = np.shape(coords)[:-len(source)]
+        local = opts.get('derivs')
+        supplied = (1 if isinstance(local, np.ndarray) else len(local)) if local is not None else 0
+        if supplied < requested:
+            direct = self.system.inverse_jacobian if self.direction == 'inverse' else self.system.fwd_jacobian
+            opposite = self.system.fwd_jacobian if self.direction == 'inverse' else self.system.inverse_jacobian
+            if direct is not None:
+                local = direct(coords, order=requested, **kw)
+            elif opposite is not None:
+                if np.prod(source) != np.prod(target):
+                    raise ValueError('rectangular composite conversions need derivatives in both directions')
+                other = opposite(base, order=requested, **kw)
+                local = nput.inverse_transformation(_flat_derivatives(other, target, source, batch), requested)
+        if local is not None:
+            flat = _flat_derivatives(local, source, target, batch)
+            opts['derivs'] = _restore_derivatives(flat, source, target, batch)
         return base, opts
+
+    def convert_many(self, coords, **options):
+        if self.system.pointwise or self.system.batched:
+            return self.convert(coords, **options)
+        result = [self.convert(frame, **options) for frame in coords]
+        values = np.stack([item[0] for item in result])
+        opts = dict(result[0][1])
+        if all('derivs' in item[1] for item in result):
+            opts['derivs'] = [np.stack([item[1]['derivs'][degree] for item in result])
+                             for degree in range(len(result[0][1]['derivs']))]
+        return values, opts
 
 
 # class TransformedCoordinateSystemConverter(CompositeCoordinateSystem):

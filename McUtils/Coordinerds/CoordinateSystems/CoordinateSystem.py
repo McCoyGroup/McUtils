@@ -2,7 +2,7 @@ import numpy as np
 from ... import Devutils as dev
 from ... import Numputils as nput
 from .CoordinateSystemConverter import CoordinateSystemConverters as converters, CoordinateSystemConverter
-from .CoordinateUtils import is_multiconfig, mc_safe_apply
+from .CoordinateUtils import is_multiconfig, mc_safe_apply, coordinate_shape
 
 __all__ = [
     "CoordinateSystem",
@@ -355,8 +355,9 @@ class CoordinateSystem:
                 if no_conv:
                     converter = self.converter(system)
                     if converter is None: raise ValueError("no converter found")
-                fun = self._convert_caller(converter, kw.copy(), is_multiconfig(coords))
-                new_coords = mc_safe_apply(fun, coords=coords)
+                shape = coordinate_shape(coords, self)
+                fun = self._convert_caller(converter, kw.copy(), is_multiconfig(coords, shape))
+                new_coords = mc_safe_apply(fun, coords=coords, coord_shape=shape)
             finally:
                 if no_conv:
                     if no_preg:
@@ -365,22 +366,6 @@ class CoordinateSystem:
                         system.deregister_converters()
             # new_coords = fun(coords)
             # print("...wtf", kw['return_derivs'] if 'return_derivs' in kw else 'nooooooo')
-            if (isinstance(new_coords, tuple) and len(new_coords) == 2
-                    and isinstance(new_coords[1], dict)
-                    and isinstance(new_coords[1].get('constraint_result'), np.ndarray)):
-                values, result_opts = new_coords
-                batch_shape = values.shape[:-2]
-                flat_shape = result_opts['constraint_result'].shape
-                if flat_shape != batch_shape:
-                    # Dispatch flattens configuration axes. Restore them on the
-                    # constrained jets as well as their per-frame diagnostics,
-                    # including calls made directly by the Jacobian interface.
-                    result_opts = dict(result_opts)
-                    result_opts['constraint_result'] = result_opts['constraint_result'].reshape(batch_shape)
-                    if 'derivs' in result_opts:
-                        result_opts['derivs'] = [d.reshape(batch_shape + d.shape[len(flat_shape):])
-                                                for d in result_opts['derivs']]
-                    new_coords = values, result_opts
             return new_coords
 
     def rescale(self, scaling, in_place=False):
@@ -459,9 +444,7 @@ class CoordinateSystem:
 
         deriv_tensor = None
         if order > 0:
-            self_shape = self.coordinate_shape
-            if self_shape is None:
-                self_shape = coords.shape[1:]
+            self_shape = coordinate_shape(coords, self)
             if self_shape is None:
                 raise CoordinateSystemError(
                     "{}.{}: 'coordinate_shape' {} must be tuple of ints".format(
@@ -588,9 +571,7 @@ class CoordinateSystem:
 
         deriv_tensors = None # default return value
 
-        self_shape = self.coordinate_shape
-        if self_shape is None:
-            self_shape = coords.shape[1:]
+        self_shape = coordinate_shape(coords, self)
         if self_shape is None:
             raise CoordinateSystemError(
                 "{}.{}: 'coordinate_shape' {} must be tuple of ints".format(

@@ -284,7 +284,8 @@ class ReadoutGrid(ReadoutSection):
 
     def __init__(self, rows, column_width='1fr', row_height='auto', row_spacing=None,
                  col_spacing=None, alignment=None, justification=None, ui_theme=None,
-                 style=None, collapse_below=None, html_attrs=None, **opts):
+                 style=None, collapse_below=None, html_attrs=None, shape=None, areas=None, auto_flow=None,
+                 responsive=None, container=False, **opts):
         from .Views import as_readout_node
         from ..Jupyter.Apps import Grid
         cells = []
@@ -297,26 +298,36 @@ class ReadoutGrid(ReadoutSection):
                     placement = dict(row=i if value.row is None else value.row,
                                      col=j if value.col is None else value.col,
                                      row_span=value.row_span, col_span=value.col_span,
-                                     alignment=value.alignment, justification=value.justification)
+                                     alignment=value.alignment, justification=value.justification, area=value.area)
+                    if value.area is not None or auto_flow is not None:
+                        placement['row'] = placement['col'] = None
                     attrs = dict(value.attrs)
                     value = value.item
                 else:
-                    placement = dict(row=i, col=j)
+                    placement = dict(row=None if auto_flow is not None else i, col=None if auto_flow is not None else j)
                     attrs = {}
                 for key in ('row','col','row_span','col_span'):
                     count = placement.get(key)
                     if count is not None and (isinstance(count,bool) or int(count) != count or count < 1):
                         raise ValueError('Grid positions and spans must be positive integers')
-                nrows = max(nrows, placement['row']+(placement.get('row_span') or 1)-1)
-                ncols = max(ncols, placement['col']+(placement.get('col_span') or 1)-1)
+                nrows = max(nrows, (placement['row'] or i)+(placement.get('row_span') or 1)-1)
+                ncols = max(ncols, (placement['col'] or j)+(placement.get('col_span') or 1)-1)
                 cells.append((as_readout_node(value), placement, attrs))
         super().__init__(*[cell[0] for cell in cells], style=style, **opts)
         self.cells = cells
-        self.grid_options = dict(rows=nrows,cols=ncols,row_height=row_height,col_width=column_width,
+        if areas:
+            nrows = max(nrows,len(areas))
+            ncols = max(ncols,len(areas[0].split() if isinstance(areas[0],str) else areas[0]))
+        if shape is not None:
+            if len(shape) != 2 or any(isinstance(v,bool) or not isinstance(v,int) or v < 1 for v in shape):
+                raise ValueError('Grid shape must contain two positive integers')
+            nrows, ncols = max(nrows,shape[0]), max(ncols,shape[1])
+        self.grid_options = dict(rows=nrows,cols=ncols,row_height=row_height,col_width=column_width,areas=areas,auto_flow=auto_flow,
                                  row_gap=row_spacing,col_gap=col_spacing,
                                  alignment=alignment,justification=justification)
         self.ui_theme = _app_ui_theme(ui_theme)
         self.collapse_below = collapse_below
+        self.responsive, self.container = dict(responsive or {}), bool(container)
         self.html_attrs = dict(html_attrs or {})
 
     @classmethod
@@ -326,11 +337,20 @@ class ReadoutGrid(ReadoutSection):
         opts.setdefault('style',layout._style)
         opts.setdefault('html_attrs',layout.attrs)
         opts.setdefault('collapse_below',getattr(layout,'collapse_below',None))
+        if isinstance(layout.rows,int) and isinstance(layout.cols,int):
+            opts.setdefault('shape',(layout.rows,layout.cols))
+        opts.setdefault('areas',layout.areas)
+        opts.setdefault('auto_flow',layout.auto_flow)
+        opts.setdefault('responsive',layout.responsive)
+        opts.setdefault('container',layout.container)
         # Explicit GridItems carry their original positions; a single storage
         # row does not change their layout or semantic reading order.
-        return cls([layout.elements], column_width=layout.col_width,row_height=layout.row_height,
+        node = cls([layout.elements], column_width=layout.col_width,row_height=layout.row_height,
                    row_spacing=layout.row_gaps,col_spacing=layout.col_gaps,
                    alignment=layout.alignment,justification=layout.justification,**opts)
+        if not isinstance(layout.rows,int):node.grid_options['rows']=layout.rows
+        if not isinstance(layout.cols,int):node.grid_options['cols']=layout.cols
+        return node
 
 
 class ReadoutFlex(ReadoutSection):
@@ -341,6 +361,8 @@ class ReadoutFlex(ReadoutSection):
                  justification=None, content_alignment=None, ui_theme=None, html_attrs=None, **opts):
         from ..Jupyter.Apps import Flex
         from .Views import as_readout_node
+        if len(items) == 1 and isinstance(items[0], (list, tuple)):
+            items = items[0]
         cells=[]
         for item in items:
             if isinstance(item,Flex.Item):
@@ -412,9 +434,9 @@ class Readout(ReadoutSection):
     def to_html(self, file=None, style=None, x3dom_path=None, **opts):
         """Standalone HTML document (string), optionally written to ``file``.
 
-        ``javascript_path='inline'`` collects one UI/state library after all
-        content; ``'cdn'`` selects the installed assets' verified content tag,
-        and a URL loads an explicit WebComponent entry point. ``offline=True``
+        ``javascript_path='cdn'`` (the default) selects the installed assets'
+        verified content tag. ``'inline'`` embeds one UI/state library after all
+        content, and a URL loads an explicit WebComponent entry point. ``offline=True``
         embeds supported plot/scene/UI dependencies as well. ``asset_paths`` can
         supply local bundles when exporting without network access.
         """

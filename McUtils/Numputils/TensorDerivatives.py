@@ -44,6 +44,8 @@ __all__ = [
     "orthogonalize_transformations"
 ]
 
+_derivative_working_set_bytes = 64 * 1024
+
 # levi_cevita3.__name__ = "levi_cevita3"
 # levi_cevita3.__doc__ = """
 #     The 3D Levi-Cevita tensor.
@@ -164,9 +166,15 @@ def apply_nca_op(op, order, k,
         # The two operands have labelled derivative assignments even when
         # they alias. Reducing equal blocks loses Leibniz multiplicities and
         # is also invalid for noncommuting tensor/matrix core products.
-        base = nca_symmetrize(base, part, contract=contract, shared=shared, identical=False)
+        symmetric_coordinates = (getattr(base, 'nbytes', 0) >= _derivative_working_set_bytes
+            and any(op is known for known in (_clean_tdot, _clean_vdot, _clean_outer,
+                                             _scalar_prod, _contract, _product, _cross_prod))
+            and _nca_symmetric_coordinate_block(A, s, shared)
+            and _nca_symmetric_coordinate_block(B, k, shared))
+        base = nca_symmetrize(base, part, contract=contract, shared=shared, identical=False,
+                              symmetric_coordinates=symmetric_coordinates)
     return base
-def nca_op_order_deriv(op, order, A_expansion, B_expansion, deriv_axis, a, b, contract, shared, identical):
+def nca_op_order_deriv(op, order, A_expansion, B_expansion, deriv_axis, a, b, contract, shared, identical, *, weights=None, symmetric_coordinates=None):
     """
     **LLM Docstring**
 
@@ -193,17 +201,44 @@ def nca_op_order_deriv(op, order, A_expansion, B_expansion, deriv_axis, a, b, co
     :type shared: int | None
     :param identical: whether the two operands are the same expansion
     :type identical: bool
+    :param weights: optional scalar weights indexed by the derivative order
+        assigned to B; the original labelled NCA permutation sum is retained
+    :type weights: Sequence[float] | None
+    :param symmetric_coordinates: declare coordinate symmetry already established
+        by the enclosing construction; None checks the operand blocks, while
+        False retains the ordinary ordered construction
+    :type symmetric_coordinates: bool | None
     :return: the order-`order` derivative tensor
     :rtype: np.ndarray | int
     """
+    direct = _nca_symmetric_product_order(op, order, A_expansion, B_expansion,
+        deriv_axis, a, b, contract, shared, weights, symmetric_coordinates)
+    if direct is not None:
+        return direct
     full = None
+    owned = False
     for k in range(order+1):
+        weight = 1 if weights is None else weights[k]
+        if weights is not None and weight == 0:
+            continue
         term = apply_nca_op(op, order, k, A_expansion, B_expansion, deriv_axis, a, b, contract, shared, identical)
+        if weights is not None and weight != 1:
+            term = term * weight
+        # The first sum creates an owned accumulator. Subsequent terms
+        # need not allocate another full high-rank tensor, provided neither
+        # broadcasting nor dtype promotion requires a different output.
         if full is None:
             full = term
+        elif (owned and type(full) is np.ndarray and full.dtype.kind in 'iufc'
+                and full.nbytes >= _derivative_working_set_bytes
+                and ((type(term) is np.ndarray
+                      and full.dtype == term.dtype and full.shape == term.shape)
+                     or (type(term) is int and term == 0))):
+            np.add(full, term, out=full)
         else:
             full = full + term
-    return full
+            owned = True
+    return 0 if full is None and weights is not None else full
 def nca_op_deriv(op,
                  A_expansion,
                  B_expansion,
@@ -965,18 +1000,30 @@ def inverse_transformation(forward_expansion, order, reverse_expansion=None,
         ]
 
     if not is_numeric(order): order = np.max(order)
-    order = list(range(len(reverse_expansion) + 1, order + 1))
-    shared = B.ndim - 2
-
-    for o in order:
-        new_B = -tensor_reexpand(reverse_expansion, forward_expansion, [o])[-1]
-        if isinstance(new_B, np.ndarray):
-            # need to multiply in the inverse now, too
-            new_B = vec_ops.vec_tensordot(new_B, B, axes=[-1, shared], shared=shared)
-            # for _ in range(new_B.ndim - 1):
-            #     new_B = np.tensordot(B, new_B, axes=[1, -2])
-        reverse_expansion = reverse_expansion + [new_B]
+    for _ in _inverse_transformation_terms(forward_expansion, reverse_expansion, order, B):
+        pass
     return reverse_expansion
+
+
+def _inverse_transformation_terms(forward, reverse, order, correction):
+    """Shared implicit-series recurrence; append terms and expose residuals.
+
+    ``correction`` is an inverse Jacobian or an operator applying a factored
+    normal right inverse. Constrained charts seed ``reverse`` with tangents;
+    ordinary inverse transformations seed it with the inverse Jacobian.
+    """
+    for degree in range(len(reverse) + 1, order + 1):
+        residual = tensor_reexpand(reverse, forward, [degree])[-1]
+        if callable(correction):
+            term = correction(-residual)
+        elif isinstance(residual, np.ndarray):
+            shared = correction.ndim - 2
+            term = vec_ops.vec_tensordot(-residual, correction,
+                                       axes=[-1, shared], shared=shared)
+        else:
+            term = -residual
+        reverse.append(term)
+        yield degree, term, residual
 
 
 def renormalize_transformation(forward_transformation, reverse_transformation, nonzero_cutoff=None):
@@ -1537,7 +1584,7 @@ def odd_fac(x):
     :rtype: int
     """
     return np.prod([2*o+1 for o in range((x-1)//2)])
-def vec_norm_unit_deriv(vec_expansion, order, base_expansion=None, raise_on_failure=False):
+def vec_norm_unit_deriv(vec_expansion, order, base_expansion=None, raise_on_failure=False, *, return_unit_vectors=True):
     """
     **LLM Docstring**
 
@@ -1558,6 +1605,9 @@ def vec_norm_unit_deriv(vec_expansion, order, base_expansion=None, raise_on_fail
     :type base_expansion: list | None
     :param raise_on_failure: raise on a zero-length vector rather than returning None
     :type raise_on_failure: bool
+    :param return_unit_vectors: compute the unit-vector expansion as well as the
+        norm; False uses the same norm recurrence and returns None for the units
+    :type return_unit_vectors: bool
     :return: `(norm_expansion, unit_vector_expansion)`
     :rtype: tuple
     """
@@ -1566,8 +1616,9 @@ def vec_norm_unit_deriv(vec_expansion, order, base_expansion=None, raise_on_fail
         if not orders:
             return [], []
         norms, units = vec_norm_unit_deriv(vec_expansion, max(orders),
-            base_expansion=base_expansion, raise_on_failure=raise_on_failure)
-        return (None, None) if norms is None else ([norms[o] for o in orders], [units[o] for o in orders])
+            base_expansion=base_expansion, raise_on_failure=raise_on_failure,
+            return_unit_vectors=return_unit_vectors)
+        return (None, None) if norms is None else ([norms[o] for o in orders], None if units is None else [units[o] for o in orders])
 
     a = vec_expansion[0]
     r = np.linalg.norm(a, axis=-1)
@@ -1599,24 +1650,57 @@ def vec_norm_unit_deriv(vec_expansion, order, base_expansion=None, raise_on_fail
     if bad_pos is not None:
         vec_expansion = [v[good_pos] if not is_zero(v) else v for v in vec_expansion]
 
-    if base_expansion is None:
+    component_expansions = None
+    if (base_expansion is None and len(vec_expansion) > 1
+            and not is_zero(vec_expansion[1])
+            and all(is_zero(v) for v in vec_expansion[2:])):
+        jacobian = np.asanyarray(vec_expansion[1])
+        components = a.shape[-1]
+        # Apply the same recurrence in component space when its intermediate
+        # tensors are cheaper than carrying wider derivative axes through
+        # every norm/unit product. The existing chain rule then handles the
+        # affine map. Nonlinear maps retain the native-variable recurrence:
+        # composing those would add more partition terms than it removes.
+        if (jacobian.ndim == a.ndim + 1
+                and jacobian.shape[-2] > components
+                and ((1 + components) * jacobian.shape[-2] ** int(order)
+                     * np.result_type(a, jacobian, float).itemsize >= _derivative_working_set_bytes)
+                and jacobian.shape[-2] ** int(order) > 2 * components ** (int(order) + 1)):
+            component_expansions = vec_norm_unit_deriv(
+                [a, vec_ops.identity_tensors(a.shape[:-1], components)], order,
+                return_unit_vectors=return_unit_vectors)
+
+    if component_expansions is not None:
+        component_norms, component_units = component_expansions
+        norm_expansion = [component_norms[0]] + tensor_reexpand(
+            vec_expansion[1:], component_norms[1:], order)
+        unit_expansion = ([component_units[0]] + tensor_reexpand(
+            vec_expansion[1:], component_units[1:], order)) if return_unit_vectors else None
+    elif base_expansion is None:
         # Work in the caller's derivative coordinates, without constructing
         # a second expansion through order n+1 in vector-component space.
         vector_expansion = [np.asanyarray(v, dtype=np.result_type(v, float))
                             if not is_zero(v) else 0 for v in vec_expansion[:order + 1]]
         squared = tensordot_deriv(vector_expansion, vector_expansion, order,
                                   axes=[-1, -1], shared=shared)
-        inverse_r = 1 / np.asanyarray(r, dtype=np.result_type(r, float))
+        working_r = np.linalg.norm(vector_expansion[0], axis=-1)
+        working_r = np.where(np.isfinite(r), working_r, r)
+        inverse_r = 1 / np.asanyarray(working_r, dtype=np.result_type(r, float))
         norm_expansion = [r]
-        unit_expansion = [_broadcast_mul(inverse_r, vector_expansion[0])]
+        unit_expansion = [_broadcast_mul(inverse_r, vector_expansion[0])] if return_unit_vectors else None
+        coordinate_symmetry = all(_nca_symmetric_coordinate_block(v, d, shared)
+                                  for d, v in enumerate(vec_expansion[:order + 1]))
         for o in range(1, order + 1):
             known_norm = nca_op_order_deriv(_scalar_prod, o,
-                norm_expansion, norm_expansion, shared, [], [], False, shared, False)
+                norm_expansion, norm_expansion, shared, [], [], False, shared, False,
+                symmetric_coordinates=coordinate_symmetry)
             norm_expansion.append(_broadcast_mul(.5 * inverse_r, squared[o] - known_norm))
-            known_unit = nca_op_order_deriv(_scalar_prod, o,
-                norm_expansion, unit_expansion, shared, [], [shared], False, shared, False)
-            vector = vector_expansion[o] if o < len(vector_expansion) else 0
-            unit_expansion.append(_broadcast_mul(inverse_r, vector - known_unit))
+            if return_unit_vectors:
+                known_unit = nca_op_order_deriv(_scalar_prod, o,
+                    norm_expansion, unit_expansion, shared, [], [shared], False, shared, False,
+                        symmetric_coordinates=coordinate_symmetry)
+                vector = vector_expansion[o] if o < len(vector_expansion) else 0
+                unit_expansion.append(_broadcast_mul(inverse_r, vector - known_unit))
     else:
         base_expansion = list(base_expansion)
         if len(base_expansion) < order + 2:
@@ -1625,8 +1709,24 @@ def vec_norm_unit_deriv(vec_expansion, order, base_expansion=None, raise_on_fail
             base_expansion.extend(component_norms[len(base_expansion):])
         norm_expansion = [base_expansion[0]] + tensor_reexpand(
             vec_expansion[1:], base_expansion[1:], order)
-        unit_expansion = [base_expansion[1]] + tensor_reexpand(
-            vec_expansion[1:], base_expansion[2:], order)
+        unit_expansion = ([base_expansion[1]] + tensor_reexpand(
+            vec_expansion[1:], base_expansion[2:], order)) if return_unit_vectors else None
+
+    # This recurrence constructs derivatives of a scalar/vector function over
+    # symmetric coordinate blocks. Express that invariant with the existing
+    # one-block NCA symmetrizer before any wider affine pullback. This removes
+    # roundoff asymmetry at its small source instead of repeatedly checking it
+    # after expansion into many equivalent coordinate entries.
+    if base_expansion is None and all(_nca_symmetric_coordinate_block(v, degree, shared)
+           for degree, v in enumerate(vec_expansion[:order + 1])):
+        for expansion in (norm_expansion, unit_expansion):
+            if expansion is None:
+                continue
+            for degree in range(2, len(expansion)):
+                value = expansion[degree]
+                if (not is_zero(value) and value.shape[shared] ** degree * 4 <= 16 * 1024 * 1024):
+                    expansion[degree] = nca_symmetrize(value, (degree,), shared=shared,
+                                                       symmetric_coordinates=True)
 
     if bad_pos is not None:
         # need to inject back in the missing positions
@@ -1643,17 +1743,18 @@ def vec_norm_unit_deriv(vec_expansion, order, base_expansion=None, raise_on_fail
             new_norm_expansion.append(full_tensor)
         norm_expansion = new_norm_expansion
 
-        new_unit_expansion = []
-        for i, n in enumerate(unit_expansion):
-            if is_zero(n):
-                new_unit_expansion.append(0)
-                continue
-            full_tensor = np.zeros(base_shape + n.shape[shared:], dtype=float)
-            ix = good_pos + (slice(None),) * i
-            full_tensor[ix] = n
-            new_unit_expansion.append(full_tensor)
-        unit_expansion = new_unit_expansion
-
+        if return_unit_vectors:
+            new_unit_expansion = []
+            for i, n in enumerate(unit_expansion):
+                if is_zero(n):
+                    new_unit_expansion.append(0)
+                    continue
+                full_tensor = np.zeros(base_shape + n.shape[shared:], dtype=float)
+                ix = good_pos + (slice(None),) * i
+                full_tensor[ix] = n
+                new_unit_expansion.append(full_tensor)
+            unit_expansion = new_unit_expansion
+    
     return norm_expansion, unit_expansion
 
 def vec_anglecos_deriv(A_expansion, B_expansion, order, unitized=False):
@@ -1711,14 +1812,37 @@ def vec_anglecos_deriv(A_expansion, B_expansion, order, unitized=False):
     #     order
     # )
 
+def _cross_prod(a, b, axes=None, shared=0):
+    """Bilinear cross product with distinct derivative axes and shared batches."""
+    if shared is None:
+        shared = 0
+    dtype = np.result_type(a, b, perms.levi_cevita3)
+    a = np.asanyarray(a, dtype=dtype)
+    b = np.asanyarray(b, dtype=dtype)
+    a_order = a.ndim - shared - 1
+    b_order = b.ndim - shared - 1
+    a = a.reshape(a.shape[:-1] + (1,) * b_order + a.shape[-1:])
+    b = b.reshape(b.shape[:shared] + (1,) * a_order + b.shape[shared:])
+    # A fused contraction has lower setup cost for tiny products. For large
+    # products the component cross kernel avoids multiplying Levi-Civita zeros.
+    if a.size * b.size <= 32 * 9:
+        try:
+            return np.einsum('...i,...j,ijk->...k', a, b, perms.levi_cevita3)
+        except (TypeError, ValueError):
+            # Retain the component kernel for dtypes/ranks unsupported by
+            # einsum in the installed NumPy version.
+            pass
+    return vec_ops.vec_crosses(a, b)
+
 def vec_cross_deriv(A_expansion, B_expansion, order):
     """
     **LLM Docstring**
 
     Compute the derivative expansion of the cross product of two vectors.
 
-    Contracts the two vector expansions against the Levi-Civita tensor through the
-    multi-operand derivative machinery.
+    On symmetric derivative-coordinate blocks, apply the generalized bilinear
+    product rule directly to cross products. Other inputs retain the original
+    ordered Levi-Civita construction and its tensor/core ordering.
 
     :param A_expansion: expansion of the first vector
     :type A_expansion: list
@@ -1730,21 +1854,29 @@ def vec_cross_deriv(A_expansion, B_expansion, order):
     :rtype: list
     """
     shared = A_expansion[0].ndim - 1
-    base_shape = A_expansion[0].shape[:-1]
-    e3 = np.broadcast_to(
-        np.expand_dims(perms.levi_cevita3, list(range(shared))),
-        base_shape + (3, 3, 3)
-    )
-    res = tensorops_deriv(
-        B_expansion,
-            [-1, shared],
-        [e3],
-            [-1, -1],
-        A_expansion,
-        order=order,
-        shared=shared
-    )
-    return res
+    if not all(_nca_symmetric_coordinate_block(value, degree, shared)
+               for expansion in (A_expansion, B_expansion)
+               for degree, value in enumerate(expansion)):
+        shared = A_expansion[0].ndim - 1
+        base_shape = A_expansion[0].shape[:-1]
+        e3 = np.broadcast_to(
+            np.expand_dims(perms.levi_cevita3, list(range(shared))),
+            base_shape + (3, 3, 3)
+        )
+        res = tensorops_deriv(
+            B_expansion,
+                [-1, shared],
+            [e3],
+                [-1, -1],
+            A_expansion,
+            order=order,
+            shared=shared
+        )
+        return res
+    orders = range(order + 1) if is_numeric(order) else order
+    return [nca_op_order_deriv(_cross_prod, o, A_expansion, B_expansion,
+                              shared, [], [], False, shared, False)
+            for o in orders]
 
 def vec_parallel_cross_norm_deriv(axb_expansion, bxc_expansion, order, *,
                                   component_vectors=None,
@@ -2007,11 +2139,12 @@ def vec_anglesin_deriv(A_expansion, B_expansion, order, unitized=False, return_u
                                                   up_vector_expansion=parallel_uv)
         planar_units = planar_A
         nonplanar_geoms = [v[nonplanar_pos] for v in vec_cross]
-        norms, units = vec_norm_unit_deriv(nonplanar_geoms, order)
+        norms, units = vec_norm_unit_deriv(nonplanar_geoms, order, return_unit_vectors=return_unit_vectors)
         if up_vector is not None:
             signs = np.sign(np.sum(nonplanar_geoms[0] * up_vector[0][nonplanar_pos], axis=-1))
             norms = [0 if is_zero(v) else v * np.expand_dims(signs, [-(x+1) for x in range(o)]) for o, v in enumerate(norms)]
-            units = [0 if is_zero(v) else v * np.expand_dims(signs, [-(x+1) for x in range(o+1)]) for o, v in enumerate(units)]
+            if return_unit_vectors:
+                units = [0 if is_zero(v) else v * np.expand_dims(signs, [-(x+1) for x in range(o+1)]) for o, v in enumerate(units)]
 
         final_tensors = [
             np.zeros(base_shape + e.shape[1:])
@@ -2034,11 +2167,12 @@ def vec_anglesin_deriv(A_expansion, B_expansion, order, unitized=False, return_u
             units = None
         norms = final_tensors
     else:
-        norms, units = vec_norm_unit_deriv(vec_cross, order)
+        norms, units = vec_norm_unit_deriv(vec_cross, order, return_unit_vectors=return_unit_vectors)
         if up_vector is not None:
             signs = np.sign(np.sum(vec_cross[0] * up_vector[0], axis=-1))
             norms = [0 if is_zero(v) else v * np.expand_dims(signs, [-(x+1) for x in range(o)]) for o, v in enumerate(norms)]
-            units = [0 if is_zero(v) else v * np.expand_dims(signs, [-(x+1) for x in range(o+1)]) for o, v in enumerate(units)]
+            if return_unit_vectors:
+                units = [0 if is_zero(v) else v * np.expand_dims(signs, [-(x+1) for x in range(o+1)]) for o, v in enumerate(units)]
 
     if return_unit_vectors:
         return norms, units
@@ -2126,6 +2260,42 @@ def vec_angle_deriv(A_expansion, B_expansion, order, up_vector=None,
             planar_threshold=planar_threshold) if orders else []
         return [full[o] for o in orders]
 
+    coordinate_symmetry = all(_nca_symmetric_coordinate_block(value, degree, A_expansion[0].ndim-1)
+                              for expansion in (A_expansion, B_expansion)
+                              for degree, value in enumerate(expansion[:order+1]))
+    if (not unitized and component_vectors is None and unit_expansions is None
+            and planar is None and planar_threshold is None):
+        factored = _nca_affine_coordinates((A_expansion, B_expansion), order)
+        if factored is not None:
+            projection, (a, b) = factored
+            local = vec_angle_deriv(a, b, order, up_vector=up_vector)
+            return [local[0]] + tensor_reexpand([projection], local[1:], order)
+    if (not unitized and coordinate_symmetry and up_vector is None
+            and component_vectors is None and unit_expansions is None
+            and planar is None and planar_threshold is None):
+        # atan2 is homogeneous: fixed scaling of the two input vectors leaves
+        # the angle unchanged. Construct C=A.B, S=|A cross B| and
+        # G=(A.A)(B.B) directly with NCA products. For affine inputs, C and
+        # the cross vector are only quadratic; no unit-vector derivative
+        # expansions need to be constructed.
+        working_a = np.asanyarray(A_expansion[0], dtype=np.result_type(A_expansion[0], float))
+        working_b = np.asanyarray(B_expansion[0], dtype=np.result_type(B_expansion[0], float))
+        radius_a = np.linalg.norm(working_a, axis=-1)
+        radius_b = np.linalg.norm(working_b, axis=-1)
+        if np.all(radius_a >= Options.zero_threshold) and np.all(radius_b >= Options.zero_threshold):
+            a = [_broadcast_mul(1/radius_a, t) if not is_zero(t) else 0 for t in A_expansion]
+            b = [_broadcast_mul(1/radius_b, t) if not is_zero(t) else 0 for t in B_expansion]
+            shared = working_a.ndim - 1
+            cross = vec_cross_deriv(a, b, order)
+            if np.all(np.linalg.norm(cross[0], axis=-1) > Options.zero_threshold):
+                sine, _ = vec_norm_unit_deriv(cross, order, return_unit_vectors=False)
+                cosine = tensordot_deriv(a, b, order, axes=[-1, -1], shared=shared)
+                gram_a = tensordot_deriv(a, a, max(0, order-1), axes=[-1, -1], shared=shared)
+                gram_b = tensordot_deriv(b, b, max(0, order-1), axes=[-1, -1], shared=shared)
+                gram = scalarprod_deriv(gram_a, gram_b, max(0, order-1))
+                result = _arctan2_deriv(sine, cosine, order, gram, symmetric_coordinates=True)
+                if result is not None:
+                    return result
     if not unitized:
         units_A, A_expansion = vec_norm_unit_deriv(A_expansion, order)
         units_B, B_expansion = vec_norm_unit_deriv(B_expansion, order)
@@ -2147,6 +2317,11 @@ def vec_angle_deriv(A_expansion, B_expansion, order, up_vector=None,
     # print(cos_expansion[2])
 
     ang = np.arctan2(sin_expansion[0], cos_expansion[0])
+    result = _arctan2_deriv(sin_expansion, cos_expansion, order,
+                           [np.ones_like(sin_expansion[0])], symmetric_coordinates=coordinate_symmetry)
+    if result is not None:
+        result[0] = ang
+        return result
 
     # cos_sin_expansion = [
     #     np.moveaxis(np.array([c, s]), 0, -1)
@@ -2267,6 +2442,55 @@ def vec_normal_deriv(A_expansion, B_expansion, order, up_vector=None,
         vec_cross = vec_cross_deriv(A_expansion, B_expansion, order=max_order)
         return vec_cross
 
+def _vec_dihed_scalar_expansion(A_expansion, B_expansion, C_expansion, B_norms, order):
+    """Signed dihedral from scalar invariants, with no unit-normal expansion.
+
+    If n1=b x a and n2=b x c, the signed sine numerator is
+    |b| b.(a x c), the cosine numerator is n1.n2, and their squared
+    sum is (n1.n1)(n2.n2). Constant scaling keeps the value's working
+    range identical to normalized normals without differentiating that scale.
+    Undefined planes return None for the established degeneracy handling.
+    """
+    shared = A_expansion[0].ndim - 1
+    if not all(_nca_symmetric_coordinate_block(value, degree, shared)
+               for expansion in (A_expansion, B_expansion, C_expansion)
+               for degree, value in enumerate(expansion[:order + 1])):
+        return None
+    # The Gram identity needs the norm in the same working precision as the
+    # cross/dot products. Cached norms can have a lower-precision value term
+    # even though their derivative terms are promoted. Recompute that local
+    # series when necessary; the caller's cache is never modified.
+    working_b = np.asanyarray(B_expansion[0], dtype=np.result_type(B_expansion[0], float))
+    if not np.array_equal(np.linalg.norm(working_b, axis=-1), B_norms[0]):
+        B_norms, _ = vec_norm_unit_deriv(
+            [np.asanyarray(t, dtype=np.result_type(t, float)) if not is_zero(t) else 0
+             for t in B_expansion], order, return_unit_vectors=False)
+    inverse_b = 1 / np.asanyarray(B_norms[0], dtype=np.result_type(B_norms[0], float))
+    b = [_broadcast_mul(inverse_b, t) if not is_zero(t) else 0 for t in B_expansion]
+    b_norm = [_broadcast_mul(inverse_b, t) if not is_zero(t) else 0 for t in B_norms]
+    n1 = vec_cross_deriv(b, A_expansion, order)
+    n2 = vec_cross_deriv(b, C_expansion, order)
+    r1 = np.linalg.norm(n1[0], axis=-1)
+    r2 = np.linalg.norm(n2[0], axis=-1)
+    if np.any(r1 < Options.zero_threshold) or np.any(r2 < Options.zero_threshold):
+        return None
+    scale = 1 / r1 / r2
+    cosine = tensordot_deriv(n1, n2, order, axes=[-1, -1], shared=shared)
+    triple = tensordot_deriv(b, vec_cross_deriv(A_expansion, C_expansion, order),
+                            order, axes=[-1, -1], shared=shared)
+    sine = scalarprod_deriv(b_norm, triple, order)
+    cosine = [_broadcast_mul(scale, t) if not is_zero(t) else 0 for t in cosine]
+    sine = [_broadcast_mul(scale, t) if not is_zero(t) else 0 for t in sine]
+    norm1 = tensordot_deriv(n1, n1, max(0, order-1), axes=[-1, -1], shared=shared)
+    norm2 = tensordot_deriv(n2, n2, max(0, order-1), axes=[-1, -1], shared=shared)
+    gram = scalarprod_deriv(norm1, norm2, max(0, order-1))
+    gram = [_broadcast_mul(scale ** 2, t) if not is_zero(t) else 0 for t in gram]
+    result = _arctan2_deriv(sine, cosine, order, gram, symmetric_coordinates=True)
+    if result is None:
+        return None
+    result[0] = np.mod(result[0], 2 * np.pi) - np.pi
+    return result
+
 def vec_dihed_deriv(A_expansion, B_expansion, C_expansion, order,
                     B_norms=None, planar=None, planar_threshold=None, up_vector=None):
     """
@@ -2313,6 +2537,21 @@ def vec_dihed_deriv(A_expansion, B_expansion, C_expansion, order,
     else:
         max_order = max(order)
 
+    if (planar is None and planar_threshold is None
+            and all(_nca_symmetric_coordinate_block(value, degree, A_expansion[0].ndim-1)
+                    for expansion in (A_expansion, B_expansion, C_expansion)
+                    for degree,value in enumerate(expansion[:max_order+1]))):
+        factored = _nca_affine_coordinates((A_expansion, B_expansion, C_expansion), max_order)
+        if factored is not None:
+            projection, (a, b, c) = factored
+            local = vec_dihed_deriv(a, b, c, max_order, up_vector=up_vector)
+            return [local[0]] + tensor_reexpand([projection], local[1:], max_order)
+        raw_B = B_expansion
+        actual_norms, _ = vec_norm_unit_deriv(raw_B, max_order, return_unit_vectors=False)
+        if actual_norms is not None:
+            scalar = _vec_dihed_scalar_expansion(A_expansion, raw_B, C_expansion, actual_norms, max_order)
+            if scalar is not None:
+                return scalar
     if B_norms is None:
         B_norms, B_expansion = vec_norm_unit_deriv(B_expansion, max_order)
     # if not unitized:
@@ -2638,6 +2877,295 @@ def _nca_symmetrization_plan(partition, ndim, shared, identical, contract,
     return tuple(prefix + tuple(start + int(i) for i in p) + suffix
                  for p in perm_inds), scaling
 
+def _nca_symmetric_coordinate_block(tensor, degree, shared):
+    """Invariance under generators of the derivative-coordinate permutation group.
+
+    Core axes are excluded. Allow only floating-point roundoff in an otherwise
+    invariant block; a nonintegrable/nonfinite input retains the ordered rules.
+    """
+    if is_zero(tensor):
+        return True
+    shared = 0 if shared is None else shared
+    if (type(tensor) is not np.ndarray or tensor.dtype.kind not in 'iufc'
+            or tensor.ndim < shared + degree
+            or len(set(tensor.shape[shared:shared + degree])) > 1
+            or not np.all(np.isfinite(tensor))):
+        return False
+    tolerance = None
+    for axis in range(shared + 1, shared + degree):
+        other = np.swapaxes(tensor, shared, axis)
+        if np.array_equal(tensor, other):
+            continue
+        if tensor.dtype.kind not in 'fc':
+            return False
+        if tolerance is None:
+            epsilon = np.finfo(tensor.real.dtype).eps
+            scale = np.max(np.abs(tensor), axis=tuple(range(shared, shared + degree)),
+                           keepdims=True, initial=0.)
+            tolerance = 8 * epsilon * np.maximum(1., scale)
+        if not np.allclose(tensor, other, rtol=8 * epsilon, atol=tolerance):
+            return False
+    return True
+
+
+@functools.lru_cache(maxsize=16)
+def _nca_symmetric_coordinate_indices(dimension, degree):
+    """Dense coordinate addresses for symmetric NCA constructions, not new values."""
+    indices = np.array(list(itertools.combinations_with_replacement(range(dimension), degree)), dtype=np.intp)
+    changes = indices[:, 1:] != indices[:, :-1]
+    labels = changes @ (1 << np.arange(degree - 1, dtype=np.intp))
+    strides = np.array([dimension ** (degree - axis - 1) for axis in range(degree)], dtype=np.intp)
+    scatter = np.empty(dimension ** degree, dtype=np.intp)
+    for label in np.unique(labels):
+        rows = np.flatnonzero(labels == label)
+        selected = indices[rows]
+        pattern = np.cumsum(np.r_[0, np.diff(selected[0]) != 0])
+        _, permutations = get_unique_permutations(tuple(pattern))
+        first = np.r_[0, np.flatnonzero(np.diff(pattern)) + 1]
+        values = selected[:, first]
+        addresses = np.zeros((len(selected), len(permutations)), dtype=np.uint32)
+        for axis in range(degree):
+            addresses += (values[:, permutations[:, axis]] * strides[axis]).astype(np.uint32)
+        scatter[addresses] = rows[:, None]
+    indices.setflags(write=False); scatter.setflags(write=False)
+    return indices, scatter
+
+
+@functools.lru_cache(maxsize=128)
+def _nca_symmetric_permutation_indices(dimension, permutations):
+    """The original NCA permutation sum evaluated on coordinate representatives."""
+    degree = len(permutations[0])
+    indices, _ = _nca_symmetric_coordinate_indices(dimension, degree)
+    # Keep views of the representative coordinates. Index the existing dense
+    # tensor directly, so a strided partition term needs no full contiguous copy.
+    inverse = np.argsort(np.asarray(permutations), axis=1)
+    return tuple(tuple(indices[:, int(axis)] for axis in permutation)
+                 for permutation in inverse)
+
+
+def _nca_selector_dot(A, B, axis, shared):
+    """The existing Jacobian contraction for a row-selector matrix, by indexing."""
+    if (type(A) is not np.ndarray or type(B) is not np.ndarray
+            or A.ndim != shared + 2 or A.shape[:shared] != B.shape[:shared]
+            or axis < shared or A.shape[-1] != B.shape[axis]
+            or B.nbytes < _derivative_working_set_bytes
+            or A.shape[-1] == 0 or A.size == 0
+            or not np.issubdtype(A.dtype, np.number) or not np.issubdtype(B.dtype, np.number)
+            or not np.all(np.isfinite(A))):
+        return None
+    template = A.reshape((-1,) + A.shape[-2:])[0] != 0
+    # Wide replication maps are faster in the original dense contraction.
+    if (np.any(np.count_nonzero(template, axis=-1) > 1)
+            or np.count_nonzero(template) > A.shape[-1]
+            or not np.all((A != 0) == template) or not np.all(np.isfinite(B))):
+        return None
+    sources = np.argmax(template, axis=-1)
+    weights = A[..., np.arange(A.shape[-2]), sources]
+    if (A.shape[-2] == A.shape[-1] and np.array_equal(sources, np.arange(len(sources)))
+            and np.all(weights == 1)):
+        # Keep intermediate identity contractions as views. The existing outer
+        # partition sum owns/copies the final public tensor as before.
+        B = np.asarray(B, dtype=np.result_type(A, B))
+        return np.moveaxis(B, axis, shared)
+    value = np.take(B, sources, axis=axis)
+    shape = A.shape[:shared] + (1,) * (axis - shared) + (len(sources),) + (1,) * (B.ndim - axis - 1)
+    value = 0 + value * weights.reshape(shape)
+    return np.moveaxis(value, axis, shared)
+
+
+
+@functools.lru_cache(maxsize=128)
+def _nca_product_coordinate_indices(dimension, degree, second_degree, contract):
+    """Pull the original ordered NCA permutations back to each operand's axes."""
+    first_degree = degree - second_degree
+    part = tuple(i for i in (first_degree, second_degree) if i)
+    if len(part) == 2:
+        permutations, scaling = _nca_symmetrization_plan(
+            part, degree, 0, False, contract, True, False, None)
+    else:
+        permutations, scaling = (tuple(range(degree)),), None
+    indices, _ = _nca_symmetric_coordinate_indices(dimension, degree)
+    inverse = np.argsort(np.asarray(permutations), axis=1)
+    left = indices[:, inverse[:, :first_degree]]
+    right = indices[:, inverse[:, first_degree:]]
+    left.setflags(write=False); right.setflags(write=False)
+    return left, right, scaling
+
+
+def _nca_symmetric_product_order(op, order, A_expansion, B_expansion,
+                                 deriv_axis, a_axes, b_axes, contract, shared, weights, symmetric_coordinates):
+    """Construct the existing Leibniz sum directly on symmetric coordinates.
+
+    The ordinary dense operands and result are retained. Every product uses the
+    original NCA permutation plan with labelled A-before-B factors. Coordinate
+    representatives are scratch for this one construction, never an expansion
+    container or a second derivative algebra.
+    """
+    if (symmetric_coordinates is False or order < 2 or not any(op is known for known in (
+            _scalar_prod, _clean_tdot, _clean_vdot, _clean_outer, _contract, _product, _cross_prod))):
+        return None
+    shared = 0 if shared is None else shared
+    expected_axis = (shared if op is _cross_prod else
+                     np.ndim(A_expansion[0]) - (len(a_axes) if contract else 0))
+    if deriv_axis != expected_axis:
+        return None
+    if op is _clean_outer or op is _product:
+        if (list(a_axes) != list(range(shared, np.ndim(A_expansion[0])))
+                or list(b_axes) != list(range(shared, np.ndim(B_expansion[0])))):
+            return None
+    template = next(((i, v) for expansion in (A_expansion, B_expansion)
+                     for i, v in enumerate(expansion[1:], 1)
+                     if not is_zero(v)), None)
+    if template is None:
+        return None
+    degree, tensor = template
+    if type(tensor) is not np.ndarray or tensor.ndim <= shared:
+        return None
+    dimension = tensor.shape[shared]
+    count = int(dimension) ** int(order)
+    assignments = sum(math.comb(int(order), k) for k in range(order + 1)
+        if order-k < len(A_expansion) and k < len(B_expansion)
+        and not is_zero(A_expansion[order-k]) and not is_zero(B_expansion[k]))
+    if (count == 0 or count * 4 > 16 * 1024 * 1024
+            or count * tensor.dtype.itemsize * assignments < _derivative_working_set_bytes
+            or any(axis < shared for axis in tuple(a_axes) + tuple(b_axes))):
+        return None
+    for expansion in (A_expansion, B_expansion):
+        base = expansion[0]
+        if isinstance(base, np.generic):
+            base = np.asanyarray(base)
+        if type(base) is not np.ndarray or base.dtype.kind not in 'fc':
+            return None
+        for degree, value in enumerate(expansion[:order + 1]):
+            if is_zero(value):
+                continue
+            if isinstance(value, np.generic):
+                value = np.asanyarray(value)
+            if (type(value) is not np.ndarray or value.dtype.kind not in 'fc'
+                    or value.shape[:shared] != base.shape[:shared]
+                    or value.shape[shared:shared + degree] != (dimension,) * degree
+                    or value.shape[shared + degree:] != base.shape[shared:]
+                    or not np.all(np.isfinite(value))
+                    or (symmetric_coordinates is not True
+                        and not _nca_symmetric_coordinate_block(value, degree, shared))):
+                return None
+    coordinates, scatter = _nca_symmetric_coordinate_indices(dimension, order)
+    total = None
+    prefix = (slice(None),) * shared
+    # Aligned coordinate/permutation entries are shared axes of the core
+    # operation. A plain tensor contraction therefore uses its vectorized form.
+    operation = _clean_vdot if op is _clean_tdot else op
+    core_axes = [[axis + 2 for axis in axes] for axes in (a_axes, b_axes)]
+    for k in range(order + 1):
+        first_degree = order - k
+        weight = 1 if weights is None else weights[k]
+        if (weight == 0 or first_degree >= len(A_expansion) or k >= len(B_expansion)
+                or is_zero(A_expansion[first_degree]) or is_zero(B_expansion[k])):
+            continue
+        A, B = A_expansion[first_degree], B_expansion[k]
+        left, right, scaling = _nca_product_coordinate_indices(dimension, order, k, contract)
+        # Bound gathered products by rows, including batch/core working size.
+        work = max(1, math.prod(np.broadcast_shapes(A.shape[:shared], B.shape[:shared]))
+                   * math.prod(A.shape[shared + first_degree:])
+                   * math.prod(B.shape[shared + k:]))
+        rows = max(1, 65536 // max(1, work * left.shape[1]))
+        for start in range(0, len(coordinates), rows):
+            stop = min(start + rows, len(coordinates))
+            def gather(value, indices, degree):
+                value = np.asanyarray(value)
+                if degree == 0:
+                    return value.reshape(value.shape[:shared] + (1, 1) + value.shape[shared:])
+                address = tuple(indices[start:stop, :, j] for j in range(degree))
+                return value[prefix + address + (slice(None),) * (value.ndim - shared - degree)]
+            av, bv = gather(A, left, first_degree), gather(B, right, k)
+            aligned = np.broadcast_shapes(av.shape[:shared + 2], bv.shape[:shared + 2])
+            av = np.broadcast_to(av, aligned + av.shape[shared + 2:])
+            bv = np.broadcast_to(bv, aligned + bv.shape[shared + 2:])
+            value = operation(av, bv, axes=core_axes, shared=shared + 2)
+            if scaling is not None:
+                value = value * scaling
+            value = np.sum(value, axis=shared + 1, dtype=value.dtype)
+            if weight != 1:
+                value = value * weight
+            if not np.all(np.isfinite(value)):
+                return None
+            if total is None:
+                total = np.zeros(value.shape[:shared] + (len(coordinates),)
+                                 + value.shape[shared + 1:], dtype=value.dtype)
+            elif np.result_type(total, value) != total.dtype:
+                total = total.astype(np.result_type(total, value))
+            target = prefix + (slice(start, stop),)
+            total[target] += value
+    if total is None:
+        return 0
+    return np.take(total, scatter, axis=shared).reshape(
+        total.shape[:shared] + (dimension,) * order + total.shape[shared + 1:])
+
+
+def _nca_affine_coordinates(expansions, order):
+    """Factor affine derivative coordinates through their existing Jacobians.
+
+    This is the linear chain rule for a direct sum of vector component spaces,
+    not a geometry evaluator. Nonlinear/custom/small expansions retain their
+    original coordinates. The returned lists contain ordinary dense tensors.
+    """
+    if not isinstance(order, (int, np.integer)) or order < 1:
+        return None
+    shared = expansions[0][0].ndim - 1
+    if any(len(e) < 2 or is_zero(e[1]) or any(not is_zero(v) for v in e[2:]) for e in expansions):
+        return None
+    dimension = expansions[0][1].shape[shared]
+    components = sum(e[0].shape[-1] for e in expansions)
+    # Account for vector components carried through the requested sequence of
+    # NCA recurrence orders, rather than only the final scalar output tensor.
+    if (dimension <= components or int(order) * components * dimension ** int(order) * max(1, math.prod(expansions[0][0].shape[:-1]))
+            * np.result_type(*[e[0] for e in expansions], float).itemsize < _derivative_working_set_bytes):
+        return None
+    if any(type(t) is not np.ndarray or t.dtype.kind not in 'fci' or not np.all(np.isfinite(t))
+           for e in expansions for t in e[:2]):
+        return None
+    batch = np.broadcast_shapes(*[e[0].shape[:-1] for e in expansions],
+                                *[e[1].shape[:shared] for e in expansions])
+    jacobians = [np.broadcast_to(e[1], batch + (dimension, e[0].shape[-1])) for e in expansions]
+    projection = np.concatenate(jacobians, axis=-1)
+    identity = np.eye(components, dtype=projection.dtype)
+    result=[]; start=0
+    for e in expansions:
+        stop=start+e[0].shape[-1]
+        jacobian=np.broadcast_to(identity[:, start:stop], batch + (components, stop-start))
+        result.append([e[0], jacobian]); start=stop
+    return projection, result
+
+
+def _arctan2_deriv(sine, cosine, order, gram=None, *, symmetric_coordinates=None):
+    """Explicit symmetric NCA construction of G*d(theta)=C*dS-S*dC.
+
+    On each homogeneous order n, symmetrizing the distinguished differential
+    slot gives the integer weights 2*k-n and n-k. apply_nca_op's original
+    permutation plans supply every labelled assignment and multiplicity.
+    """
+    shared = np.ndim(sine[0])
+    if gram is None:
+        gram = add_expansions(scalarprod_deriv(cosine, cosine, order-1),
+                              scalarprod_deriv(sine, sine, order-1))
+    if symmetric_coordinates is False or (symmetric_coordinates is not True
+            and not all(_nca_symmetric_coordinate_block(v, d, shared)
+                        for expansion in (sine, cosine, gram) for d, v in enumerate(expansion))):
+        return None
+    result = [np.arctan2(sine[0], cosine[0])]
+    for degree in range(1, order + 1):
+        numerator = nca_op_order_deriv(_scalar_prod, degree, cosine, sine,
+            shared, [], [], False, shared, False,
+            weights=[2*k-degree for k in range(degree+1)], symmetric_coordinates=True)
+        # The endpoint theta[n] is unknown; result has orders 0..n-1.
+        # Weight k=0 is zero, leaving only 1 <= k <= n-1.
+        known = nca_op_order_deriv(_scalar_prod, degree, gram[:degree], result,
+            shared, [], [], False, shared, False,
+            weights=[k for k in range(degree+1)], symmetric_coordinates=True)
+        result.append(_broadcast_mul(1/(degree*gram[0]), numerator-known))
+    return result
+
+
 def nca_symmetrize(tensor, partition,
                    shared=None,
                    identical=False,
@@ -2645,7 +3173,8 @@ def nca_symmetrize(tensor, partition,
                    use_base_perms=True,
                    filter_unique=False,
                    check_symmetry=False,
-                   reweight=None):
+                   reweight=None, *,
+                   symmetric_coordinates=False):
     """
     **LLM Docstring**
 
@@ -2675,6 +3204,12 @@ def nca_symmetrize(tensor, partition,
     :type check_symmetry: bool
     :param reweight: force (or disable) the overcount reweighting
     :type reweight: bool | None
+    :param symmetric_coordinates: declare that this NCA construction is invariant
+        under permutations of its derivative-coordinate axes. Construct one orbit
+        representative with the existing partition/permutation weights, then fill
+        the ordinary dense tensor. Ordered/noncommuting core axes are untouched.
+        The default preserves the original ordered-tensor construction.
+    :type symmetric_coordinates: bool
     :return: the symmetrized tensor
     :rtype: np.ndarray
     """
@@ -2687,10 +3222,38 @@ def nca_symmetrize(tensor, partition,
     if shared is None:
         shared = 0
 
-    t = sum(
-        tensor.transpose(p)
-        for p in perm_inds
-    )
+    construct_coordinates = False
+    if symmetric_coordinates and type(tensor) is np.ndarray:
+        degree = sum(partition)
+        derivative_shape = tensor.shape[shared:shared + degree]
+        count = math.prod(derivative_shape)
+        construct_coordinates = (degree > 1 and count > 0 and bool(perm_inds)
+            and len(set(derivative_shape)) == 1
+            and count * 4 <= 16 * 1024 * 1024 and tensor.dtype.kind in 'iufc'
+            and np.all(np.isfinite(tensor)))
+    if construct_coordinates:
+        # This is the same explicit NCA permutation sum, restricted to orbit
+        # representatives of the declared symmetric coordinate representation.
+        permutations = tuple(tuple(axis - shared for axis in p[shared:shared + degree])
+                             for p in perm_inds)
+        indices = _nca_symmetric_permutation_indices(derivative_shape[0], permutations)
+        _, scatter = _nca_symmetric_coordinate_indices(derivative_shape[0], degree)
+        prefix = (slice(None),) * shared
+        suffix = (slice(None),) * (tensor.ndim - shared - degree)
+        representatives = 0 + tensor[prefix + indices[0] + suffix]
+        for index in indices[1:]:
+            np.add(representatives, tensor[prefix + index + suffix], out=representatives)
+        t = np.take(representatives, scatter, axis=shared).reshape(tensor.shape)
+    elif (getattr(tensor, 'nbytes', 0) < _derivative_working_set_bytes
+            or type(tensor) is not np.ndarray or tensor.dtype.kind not in 'iufc'
+            or len(set(tensor.shape[shared:shared + sum(partition)])) > 1):
+        t = sum(tensor.transpose(p) for p in perm_inds)
+    else:
+        # Preserve sum's initial scalar addition (including bool/int promotion),
+        # and never overwrite the input tensor or its views.
+        t = 0 + tensor.transpose(perm_inds[0]) if perm_inds else 0
+        for p in perm_inds[1:]:
+            np.add(t, tensor.transpose(p), out=t)
 
     if check_symmetry:
         for p in itertools.permutations(
@@ -2712,6 +3275,116 @@ def nca_symmetrize(tensor, partition,
                 raise ValueError("symmetry error")
 
     return t
+
+
+@functools.lru_cache(maxsize=32)
+def _nca_affine_coordinate_indices(pattern, inner, degree, start, stop):
+    """Coalesce equal entries of the explicit symmetric tensor power of J.
+
+    All labelled row choices remain, grouped by destination orbit and canonical
+    source coordinate. Only integer addresses/group boundaries are cached;
+    Jacobian coefficients are multiplied and summed on every call.
+    """
+    dimension=len(pattern)
+    coordinates,_=_nca_symmetric_coordinate_indices(dimension,degree)
+    coordinates=coordinates[start:stop]
+    width=max(map(len,pattern))
+    padded=np.zeros((dimension,width),dtype=np.intp)
+    valid=np.zeros((dimension,width),dtype=bool)
+    for i,row in enumerate(pattern):
+        padded[i,:len(row)]=row;valid[i,:len(row)]=True
+    choices=np.array(list(itertools.product(range(width),repeat=degree)),dtype=np.intp)
+    source=padded[coordinates[:,None,:],choices[None]]
+    active=np.all(valid[coordinates[:,None,:],choices[None]],axis=-1).reshape(-1)
+    destination=np.repeat(np.arange(len(coordinates)),len(choices))[active]
+    source=source.reshape((-1,degree))[active]
+    strides=np.array([inner**(degree-axis-1)for axis in range(degree)],dtype=np.intp)
+    addresses=np.sort(source,axis=-1)@strides
+    sorting=np.lexsort((addresses,destination))
+    addresses=addresses[sorting];destination=destination[sorting];source=source[sorting]
+    if len(addresses):
+        starts=np.r_[0,np.flatnonzero((np.diff(destination)!=0)|(np.diff(addresses)!=0))+1]
+    else:
+        starts=np.empty(0,dtype=np.intp)
+    groups=destination[starts];addresses=addresses[starts]
+    for value in (source,destination,starts,groups,addresses):value.setflags(write=False)
+    return source,destination,starts,groups,addresses
+
+
+def _nca_affine_pullback(jacobian, tensor, degree, shared):
+    """The all-ones NCA chain-rule partition on symmetric coordinates.
+
+    The Cartesian product of each Jacobian row's nonzero columns is the direct
+    distributive construction of J tensor ... tensor J. It acts on derivative
+    coordinates only; tensor-valued/noncommuting core entries are untouched.
+    """
+    if (shared is None or type(jacobian) is not np.ndarray or type(tensor) is not np.ndarray
+            or jacobian.ndim != shared + 2 or degree < 2
+            or jacobian.dtype.kind not in 'fc' or tensor.dtype.kind not in 'fc'
+            or jacobian.shape[:shared] != tensor.shape[:shared]):
+        return None
+    outer, inner = jacobian.shape[-2:]
+    if (outer == inner and tensor.shape[shared:shared+degree] == (inner,)*degree
+            and np.array_equal(jacobian, np.broadcast_to(np.eye(inner),jacobian.shape))
+            and np.all(np.isfinite(tensor))):
+        # Keep the coordinate order of the original reversed contraction loop,
+        # including on nonsymmetric input tensors. The required permutation is
+        # a view; the final public sum still owns/copies the result.
+        axes = (tuple(range(shared))
+                + tuple(range(shared+degree-1,shared-1,-1))
+                + tuple(range(shared+degree,tensor.ndim)))
+        return np.asarray(tensor,dtype=np.result_type(jacobian,tensor)).transpose(axes)
+    if (not outer or not inner or outer ** degree * 4 > 16 * 1024 * 1024
+            or tensor.shape[shared:shared+degree] != (inner,) * degree
+            or degree * outer ** degree * tensor.dtype.itemsize < _derivative_working_set_bytes
+            or not np.all(np.isfinite(jacobian))):
+        return None
+    masks=jacobian.reshape((-1,outer,inner)) != 0
+    if not len(masks) or not np.all(masks==masks[0]):
+        return None
+    pattern=tuple(tuple(int(j) for j in np.flatnonzero(row)) for row in masks[0])
+    width=max(map(len,pattern))
+    if (outer == inner and pattern == tuple((i,) for i in range(inner))
+            and np.all(jacobian[..., np.arange(inner), np.arange(inner)] == 1)):
+        return None
+    if width == 0 or width > 3 or not _nca_symmetric_coordinate_block(tensor,degree,shared):
+        return None
+    coordinates, scatter = _nca_symmetric_coordinate_indices(outer,degree)
+    prefix=(slice(None),)*shared
+    core=tensor.shape[shared+degree:]
+    count=len(coordinates)
+    dtype=np.result_type(jacobian,tensor)
+    result=np.zeros(tensor.shape[:shared]+(count,)+core,dtype=dtype)
+    flattened=tensor.reshape(tensor.shape[:shared]+(inner**degree,)+core)
+    batch_size=max(1,math.prod(tensor.shape[:shared]+core))
+    plan_rows=max(1,65536//width**degree)
+    rows=max(1,plan_rows//batch_size)
+    for start in range(0,count,plan_rows):
+        stop=min(start+plan_rows,count)
+        source,destination,starts,groups,addresses=_nca_affine_coordinate_indices(
+            pattern,inner,degree,start,stop)
+        for offset in range(0,stop-start,rows):
+            end=min(offset+rows,stop-start)
+            g0,g1=np.searchsorted(groups,(offset,end))
+            if g0==g1:
+                continue
+            lo=starts[g0];hi=starts[g1]if g1<len(starts)else len(source)
+            src=source[lo:hi];dst=coordinates[start+destination[lo:hi]]
+            coefficients=None
+            for axis in range(degree):
+                entry=np.asarray(jacobian[prefix+(dst[:,axis],src[:,axis])],dtype=dtype)
+                coefficients=entry if coefficients is None else coefficients*entry
+            coefficients=np.add.reduceat(coefficients,starts[g0:g1]-lo,axis=shared)
+            value=np.take(flattened,addresses[g0:g1],axis=shared)
+            value=value*coefficients.reshape(coefficients.shape+(1,)*len(core))
+            row_starts=np.r_[0,np.flatnonzero(np.diff(groups[g0:g1]))+1]
+            value=np.add.reduceat(value,row_starts,axis=shared)
+            if not np.all(np.isfinite(value)):
+                return None
+            result[prefix+(start+groups[g0:g1][row_starts],)]=value
+    return np.take(result,scatter,axis=shared).reshape(
+        tensor.shape[:shared]+(outer,)*degree+core)
+
 
 def nca_partition_dot(partition, A_expansion, B_expansion, axes=None, shared=None, identical=False, symmetrize=True):
     """
@@ -2755,6 +3428,12 @@ def nca_partition_dot(partition, A_expansion, B_expansion, axes=None, shared=Non
         b #+ (len(partition) - 1)
         for b in b_ax
     ]
+    coordinate_contraction = (a_ax == [-1] and b_ax == [0 if shared is None else shared])
+    if (coordinate_contraction and all(i == 1 for i in partition)
+            and len(A_expansion) > 0):
+        direct = _nca_affine_pullback(A_expansion[0], B, len(partition), shared)
+        if direct is not None:
+            return direct
     # account for increasing dimension with longer partitions
     for i in reversed(partition):
         if len(A_expansion) <= i - 1:
@@ -2762,7 +3441,13 @@ def nca_partition_dot(partition, A_expansion, B_expansion, axes=None, shared=Non
         A = A_expansion[i - 1]
         if is_numeric(A) and A == 0:
             return 0
-        if shared is None:
+        selected = None
+        if (shared is not None and i == 1 and len(a_ax) == len(b_ax) == 1
+                and a_ax[0] in (-1, shared + 1)):
+            selected = _nca_selector_dot(A, B, b_ax[0], shared)
+        if selected is not None:
+            B = selected
+        elif shared is None:
             B = np.tensordot(A, B, axes=[a_ax, b_ax])
         else:
             B = vec_ops.vec_tensordot(A, B, axes=[a_ax, b_ax], shared=shared)
@@ -2772,7 +3457,12 @@ def nca_partition_dot(partition, A_expansion, B_expansion, axes=None, shared=Non
         symmetrize = len(A_expansion) > 1 and len(B_expansion) > 1
 
     if symmetrize:
-        B = nca_symmetrize(B, partition, identical=identical, shared=shared)
+        coordinate_symmetry = (getattr(B, 'nbytes', 0) >= _derivative_working_set_bytes
+            and coordinate_contraction
+            and _nca_symmetric_coordinate_block(B_expansion[len(partition) - 1], len(partition), shared)
+            and all(_nca_symmetric_coordinate_block(A_expansion[i - 1], i, shared) for i in partition))
+        B = nca_symmetrize(B, partition, identical=identical, shared=shared,
+                           symmetric_coordinates=coordinate_symmetry)
     return B
 
 def nca_partition_prod(partition, A_expansion, shared=None, symmetrize=True):
@@ -2803,6 +3493,7 @@ def nca_partition_prod(partition, A_expansion, shared=None, symmetrize=True):
     if is_numeric(A) and A == 0:
         return 0
 
+    start = 0 if shared is None else shared
     B = A
     for i in partition[1:]:
         if len(A_expansion) <= i - 1:
@@ -2817,7 +3508,11 @@ def nca_partition_prod(partition, A_expansion, shared=None, symmetrize=True):
 
         B = vec_ops.vec_outer(B, A, axes=axes, order=0)
     if symmetrize:
-        B = nca_symmetrize(B, partition, shared=shared, identical=True)
+        coordinate_symmetry = (getattr(B, 'nbytes', 0) >= _derivative_working_set_bytes
+            and all(A_expansion[i - 1].ndim == start + i
+                    and _nca_symmetric_coordinate_block(A_expansion[i - 1], i, shared) for i in partition))
+        B = nca_symmetrize(B, partition, shared=shared, identical=True,
+                           symmetric_coordinates=coordinate_symmetry)
     return B
 
 def tensor_reexpand(derivs, vals, order=None, axes=None):
@@ -2865,11 +3560,14 @@ def tensor_reexpand(derivs, vals, order=None, axes=None):
     if is_numeric(order): order = list(range(1, order+1))
 
     for o in order:
-        term = sum(
-            nca_partition_dot(p, derivs, vals, axes=axes, identical=True, shared=shared)
-            for parts in get_integer_partitions(o)
-            for p in parts
-        )
+        term = 0
+        for parts in get_integer_partitions(o):
+            for p in parts:
+                contribution = nca_partition_dot(p, derivs, vals, axes=axes, identical=True, shared=shared)
+                if not is_zero(contribution):
+                    # Adding a scalar zero to an already dense tensor allocates
+                    # another complete copy; affine/sparse chains have many.
+                    term = term + contribution
         if not is_zero(term):
             # if we are transforming beyond axis zero in the target array, need
             # to shift the new axes back

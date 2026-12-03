@@ -10,6 +10,7 @@ on:
       - 'McUtils/Plots/X3DInterface.py'
       - 'ci/tests/JHTMLJavaScript*'
       - 'ci/tests/UIRuntimeReleaseTests.py'
+      - 'McUtils/ci/tests/JavaScriptRuntimeDefaultTests.py'
       - 'ci/tests/AppsReadoutLayoutTests.py'
       - 'ci/publish_ui_runtime.py'
       - '.github/workflows/ui-runtime.yml'
@@ -22,6 +23,7 @@ on:
       - 'McUtils/Plots/X3DInterface.py'
       - 'ci/tests/JHTMLJavaScript*'
       - 'ci/tests/UIRuntimeReleaseTests.py'
+      - 'McUtils/ci/tests/JavaScriptRuntimeDefaultTests.py'
       - 'ci/tests/AppsReadoutLayoutTests.py'
       - 'ci/publish_ui_runtime.py'
       - '.github/workflows/ui-runtime.yml'
@@ -67,6 +69,7 @@ jobs:
         run: |
           python -m unittest discover -s ci/tests -p JHTMLJavaScriptTests.py
           python -m unittest discover -s ci/tests -p UIRuntimeReleaseTests.py
+          python -m unittest discover -s McUtils/ci/tests -p JavaScriptRuntimeDefaultTests.py
           python ci/tests/AppsReadoutLayoutTests.py
       - name: Validate automatic WebComponents and offline assets
         run: |

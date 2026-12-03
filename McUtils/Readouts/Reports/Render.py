@@ -120,8 +120,12 @@ class ReportRenderer:
         result = RenderResult()
         store = self._resolve_store(out_file)
         slug = _slug(doc.title)
-        md = doc.to_markdown()
-        runner = ExampleRunner(store, namespace=self.catalog.namespace(), imports=False, css=self.css,
+        md = doc.to_markdown(render_layouts=True)
+        def layout_source(group_id, digest=None):
+            from ..Nodes import Readout
+            return Readout(doc.layout_readout(group_id,digest=digest))
+        namespace = dict(self.catalog.namespace(),report_layout=layout_source)
+        runner = ExampleRunner(store, namespace=namespace, imports=False, css=self.css,
                                style=self.style, timeout=self.timeout)
         ran = runner.run_text(md, owner=slug, refresh=refresh)
         result.executed = [r.block.id for r in ran if getattr(r, "status", None) in ("ok", "error")]

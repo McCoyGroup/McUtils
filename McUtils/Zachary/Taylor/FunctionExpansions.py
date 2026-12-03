@@ -269,13 +269,13 @@ class TaylorPoly:
                 tensr = np.broadcast_to(tensr[np.newaxis], (disp.shape[0],) + tensr.shape)
             n = i + 1
             if order >= n:
-                scaling = np.prod(np.arange(1, n))
+                scaling = math.factorial(n)
                 expansions[n].append(tensr * scaling)
             for j in range(n):
                 tensr = nput.vec_tensordot(disp, tensr, axes=[[-1], [-1]], shared=1)
                 o = i - j
                 if o <= order:
-                    scaling = np.prod(np.arange(n-order, n+1))
+                    scaling = math.factorial(n) // math.factorial(n - o)
                     expansions[o].append(tensr * scaling)
             # contraction = tensr
             # expansions[0].append(tensr)

@@ -313,10 +313,11 @@ def as_readout_node(obj, caption=None, dispatch=True, **opts):
     """
     if isinstance(obj, Readout):
         children = obj.children
-        if len(children) == 1 and isinstance(children[0], ReadoutSection):  # e.g. a one-section view readout
+        if len(children) == 1 and type(children[0]) is ReadoutSection:  # e.g. a one-section view readout
             children = children[0].children
         return ReadoutSection(*children, id=opts.get("id", obj.id), title=opts.get("title", obj.title),
-                              state=obj.state,bind=obj.bind,javascript_path=obj.javascript_path)
+                              state=obj.state,bind=obj.bind,javascript_path=obj.javascript_path,
+                              style=obj.style,role=obj.role,meta=obj.meta,description=obj.description)
     if isinstance(obj, ReadoutNode):
         return obj
     if dispatch:

@@ -1967,6 +1967,10 @@ class NumPySerializer(BaseSerializer):
         :return: The converted representation described above.
         :rtype: object
         """
+        # PCG64 state and other arbitrary-precision Python integers exceed
+        # NumPy's integer range. Preserve them without object arrays/pickle.
+        if isinstance(data, int) and not -(1 << 63) <= data < (1 << 64):
+            return {'_bigint': np.array(str(data))}
         return np.array([data]).reshape(())
 
     @classmethod
@@ -2138,6 +2142,8 @@ class NumPySerializer(BaseSerializer):
                 res = None
             elif list(data.keys()) == ['_empty_dict']:
                 res = {}
+            elif list(data.keys()) == ['_bigint']:
+                res = int(np.asarray(data['_bigint']).item())
             else:
                 res = {k: self._deconvert_val(v) for k,v in data.items()}
         else:
@@ -2162,6 +2168,8 @@ class NumPySerializer(BaseSerializer):
                 return None
             elif list(data.keys()) == ['_empty_dict']:
                 return {}
+            elif list(data.keys()) == ['_bigint']:
+                return int(np.asarray(data['_bigint']).item())
             return {k: self._to_plain(v) for k, v in data.items()}
         elif isinstance(data, np.ndarray) and data.shape == ():
             return data.item()

@@ -5,7 +5,8 @@ Provides the conversion framework between coordinate systems
 from collections import OrderedDict as odict, deque
 import os, abc, uuid, numpy as np, weakref
 from ...Extensions import ModuleLoader
-from ...Numputils import apply_by_coordinates
+from ...Numputils import apply_by_coordinates, tensor_reexpand
+from .CoordinateUtils import coordinate_shape, _flat_derivatives, _restore_derivatives
 
 __all__ = [
     "CoordinateSystemConverters",
@@ -696,16 +697,40 @@ class ChainedCoordinateSystemConverter(CoordinateSystemConverter):
         return self._types
     def convert(self, crds, **kwargs):
         cur = crds
+        initial_shape = coordinate_shape(cur, self.types[0])
+        batch = np.shape(cur)[:-len(initial_shape)]
+        controls = {key:kwargs[key] for key in ('order', 'return_derivs') if key in kwargs}
+        cumulative = None
+        complete = True
         for f, p in self.conversions:
+            source = coordinate_shape(cur, p[0])
+            local_options = dict(kwargs, **controls)
+            local_options.pop('derivs', None)
             if hasattr(p[0], 'convert_coords') and not isinstance(p[0], type):
-                cur = p[0].convert_coords(cur, p[1], converter=f, **kwargs)
+                result = p[0].convert_coords(cur, p[1], converter=f, **local_options)
             else:
-                cur = f(cur, **kwargs)
-            if isinstance(cur, tuple):
-                cur, kwargs = cur
+                result = f(cur, **local_options)
+            if isinstance(result, tuple):
+                cur, kwargs = result
+                kwargs = dict(kwargs)
             else:
-                kwargs = {}
+                cur, kwargs = result, {}
+            target = coordinate_shape(cur, p[1])
+            local = kwargs.pop('derivs', None)
+            if local is None or len(local) == 0:
+                complete = False
+                cumulative = None
+            elif complete:
+                local = _flat_derivatives(local, source, target, batch)
+                if cumulative is None:
+                    cumulative = local
+                else:
+                    degree = min(len(cumulative), len(local))
+                    cumulative = tensor_reexpand(cumulative[:degree], local[:degree], degree)
+        if complete and cumulative is not None:
+            kwargs['derivs'] = _restore_derivatives(cumulative, initial_shape, target, batch)
         return cur, kwargs
+
     def convert_many(self, coords, **kw):
         return self.convert(coords, **kw)
 
