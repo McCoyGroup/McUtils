@@ -93,6 +93,9 @@ class DifferentiableFunction(metaclass=abc.ABCMeta):
             coords_shape = expansions[0].shape[len(base_shape):]
             ncoords = coords.shape[-1]
             for n,s in enumerate(subtensors[1:]):
+                if nput.is_zero(s):
+                    expansions.append(0)
+                    continue
                 t = np.zeros(base_shape + (ncoords,) * (n+1) + coords_shape, dtype=s.dtype)
                 if not nput.is_numeric(s):
                     idx = (...,) + np.ix_(*[self.inds]*(n+1)) + (slice(None),) * len(coords_shape)
@@ -543,13 +546,15 @@ class FunctionComposition(DifferentiableFunction):
             for f in self.inner_funcs
         ]
         inner_expansion = [
-            np.array([e[i] for e in inner_expansions])
+            (0 if i and all(nput.is_zero(e[i]) for e in inner_expansions) else
+             np.stack([np.broadcast_to(e[i], coords.shape[:-1] + (coords.shape[-1],) * i)
+                       for e in inner_expansions], axis=-1))
             for i in range(order+1)
         ]
         outer_expansion = self.outer_func(inner_expansion[0], order=order)
 
         if order > 0:
-            derivs = nput.tensordot_deriv(
+            derivs = nput.tensor_reexpand(
                 inner_expansion[1:],
                 outer_expansion[1:],
                 order=order
@@ -1083,7 +1088,8 @@ class CoordinateFunction:
             canon = [coords.canonicalize_internal(c) for c in conv]
             return canon, nput.internal_conversion_function(canon)
 
-    def __call__(self, coords, order=0, preconverted=False, reexpress=True):
+    def __call__(self, coords, order=0, preconverted=False, reexpress=True, *,
+                 coordinate_expansion=None, transformation=None):
         """
         **LLM Docstring**
 
@@ -1104,12 +1110,27 @@ class CoordinateFunction:
         """
         # subexprs that only map to some coordinated need to map correctly!
         # not sure how best to handle that though...
-        if not preconverted:
+        if coordinate_expansion is not None:
+            if preconverted:
+                raise ValueError('provide preconverted values or a coordinate expansion, not both')
+            coord_expansion = coordinate_expansion
+        elif not preconverted:
             coord_expansion = self.coordinate_conversion(coords, order=0 if not reexpress else order)
         else:
             coord_expansion = [coords]
             reexpress = False
+        if transformation is not None:
+            if not reexpress:
+                raise ValueError('a constrained transformation requires coordinate derivatives')
+            # Pull back the intermediate first. If the chart has fewer inputs,
+            # the function never builds dense derivatives in the larger domain.
+            coord_expansion = nput.constrain_coordinate_expansion(
+                coord_expansion, order=order, transformation=transformation)
+        if reexpress and len(coord_expansion) <= order:
+            raise ValueError('coordinate conversion is missing requested derivative orders')
         base_expr = self.expr(coord_expansion[0], order=order)
+        if len(base_expr) <= order:
+            raise ValueError('expression is missing requested derivative orders')
         if reexpress:
             expansion_vals = base_expr[:1] + (
                 nput.tensor_reexpand(coord_expansion[1:], base_expr[1:], order)
@@ -1119,6 +1140,74 @@ class CoordinateFunction:
         else:
             expansion_vals = base_expr
         return coord_expansion, expansion_vals
+
+    def get_expansion(self, coords, order=0, **options):
+        """Function jet in the conversion's input coordinates.
+
+        ``coordinate_expansion`` reuses an already evaluated conversion;
+        ``transformation`` applies a precomputed constrained chart before the
+        expression is differentiated. The legacy __call__ pair is unchanged.
+        """
+        return self(coords, order=order, **options)[1]
+
+    def get_constraint_expansion(self, coords, order=1, **options):
+        """Canonical vector-valued constraint jet in a flat input domain."""
+        return nput.constraint_expansion(self, coords, order=order, **options)
+
+    def constrained_expansion(self, coords, constraints=None, order=1, *,
+                              coordinate_expansion=None, constraint_expansion=None,
+                              transformation=None, return_info=False, **options):
+        """Evaluate this function in a shared metric-normal constrained chart.
+
+        Constraints are expansion callables/CoordinateFunctions or a sequence
+        of them. A precomputed canonical constraint jet or chart can be reused.
+        Z-matrix conversions pool compatible internal dependencies in one call.
+        Other conversions share intermediates by callable identity.
+        """
+        if transformation is not None:
+            if constraints is not None or constraint_expansion is not None or options:
+                raise ValueError('a precomputed chart already fixes the constraints and metric')
+            chart = transformation
+        else:
+            derivative_order = max(1, order)
+            if constraint_expansion is None:
+                if hasattr(self.coordinate_conversion, 'get_constraint_expansions'):
+                    coordinate_expansion, constraint_expansion = self.coordinate_conversion.get_constraint_expansions(
+                        coords, constraints, order=derivative_order, coordinate_expansion=coordinate_expansion)
+                else:
+                    providers = ([] if constraints is None else [constraints]
+                                 if callable(constraints) or hasattr(constraints, 'get_expansion') else list(constraints))
+                    cache = {}
+                    if coordinate_expansion is not None:
+                        cache[id(self.coordinate_conversion)] = coordinate_expansion
+                    jets = []
+                    for provider in providers:
+                        conversion = getattr(provider, 'coordinate_conversion', None)
+                        kwargs = {}
+                        if conversion is not None:
+                            if id(conversion) not in cache:
+                                cache[id(conversion)] = conversion(coords, order=derivative_order)
+                            kwargs['coordinate_expansion'] = cache[id(conversion)]
+                        jets.append(nput.constraint_expansion(provider, coords, order=derivative_order, **kwargs))
+                    coordinate_expansion = cache.get(id(self.coordinate_conversion), coordinate_expansion)
+                    if jets:
+                        constraint_expansion = [np.concatenate([jet[0] for jet in jets], axis=-1)]
+                        constraint_expansion += nput.concatenate_expansions([jet[1:] for jet in jets])
+                    else:
+                        q = np.asarray(coords)
+                        constraint_expansion = [np.empty(q.shape[:-1] + (q.shape[-1],) * d + (0,))
+                                                for d in range(derivative_order + 1)]
+            elif constraints is not None:
+                raise ValueError('provide constraint functions or their precomputed expansion, not both')
+            chart = nput.constrained_coordinate_derivatives(
+                constraint_expansion[1:], order=derivative_order, return_info=return_info, **options)
+        result = self.get_expansion(coords, order=order, coordinate_expansion=coordinate_expansion,
+                                    transformation=chart)
+        if return_info:
+            if isinstance(chart, tuple):
+                return result, dict(chart[1], transformation=chart[0])
+            return result, dict(transformation=chart)
+        return result
 
     @classmethod
     def merge_conversion_functions(cls, conv_1, conv_2):

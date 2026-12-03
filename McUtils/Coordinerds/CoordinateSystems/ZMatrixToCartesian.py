@@ -24,6 +24,51 @@ class ZMatrixToCartesianConverter(CoordinateSystemConverter):
             )
         return ordering, coordlist
 
+    @staticmethod
+    def _placement_expansion(values, ordering, atom_ordering, origins, axes, order,
+                             use_rad=True, coordinate_expansion=None):
+        """Propagate local jets through the same sequential placement as values."""
+        batch, shape = values.shape[:-2], values.shape[-2:]
+        size = int(np.prod(shape))
+        if coordinate_expansion is None:
+            coordinate_expansion = [np.broadcast_to(np.eye(size), batch + (size, size)).reshape(
+                batch + (size,) + shape)] + [0] * (order - 1)
+        size = coordinate_expansion[0].shape[len(batch)]
+        def constant(value):
+            return [value] + [0] * order
+        def scalar(row, col):
+            jet = [values[..., row, col]] + [
+                0 if is_zero(t) else t[..., row, col] for t in coordinate_expansion[:order]]
+            return scale_expansion(jet, np.pi/180) if col and not use_rad else jet
+        def gather(points, indices):
+            frames = np.arange(len(values))
+            result = []
+            for degree in range(order + 1):
+                tensor = np.stack([np.broadcast_to(p[degree], batch + (size,)*degree + (3,))
+                                   for p in points], axis=-2)
+                result.append(tensor[frames, ..., indices, :])
+            return result
+        x = constant(origins + vec_normalize(axes[..., 0, :]))
+        y = constant(origins + vec_normalize(axes[..., 1, :]))
+        points = [constant(origins)]
+        points.append(cartesian_from_rad_expansion(points[0], x, y, scalar(0, 0), order=order))
+        for row in range(1, shape[0]):
+            xa = gather(points, ordering[:, row, 0].astype(int))
+            xb = gather(points, ordering[:, row, 1].astype(int))
+            xc = y if row == 1 else gather(points, ordering[:, row, 2].astype(int))
+            points.append(cartesian_from_rad_expansion(xa, xb, xc, scalar(row, 0), scalar(row, 1),
+                                                       None if row == 1 else scalar(row, 2), order=order))
+        jets = []
+        for degree in range(order + 1):
+            tensor = np.stack([np.broadcast_to(p[degree], batch + (size,)*degree + (3,))
+                               for p in points], axis=-2)
+            if atom_ordering is not None:
+                # Take-along keeps the batch axis ahead of all derivative axes.
+                indices = np.argsort(atom_ordering, axis=-1).reshape(batch + (1,)*degree + (-1, 1))
+                tensor = np.take_along_axis(tensor, indices, axis=-2)
+            jets.append(tensor if degree == 0 else tensor.reshape(batch + (size,)*degree + (-1,)))
+        return jets
+
     def convert_many(self,
                      coordlist, *,
                      ordering, origins=None, axes=None, use_rad=True,
@@ -32,7 +77,9 @@ class ZMatrixToCartesianConverter(CoordinateSystemConverter):
                      check_overlapping=False,
                      check_angles=True,
                      check_ordering=False,
+                     use_rotation_matrices=False,
                      use_direct_expansions=False,
+                     coordinate_expansion=None,
                      orthogonalize_derivatives=True,
                      spec=None,
                      constraints=None,
@@ -71,6 +118,7 @@ class ZMatrixToCartesianConverter(CoordinateSystemConverter):
         """
         constraint_result = None
         constrained_derivatives = None
+        cached_cartesians = None
         original_ordering = ordering
         if constraints is not None:
             coordlist, projection_options = ZMatrixCoordinates.constrain_coords(
@@ -81,6 +129,12 @@ class ZMatrixToCartesianConverter(CoordinateSystemConverter):
             )
             constraint_result = projection_options['constraint_result']
             constrained_derivatives = projection_options.get('derivs')
+            # The solver's final placement check already constructed these
+            # coordinates in the requested frame and atom order. Reuse that
+            # accepted reference rather than place the whole molecule again.
+            if not check_overlapping:
+                records = np.asarray(constraint_result, dtype=object).reshape(-1)
+                cached_cartesians = np.stack([record['cartesians'] for record in records])
             check_angles = False
             return_derivs, order = False, None
         #TODO: introduce fast derivs back into this coordinate system by extracting "specs" from the ordering
@@ -124,7 +178,8 @@ class ZMatrixToCartesianConverter(CoordinateSystemConverter):
         else:
             atom_ordering = None
 
-        total_points = np.zeros((sysnum, coordnum+1, 3))
+        total_points = (np.zeros((sysnum, coordnum+1, 3))
+                        if cached_cartesians is None else cached_cartesians)
         if return_derivs:
             if order is not None:
                 return_deriv_order = order
@@ -134,25 +189,18 @@ class ZMatrixToCartesianConverter(CoordinateSystemConverter):
                     and return_derivs is not False
                     and is_int(return_derivs)
             ):
-                return_derivs = True
                 return_deriv_order = return_derivs
+                return_derivs = True
             else:
                 return_deriv_order = 1
-        if return_derivs:
-            derivs = [
-                None, # no need to stoare a copy of total_points here...
-                np.zeros((sysnum, coordnum, 3, coordnum + 1, 3)),
-                np.zeros((sysnum, coordnum, 3, coordnum, 3, coordnum + 1, 3))
-            ]
-
-
         # first we put the origin whereever the origins are specified
         if origins is None:
             origins = [0, 0, 0]
         origins = np.asarray(origins)
         if len(origins.shape) < 2:
             origins = np.broadcast_to(origins, (sysnum, 3))
-        total_points[:, 0] = origins
+        if cached_cartesians is None:
+            total_points[:, 0] = origins
 
         # set up the next points by just setting them along the x-axis by default
         if axes is None:
@@ -168,28 +216,24 @@ class ZMatrixToCartesianConverter(CoordinateSystemConverter):
         x_pts = origins + vec_normalize(axes[:, 0])
         y_pts = origins + vec_normalize(axes[:, 1])
 
-        dists = coordlist[:, 0, 0]
-        if return_derivs and not use_direct_expansions:
-            raise NotImplementedError('old Z-matrix derivatives disabled for instabilities')
-            der_stuff = cartesian_from_rad_derivatives(origins,
-                                                       x_pts, y_pts, dists,
-                                                       None, None,
-                                                       0,
-                                                       np.full((len(dists),), -1, dtype=int),
-                                                       np.full((len(dists),), -1, dtype=int),
-                                                       np.full((len(dists),), -1, dtype=int),
-                                                       derivs,
-                                                       order=return_deriv_order
-                                                       )
-            total_points[:, 1] = der_stuff[0]
-            if return_deriv_order > 0:
-                derivs[1][np.arange(sysnum), :1, :, 1, :] = der_stuff[1]
-            if return_deriv_order > 1:
-                derivs[2][np.arange(sysnum), :1, :, :1, :, 1, :] = der_stuff[2]
+        if cached_cartesians is not None:
+            converter_opts = dict(use_rad=use_rad, ordering=original_ordering,
+                origins=origins, axes=axes, constraint_result=constraint_result)
+            if constrained_derivatives is not None:
+                converter_opts['derivs'] = constrained_derivatives
+            return cached_cartesians, converter_opts
 
-        else:
-            ref_points_1, _ = cartesian_from_rad(origins, x_pts, y_pts, dists, None, None)
-            total_points[:, 1] = ref_points_1
+        if return_derivs and not use_direct_expansions:
+            expansion = self._placement_expansion(coordlist, ordering, atom_ordering,
+                origins, axes, return_deriv_order, use_rad=use_rad,
+                coordinate_expansion=coordinate_expansion)
+            return expansion[0], dict(use_rad=use_rad, ordering=original_ordering,
+                origins=origins, axes=axes, derivs=expansion[1:])
+
+        dists = coordlist[:, 0, 0]
+        ref_points_1, _ = cartesian_from_rad(origins, x_pts, y_pts, dists, None, None,
+                                            use_rotation_matrices=use_rotation_matrices)
+        total_points[:, 1] = ref_points_1
 
         # print(">> z2c >> ordering", ordering[0])
 
@@ -230,38 +274,17 @@ class ZMatrixToCartesianConverter(CoordinateSystemConverter):
                 else:
                     psi_flag = False
 
-            if return_derivs and not use_direct_expansions:
-                raise NotImplementedError("dead code path")
-                if ordering.shape[-1] == 4:
-                    raise NotImplementedError("don't have derivatives for case with psi angles")
-                der_stuff = cartesian_from_rad_derivatives(
-                    refs1, refs2, refs3,
-                    dists, angle, dihed,
-                    i,
-                    ref_coords1,
-                    ref_coords2,
-                    ref_coords3,
-                    derivs,
-                    order=return_deriv_order
-                )
-                # crd, d1, d2 = stuff
-
-                total_points[:, i+1] = der_stuff[0]
-                if return_deriv_order > 0:
-                    derivs[1][np.arange(sysnum), :i+1, :, i+1, :] = der_stuff[1]
-                if return_deriv_order > 1:
-                    derivs[2][np.arange(sysnum), :i+1, :, :i+1, :, i+1, :] = der_stuff[2]
-            else:
-                #TODO: add coplanar check
-                if check_overlapping:
-                    bad_vs = np.linalg.norm(refs2 - refs1, axis=-1) < 1e-8
-                    if np.any(bad_vs):
-                        refs2[..., bad_vs, :] = refs1[..., bad_vs, :] + x_pts[0][np.newaxis, np.newaxis, :] # eh
-                    bad_us = np.linalg.norm(refs3 - refs2, axis=-1) < 1e-8
-                    if np.any(bad_us):
-                        refs3[..., bad_us, :] = refs2[..., bad_us, :] + y_pts[0][np.newaxis, np.newaxis, :] # eh
-                ref_points_1, _ = cartesian_from_rad(refs1, refs2, refs3, dists, angle, dihed, psi=psi_flag)
-                total_points[:, i+1] = ref_points_1
+            #TODO: add coplanar check
+            if check_overlapping:
+                bad_vs = np.linalg.norm(refs2 - refs1, axis=-1) < 1e-8
+                if np.any(bad_vs):
+                    refs2[..., bad_vs, :] = refs1[..., bad_vs, :] + x_pts[0][np.newaxis, np.newaxis, :] # eh
+                bad_us = np.linalg.norm(refs3 - refs2, axis=-1) < 1e-8
+                if np.any(bad_us):
+                    refs3[..., bad_us, :] = refs2[..., bad_us, :] + y_pts[0][np.newaxis, np.newaxis, :] # eh
+            ref_points_1, _ = cartesian_from_rad(refs1, refs2, refs3, dists, angle, dihed,
+                psi=psi_flag, use_rotation_matrices=use_rotation_matrices)
+            total_points[:, i+1] = ref_points_1
 
         if atom_ordering is not None:
             rev_ord = np.argsort(atom_ordering, axis=1)
@@ -283,8 +306,6 @@ class ZMatrixToCartesianConverter(CoordinateSystemConverter):
                                             orthogonalize=orthogonalize_derivatives,
                                             return_inverse=use_direct_expansions)
                 converter_opts['derivs'] = inv
-            elif return_deriv_order > 0:
-                converter_opts['derivs'] = derivs[1:][:return_deriv_order]
 
         return total_points, converter_opts
 

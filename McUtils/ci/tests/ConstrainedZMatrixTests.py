@@ -573,7 +573,8 @@ class ConstrainedZMatrixTests(unittest.TestCase):
         module = inspect.getmodule(co.extract_zmatrix_internals)
         solver = module._ZMatrixConstraintSolver(self.z.coords, self.ordering, {(0, 5): 1.5})
         u = np.clip(np.zeros(len(solver.free)), solver.ulower, solver.uupper)
-        with mock.patch.object(solver.native_spec, 'get_expansion', wraps=solver.native_spec.get_expansion) as native:
+        local_spec = solver.local_native_spec
+        with mock.patch.object(local_spec, 'get_expansion', wraps=local_spec.get_expansion) as native:
             q, values, jacobian = solver._evaluate(u, derivatives=False)
             self.assertIsNone(jacobian)
             self.assertEqual(native.call_count, 0)
@@ -726,6 +727,8 @@ class UnconstrainedPacketTests(unittest.TestCase):
         self.assertTrue(result.converter_options['encoding_cells_verified'])
         self.assertNotIn('encoding_intervals', result.converter_options)
         self.assertEqual(result.converter_options['decoding_timings']['interval_recovery_seconds'], 0.)
+        for encoder in (self.encoder.bond_encoder, self.encoder.angle_encoder, self.encoder.dihedral_encoder):
+            self.assertEqual(encoder._interval_tables, {})
         decoded = self.encoder.decode(self.packet, zmatrix=self.z, bonds=self.bonds)[0]
         plain = co.zmatrix_to_cartesian(co.zmatrix_from_values(decoded, partial_embedding=True), self.z)
         np.testing.assert_array_equal(result, plain)
@@ -869,8 +872,850 @@ class InternalSpecBatchTests(unittest.TestCase):
                 self.assert_scalar_equivalent(spec, xyz, order)
 
 
+class QuantizedConstraintAcceptanceTests(unittest.TestCase):
+    def solver(self, mode='bounds', width=.01):
+        xyz = ConstrainedZMatrixTests.xyz
+        ordering = co.chain_zmatrix(len(xyz))
+        z = co.cartesian_to_zmatrix(xyz, ordering).coords
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        native = co.extract_zmatrix_internals(ordering, canonicalize=False)
+        values = co.InternalSpec(native, canonicalize=False).get_expansion(xyz, order=0)[0]
+        constraints = {c: {'bounds': (v-width, v+width)} for c, v in zip(native, values)}
+        closure = np.linalg.norm(xyz[0]-xyz[-1])
+        constraints[(0, len(xyz)-1)] = {'bounds': (closure-width, closure+width)}
+        return module._ZMatrixConstraintSolver(z, ordering, constraints,
+            placement_check=mode, placement_tolerance=1.e-10,
+            tol=1.e-11, optimizer_tolerance=1.e-12, raise_on_failure=False)
+
+    def test_interval_acceptance_does_not_require_a_particular_native_point(self):
+        for mode in ('bounds', 'point'):
+            solver = self.solver(mode)
+            original = solver._cartesians
+            def shifted(q, **kwargs):
+                xyz = original(q, **kwargs).copy()
+                xyz[-1, 2] += 1.e-4
+                return xyz
+            with mock.patch.object(solver, '_cartesians', side_effect=shifted):
+                matrix, info = solver.solve()
+            self.assertGreater(info['placement_error'], 1.e-6)
+            self.assertEqual(info['converged'], mode == 'bounds')
+            if mode == 'bounds':
+                self.assertEqual(info['geometry_evaluation'], 'local')
+                self.assertNotIn('local_iterations', info)
+                coordinates = [r['coordinate'] for r in solver.records]
+                measured = co.InternalSpec(coordinates, canonicalize=False).get_expansion(
+                    info['cartesians'], order=0, orthogonalize=False)[0]
+                for r, actual in zip(solver.records, measured):
+                    self.assertGreaterEqual(actual, r['lower'] - 1.e-10)
+                    self.assertLessEqual(actual, r['upper'] + 1.e-10)
+                    self.assertAlmostEqual(info['constraint_values'][r['coordinate']], actual, places=12)
+
+    def test_actual_out_of_interval_coordinates_remain_failures(self):
+        solver = self.solver(width=1.e-5)
+        original = solver._cartesians
+        def distorted(q, **kwargs):
+            xyz = original(q, **kwargs).copy()
+            xyz[-1, 2] += .01
+            return xyz
+        with mock.patch.object(solver, '_cartesians', side_effect=distorted):
+            matrix, info = solver.solve()
+        self.assertFalse(info['converged'])
+        self.assertIn('constraints', info['failed_checks'])
+        self.assertGreater(max(info['residuals'].values()), 1.e-5)
+
+    def test_bounds_refinement_retains_the_structural_variable_support(self):
+        solver = LocalConstraintSupportTests.solver(16, {(5, 10): 3.})
+        solver.placement_check = 'bounds'
+        solver.placement_tol = 1.e-10
+        original = solver._convergence_checks
+        def check(*args, **kwargs):
+            result = original(*args, **kwargs)
+            if solver._use_local_geometry:
+                result.update(converged=False, failed_checks=['constraints'],
+                              acceptance=dict(result['acceptance'], constraints=False))
+            return result
+        with mock.patch.object(solver, '_convergence_checks', side_effect=check):
+            matrix, info = solver.solve()
+        self.assertTrue(info['converged'])
+        self.assertFalse(info['reduction_fallback'])
+        self.assertEqual(info['optimizer_component_sizes'], [12])
+        self.assertEqual(info['local_optimizer_components'][0]['variables'], 12)
+        self.assertEqual(info['refinement_reason'], 'Cartesian interval feasibility')
+
+    def test_bounds_placement_is_value_only_and_options_are_validated(self):
+        z = co.cartesian_to_zmatrix(ConstrainedZMatrixTests.xyz, co.chain_zmatrix(6))
+        with self.assertRaisesRegex(ValueError, 'derivatives require'):
+            co.CoordinateSet(z.coords, co.ZMatrixCoordinates).convert(
+                co.CartesianCoordinates3D, ordering=co.chain_zmatrix(6),
+                constraints={(0, 5): 1.5}, return_derivs=True,
+                constraint_options=dict(placement_check='bounds'))
+        for options in (dict(placement_check='unknown'), dict(placement_tolerance=0.),
+                        dict(placement_tolerance=np.nan)):
+            module = inspect.getmodule(co.extract_zmatrix_internals)
+            with self.assertRaises(ValueError):
+                module._ZMatrixConstraintSolver(z.coords, co.chain_zmatrix(6), {}, **options)
+
+    def test_bounds_diagnostics_keep_degree_units(self):
+        original = self.solver()
+        values = original.original.copy()
+        values[:, 1:] = np.rad2deg(values[:, 1:])
+        constraints = {
+            r['coordinate']: {'bounds': tuple(v if len(r['coordinate']) == 2 else np.rad2deg(v)
+                                              for v in (r['lower'], r['upper']))}
+            for r in original.records
+        }
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        solver = module._ZMatrixConstraintSolver(values, original.ordering, constraints,
+            use_rad=False, placement_check='bounds', placement_tolerance=1.e-10)
+        matrix, info = solver.solve()
+        self.assertTrue(info['converged'])
+        coords = list(constraints)
+        actual = co.InternalSpec(coords, canonicalize=False).get_expansion(
+            info['cartesians'], order=0, orthogonalize=False)[0]
+        for coord, value in zip(coords, actual):
+            self.assertAlmostEqual(info['constraint_values'][coord],
+                value if len(coord) == 2 else np.rad2deg(value), places=10)
+
+    def test_upstream_motion_changes_positions_but_not_a_downstream_closure(self):
+        solver = LocalConstraintSupportTests.solver(80, {(65, 70): 3.})
+        initial = solver.q0.copy()
+        changed = initial.copy()
+        index = next(i for i, c in enumerate(solver.native_coords)
+                     if len(c) == 4 and c[0] == 10)
+        self.assertNotIn(index, solver.geometry_native_indices)
+        changed[index] += .7
+        first, second = solver._cartesians(initial), solver._cartesians(changed)
+        self.assertGreater(np.max(abs(first[65:71]-second[65:71])), .1)
+        self.assertAlmostEqual(np.linalg.norm(first[65]-first[70]),
+                               np.linalg.norm(second[65]-second[70]), places=12)
+        np.testing.assert_array_equal(solver._geometry(initial, derivatives=False)[0],
+                                      solver._geometry(changed, derivatives=False)[0])
+
+
+class LocalConstraintPlacementTests(unittest.TestCase):
+    def test_sensitive_full_placement_retries_original_global_frame(self):
+        solver = LocalConstraintSupportTests.solver(16, {(5, 10): 3.})
+        original = solver._convergence_checks
+        seen = []
+        def check(*args, **kwargs):
+            result = original(*args, **kwargs)
+            seen.append(solver._use_local_geometry)
+            if solver._use_local_geometry:
+                result = dict(result, converged=False, failed_checks=['placement'],
+                    acceptance=dict(result['acceptance'], placement=False), placement_error=1.e-6)
+            return result
+        before = solver.q0.copy()
+        with mock.patch.object(solver, '_convergence_checks', side_effect=check):
+            values, info = solver.solve()
+        self.assertTrue(info['converged'])
+        self.assertEqual(info['geometry_evaluation'], 'global placement fallback')
+        self.assertIn(True, seen); self.assertIn(False, seen)
+        self.assertGreater(info['local_iterations'], 0)
+        np.testing.assert_array_equal(solver.q0, before)
+        self.assertLess(info['placement_error'], solver.tol)
+        xyz = co.zmatrix_to_cartesian(values, solver.ordering)
+        self.assertAlmostEqual(np.linalg.norm(xyz[5] - xyz[10]), 3., places=8)
+
+    def test_full_frame_retry_never_accepts_an_unresolved_placement(self):
+        solver = LocalConstraintSupportTests.solver(16, {(5, 10): 3.})
+        solver.raise_on_failure = False
+        original = solver._convergence_checks
+        def check(*args, **kwargs):
+            result = original(*args, **kwargs)
+            return dict(result, converged=False, failed_checks=['placement'],
+                acceptance=dict(result['acceptance'], placement=False), placement_error=1.e-6)
+        with mock.patch.object(solver, '_convergence_checks', side_effect=check):
+            _, info = solver.solve()
+        self.assertFalse(info['converged'])
+        self.assertEqual(info['failed_checks'], ['placement'])
+        self.assertEqual(info['geometry_evaluation'], 'global placement fallback')
+
+    def test_bonds_angles_dihedrals_match_full_cartesian_evaluation(self):
+        solver = LocalConstraintSupportTests.solver(80,
+            {(65, 70): 3., (65, 67, 70): 1.2, (65, 67, 69, 70): .3})
+        u = np.zeros(len(solver.free))
+        values, jacobian = solver._geometry(solver.q0)
+        full = solver.geometry_spec.get_expansion(solver._cartesians(solver.q0),
+            order=0, orthogonalize=False)[0]
+        delta = values - full
+        delta[solver.geometry_kinds == 2] = solver._wrap(delta[solver.geometry_kinds == 2])
+        np.testing.assert_allclose(delta, 0., atol=2.e-13)
+        for j in solver.geometry_native_indices:
+            step = np.zeros_like(u); step[j] = 1.e-5
+            observed = []
+            for sign in (1, -1):
+                q = solver.q0 + sign * step * solver.scales
+                observed.append(solver.geometry_spec.get_expansion(solver._cartesians(q),
+                    order=0, orthogonalize=False)[0])
+            difference = observed[0] - observed[1]
+            difference[solver.geometry_kinds == 2] = solver._wrap(difference[solver.geometry_kinds == 2])
+            np.testing.assert_allclose(jacobian[:, j], difference / 2.e-5, atol=2.e-8, rtol=2.e-8)
+
+    def test_value_jacobian_upgrade_and_rigid_upstream_changes_reuse_local_placement(self):
+        solver = LocalConstraintSupportTests.solver(80, {(65, 70): 3.})
+        block = solver.geometry_blocks[0]
+        self.assertEqual(block['atoms'], tuple(range(65, 71)))
+        local = solver.local_native_spec
+        converter = type(co.ZMatrixCoordinates.converter(co.CartesianCoordinates3D))
+        original = converter.convert_many
+        sizes = []
+        def convert(instance, values, **opts):
+            sizes.append(values.shape[-2] + 1)
+            return original(instance, values, **opts)
+        u = np.zeros(len(solver.free)); u[block['native_indices'][-1]] = .001
+        with mock.patch.object(solver, '_cartesians', side_effect=AssertionError('full placement during iteration')):
+            with mock.patch.object(converter, 'convert_many', autospec=True, side_effect=convert):
+                with mock.patch.object(local, 'get_expansion', wraps=local.get_expansion) as native:
+                    before = solver._evaluate(u, derivatives=False)[1].copy()
+                    self.assertEqual(native.call_count, 0)
+                    after = solver._evaluate(u)[1].copy()
+                    self.assertEqual(native.call_count, 1)
+                    u[0] += .01
+                    np.testing.assert_array_equal(solver._evaluate(u)[1], after)
+                    self.assertEqual(native.call_count, 1)
+        np.testing.assert_array_equal(before, after)
+        self.assertEqual(sizes, [6])
+
+    def test_disconnected_local_blocks_only_recompute_changed_component(self):
+        solver = LocalConstraintSupportTests.solver(80, {(5, 10): 3., (55, 60): 3.})
+        solver._geometry(solver.q0)
+        left, right = solver.geometry_blocks
+        left_cache = left['cache']
+        with mock.patch.object(solver.local_geometry_spec, 'get_expansion', wraps=solver.local_geometry_spec.get_expansion) as measured:
+            trial = solver.q0.copy(); trial[right['native_indices'][-1]] += .01
+            values, jac = solver._geometry(trial)
+            self.assertIs(left['cache'], left_cache)
+            self.assertEqual(measured.call_count, 1)
+            self.assertEqual(measured.call_args.kwargs['terms'], frozenset(right['local_geometry_indices']))
+            values[:] = 999.; jac[:] = 999.
+            stable, gradient = solver._geometry(trial)
+            self.assertLess(np.max(abs(stable)), 10.)
+            self.assertLess(np.max(abs(gradient)), 100.)
+
+    def test_cartesian_conversion_reuses_the_final_full_placement(self):
+        solver = LocalConstraintSupportTests.solver(80, {(65, 70): 3.})
+        converter = type(co.ZMatrixCoordinates.converter(co.CartesianCoordinates3D))
+        original = converter.convert_many
+        sizes = []
+        def convert(instance, values, **opts):
+            if opts.get('constraints') is None:
+                sizes.append(values.shape[-2] + 1)
+            return original(instance, values, **opts)
+        with mock.patch.object(converter, 'convert_many', autospec=True, side_effect=convert):
+            result = co.CoordinateSet(solver.original, co.ZMatrixCoordinates).convert(
+                co.CartesianCoordinates3D, ordering=solver.ordering, constraints={(65, 70): 3.})
+        self.assertEqual(sizes.count(80), 1)
+        self.assertTrue(all(n in (6, 80) for n in sizes))
+        self.assertAlmostEqual(np.linalg.norm(result[65] - result[70]), 3., places=8)
+        np.testing.assert_array_equal(result, result.converter_options['constraint_result']['cartesians'])
+
+
+class ReducedConstraintOptimizerTests(unittest.TestCase):
+    @staticmethod
+    def solver(n, constraints, **options):
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        ordering = options.pop('ordering', co.chain_zmatrix(n))
+        values = np.zeros((n - 1, 3))
+        values[:, 0], values[1:, 1], values[2:, 2] = 1.5, 1.9, .9
+        return module._ZMatrixConstraintSolver(values, ordering, constraints, **options)
+
+    def test_omitted_native_bounds_have_exact_independent_minima_and_full_axes(self):
+        restrictions = {(7, 6): {'bounds': (1.6, 1.7)},
+                        (5, 4, 3): {'delta_bounds': (.01, .03)},
+                        (4, 3, 2, 1): {'bounds': (2.2, 2.3)}}
+        solver = self.solver(8, restrictions, weights={'dist': 3., 'bend': 2.},
+                             scales={'dist': 1.2, 'bend': .8})
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        with mock.patch.object(module.nput, 'scipy_minimize',
+                               side_effect=AssertionError('independent bounds need no optimizer')):
+            matrix, info = solver.solve()
+        expected = np.clip(solver.q0, solver.lower, solver.upper)
+        np.testing.assert_array_equal(matrix.ravel()[solver.slots], expected)
+        self.assertTrue(info['converged'])
+        self.assertEqual(info['optimizer_variable_count'], 0)
+        self.assertEqual(info['iterations'], 0)
+        self.assertAlmostEqual(info['displacement_norm'] ** 2,
+            np.dot(solver.weights, ((expected - solver.q0) / solver.scales) ** 2), places=13)
+        self.assertEqual(len(info['active_bounds']), 3)
+        derivatives, metadata = solver.derivatives(matrix, 1)
+        self.assertEqual(derivatives[0].shape, matrix.shape + matrix.shape)
+        self.assertEqual(metadata['tangent_dimension'], len(solver.q0) - 3)
+        self.assertGreater(np.max(abs(derivatives[0])), .5)
+
+    def test_fixed_influencing_coordinates_and_omitted_active_bounds_remain_present(self):
+        solver = self.solver(16, {(5, 10): 3., (1, 0): {'fixed': True},
+                                  (15, 14): {'bounds': (1.6, 1.7)}})
+        matrix, info = solver.solve()
+        self.assertTrue(info['converged'])
+        self.assertEqual(info['optimizer_component_sizes'], [12])
+        self.assertEqual(matrix[0, 0], 1.5)
+        self.assertEqual(matrix[-1, 0], 1.6)
+        self.assertIn((1, 0), info['fixed_coordinates'])
+        self.assertIn((15, 14), info['active_bounds'])
+        xyz = co.zmatrix_to_cartesian(matrix, solver.ordering)
+        self.assertAlmostEqual(np.linalg.norm(xyz[5] - xyz[10]), 3., places=8)
+
+    def test_disjoint_components_match_the_full_weighted_problem(self):
+        initial = self.solver(80, {(5, 10): 3., (55, 60): 3.})
+        targets = initial._geometry(initial.q0, derivatives=False)[0] + [.02, -.03]
+        restrictions = dict(zip(((5, 10), (55, 60)), targets))
+        options = dict(weights={'dist': 1.7, 'bend': .8, 'dihedral': 2.},
+                       scales={'dist': 1.3, 'bend': .9, 'dihedral': 1.2}, tol=1.e-10)
+        full = self.solver(80, restrictions, reduce_variables=False, **options)
+        _, original = full.solve()
+        default = self.solver(80, restrictions, **options)
+        self.assertEqual([len(v) for v, c in default.optimization_components], [24])
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        for split in (False, True):
+            reduced = self.solver(80, restrictions, split_components=split, **options)
+            with mock.patch.object(module.nput, 'scipy_minimize', wraps=module.nput.scipy_minimize) as minimize:
+                matrix, info = reduced.solve()
+            self.assertTrue(info['converged'])
+            self.assertEqual([len(c.args[0]) for c in minimize.call_args_list],
+                             [12, 12] if split else [24])
+            self.assertEqual(info['unreduced_variable_count'], 234)
+            self.assertEqual(info['optimizer_variable_count'], 24)
+            self.assertAlmostEqual(info['displacement_norm'] ** 2,
+                                   original['displacement_norm'] ** 2, places=9)
+            np.testing.assert_allclose(matrix, original['zmatrix'], atol=3.e-6, rtol=0.)
+
+    def test_feasible_component_is_not_optimized(self):
+        initial = self.solver(80, {(5, 10): 3., (55, 60): 3.})
+        targets = initial._geometry(initial.q0, derivatives=False)[0] + [.02, 0.]
+        solver = self.solver(80, dict(zip(((5, 10), (55, 60)), targets)), split_components=True)
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        with mock.patch.object(module.nput, 'scipy_minimize', wraps=module.nput.scipy_minimize) as minimize:
+            matrix, info = solver.solve()
+        self.assertTrue(info['converged'])
+        self.assertEqual(minimize.call_count, 1)
+        self.assertEqual(len(minimize.call_args.args[0]), 12)
+        self.assertEqual(sorted(r['optimized'] for r in info['optimizer_components']), [False, True])
+
+    def test_only_shared_free_coordinates_connect_constraint_groups(self):
+        constraints = {(5, 10): 3., (8, 13): 3.}
+        shared = self.solver(20, constraints, split_components=True)
+        self.assertEqual(len(shared.optimization_components), 1)
+        left, right = shared.geometry_blocks
+        overlap = set(left['native_indices']) & set(right['native_indices'])
+        self.assertTrue(overlap)
+        restrictions = dict(constraints)
+        restrictions.update({shared.native_coords[i]: {'fixed': True} for i in overlap})
+        separate = self.solver(20, restrictions, split_components=True)
+        self.assertEqual(len(separate.optimization_components), 2)
+        a, b = [set(v) for v, c in separate.optimization_components]
+        self.assertFalse(a & b)
+
+    def test_sampled_zero_derivatives_do_not_remove_structural_dependencies(self):
+        solver = self.solver(16, {(5, 10): 3.})
+        trial = solver.q0.copy()
+        trial[solver.kinds == 2] = 0.
+        _, jacobian = solver._geometry(trial)
+        support = solver.geometry_native_indices
+        self.assertTrue(np.any(abs(jacobian[:, support]) < 1.e-12))
+        self.assertEqual(len(solver.optimization_components[0][0]), 12)
+
+    def test_genuine_nonlocal_reference_is_retained_by_optimizer_reduction(self):
+        ordering = np.array(co.chain_zmatrix(40))
+        ordering[28, 2:] = [1, 0]
+        solver = self.solver(40, {(25, 30): 3.}, ordering=ordering)
+        self.assertGreater(len(solver.optimization_components[0][0]), 12)
+        selected = solver.free[solver.optimization_components[0][0]]
+        self.assertTrue(any(solver.native_coords[i][0] < 25 for i in selected))
+
+    def test_packed_packet_keeps_every_coordinate_in_its_exact_interval(self):
+        from McUtils.ExternalPrograms import ConformerEncoder
+        xyz = ConstrainedZMatrixTests.xyz
+        ordering = co.chain_zmatrix(len(xyz))
+        bonds = [(i, i + 1) for i in range(len(xyz) - 1)] + [(0, len(xyz) - 1)]
+        values = co.extract_zmatrix_values(co.cartesian_to_zmatrix(xyz, ordering).coords,
+                                          partial_embedding=True)
+        encoder = ConformerEncoder(16)
+        packet = encoder.encode(values, zmatrix=ordering, bonds=bonds, pack_angles=True)
+        for reduced in (False, True):
+            result, _ = encoder.decode(packet, zmatrix=ordering, bonds=bonds,
+                return_cartesians=True, constraint_options=dict(
+                    reduce_variables=reduced, tol=1.e-11, optimizer_tolerance=1.e-12))
+            intervals = result.converter_options['encoding_intervals']
+            coordinates, bounds = list(intervals), np.array(list(intervals.values()))
+            actual = co.InternalSpec(coordinates, canonicalize=False).get_expansion(
+                np.asarray(result), order=0, orthogonalize=False, cache={})[0]
+            periodic = np.array([len(c) == 4 for c in coordinates])
+            actual[periodic] += 2 * np.pi * np.round(
+                (bounds[periodic].mean(axis=1) - actual[periodic]) / (2 * np.pi))
+            self.assertLessEqual(np.maximum(bounds[:, 0] - actual, actual - bounds[:, 1]).max(), 1.e-10)
+
+    def test_sensitive_full_frame_retry_restores_the_unreduced_optimizer(self):
+        solver = self.solver(16, {(5, 10): 3.})
+        original = solver._convergence_checks
+        def check(*args, **kwargs):
+            result = original(*args, **kwargs)
+            if solver._use_local_geometry:
+                result.update(converged=False, failed_checks=['placement'],
+                              acceptance=dict(result['acceptance'], placement=False))
+            return result
+        with mock.patch.object(solver, '_convergence_checks', side_effect=check):
+            matrix, info = solver.solve()
+        self.assertTrue(info['converged'])
+        self.assertTrue(info['reduction_fallback'])
+        self.assertEqual(info['optimizer_component_sizes'], [42])
+        self.assertEqual(info['local_optimizer_components'][0]['variables'], 12)
+
+    def test_iteration_budget_is_shared_between_components(self):
+        solver = self.solver(80, {(5, 10): 3., (55, 60): 3.},
+                             max_iterations=1, raise_on_failure=False, split_components=True)
+        module = inspect.getmodule(co.extract_zmatrix_internals)
+        class Result:
+            nit, message = 1, 'iteration budget test'
+        with mock.patch.object(module.nput, 'scipy_minimize',
+                               side_effect=lambda u, *a, **k: (False, u, Result())) as minimize:
+            matrix, info = solver.solve()
+        self.assertEqual(minimize.call_count, 1)
+        self.assertEqual(info['iterations'], 1)
+        self.assertFalse(info['converged'])
+        self.assertIn('constraints', info['failed_checks'])
+
+    def test_reduction_options_require_booleans(self):
+        for name in ('reduce_variables', 'split_components'):
+            for value in (None, 1, 'yes'):
+                with self.subTest(name=name, value=value), self.assertRaisesRegex(ValueError, name):
+                    self.solver(8, {}, **{name: value})
+
+
+class ExactIntervalTableTests(unittest.TestCase):
+    @staticmethod
+    def encoder(bits=16, distribution=None, bounded=True):
+        from McUtils.ExternalPrograms import ConformerEncoder
+        module = inspect.getmodule(ConformerEncoder)
+        return module.DistributionDataEncoder((0., np.pi), bits, distribution=distribution, assume_in_range=bounded)
+
+    def test_dense_matches_sparse_boundaries_bit_for_bit(self):
+        for bits, offset in ((16, -1), (16, 0), (32, -1), (32, 0), (64, -1)):
+            dense, sparse = self.encoder(bits), self.encoder(bits)
+            x = np.array([0., 1.e-12, .1, 1., 1.7, np.pi - 1.e-12, np.pi])
+            codes = dense.encode(x, packing_offset=offset)
+            actual = dense.decode_intervals(codes, packing_offset=offset)
+            expected = sparse.decode_intervals(codes, packing_offset=offset, precompute=False)
+            np.testing.assert_array_equal(actual.view(np.uint64), expected.view(np.uint64))
+            if (bits == 16 or (bits == 32 and offset == 0)):
+                self.assertEqual(len(dense._interval_tables), 1)
+                with mock.patch.object(dense, '_float_code_intervals', side_effect=AssertionError('table miss')):
+                    np.testing.assert_array_equal(dense.decode_intervals(codes, packing_offset=offset), actual)
+            else:
+                self.assertEqual(dense._interval_tables, {})
+
+    def test_fitted_and_periodic_tables_keep_exact_preimages(self):
+        from McUtils.Zachary import MixtureDistribution, DistributionKernel
+        for periodic in (False, True):
+            kernels = ([DistributionKernel.resolve('vonmises', .6, 20.), DistributionKernel.resolve('vonmises', 2.1, 12.)]
+                       if periodic else [DistributionKernel.resolve('normal', .6, .17), DistributionKernel.resolve('normal', 2.1, .28)])
+            distribution = MixtureDistribution(kernels=kernels, weights=np.array([.3, .7]))
+            dense, sparse = self.encoder(distribution=distribution), self.encoder(distribution=distribution)
+            x = np.linspace(0., np.pi, 101)
+            for offset in (0, -1):
+                codes = dense.encode(x, packing_offset=offset)
+                actual = dense.decode_intervals(codes, packing_offset=offset)
+                expected = sparse.decode_intervals(codes, packing_offset=offset, precompute=False)
+                np.testing.assert_array_equal(actual.view(np.uint64), expected.view(np.uint64))
+                np.testing.assert_array_equal(dense.encode(actual[:,0], packing_offset=offset), codes)
+                np.testing.assert_array_equal(dense.encode(actual[:,1], packing_offset=offset), codes)
+
+    def test_bond_primary_and_floating_escape_preimages_are_unchanged(self):
+        from McUtils.ExternalPrograms import ConformerEncoder
+        encoder = inspect.getmodule(ConformerEncoder).DistributionDataEncoder
+        dense = encoder((.5, 2.), 16)
+        sparse = encoder((.5, 2.), 16)
+        codes = dense.encode(np.array([0., .1, .5, 1., 1.8, 2., 20.]))
+        a = dense.decode_intervals(codes)
+        b = sparse.decode_intervals(codes, precompute=False)
+        np.testing.assert_array_equal(a.view(np.uint64), b.view(np.uint64))
+        self.assertEqual(len(dense._interval_tables), 1)
+        self.assertTrue(dense._interval_cache)
+
+    def test_empty_preimages_are_not_filled_by_a_table(self):
+        dense, sparse = self.encoder(), self.encoder()
+        step = lambda x: (np.asarray(x) > 1.).astype(float)
+        for encoder in (dense, sparse):
+            encoder.quantiles = step
+        for encoder, precompute in ((dense, True), (sparse, False)):
+            endpoints = encoder.decode_intervals(np.array([0, 65535], dtype=np.uint16), precompute=precompute)
+            self.assertTrue(np.all(np.isfinite(endpoints)))
+            with self.assertRaisesRegex(ValueError, 'no source values'):
+                encoder.decode_intervals(np.array([1], dtype=np.uint16), precompute=precompute)
+
 
 class GeneralTensorDerivativeTests(unittest.TestCase):
+
+    def test_scalar_dihedral_accepts_cached_norms_with_raw_or_unit_bond_expansions(self):
+        rng=np.random.default_rng(91865)
+        a=[np.array([1.,.2,.3]),rng.normal(size=(2,3))*.2]
+        b=[np.array([.6,1.7,.1]),rng.normal(size=(2,3))*.2]
+        c=[np.array([.3,.5,1.]),rng.normal(size=(2,3))*.2]
+        for scale in (1.,1/np.linalg.norm(b[0])):
+            bond=[scale*x for x in b]
+            norms,unit=nput.vec_norm_unit_deriv(bond,4)
+            before=[x.copy()if isinstance(x,np.ndarray)else x for x in norms]
+            raw=nput.vec_dihed_deriv(a,bond,c,order=4,B_norms=norms)
+            normalized=nput.vec_dihed_deriv(a,unit,c,order=4,B_norms=norms)
+            for x,y in zip(raw,normalized):np.testing.assert_allclose(x,y,atol=2.e-11,rtol=2.e-11)
+            for x,y in zip(norms,before):np.testing.assert_array_equal(x,y)
+
+    def test_identity_tensor_power_preserves_original_order_on_nonsymmetric_cores(self):
+        module=inspect.getmodule(nput.nca_symmetrize)
+        rng=np.random.default_rng(128953)
+        jacobian=np.broadcast_to(np.eye(3),(2,3,3))
+        for dtype in (np.float32,np.complex64):
+            values=[rng.normal(size=(2,)+(3,)*degree+(2,2)).astype(dtype)for degree in range(1,5)]
+            actual=nput.tensor_reexpand([jacobian],values,[4])[0]
+            with mock.patch.object(module,'_nca_affine_pullback',return_value=None),mock.patch.object(module,'_nca_selector_dot',return_value=None):
+                expected=nput.tensor_reexpand([jacobian],values,[4])[0]
+            self.assertEqual(actual.dtype,expected.dtype)
+            np.testing.assert_array_equal(actual,expected)
+
+    def test_norm_only_signed_sine_keeps_general_up_vector_options(self):
+        rng=np.random.default_rng(156163)
+        a=[np.array([1.,.2,-.3]),rng.normal(size=(2,3))]
+        b=[np.array([.2,1.,.4]),rng.normal(size=(2,3))]
+        up=np.array([.3,-.2,1.])
+        full=nput.vec_anglesin_deriv(a,b,4,up_vector=up,return_unit_vectors=True)
+        norms=nput.vec_anglesin_deriv(a,b,4,up_vector=up,return_unit_vectors=False)
+        for actual,expected in zip(norms,full[0]):np.testing.assert_array_equal(actual,expected)
+
+    def test_nonsymmetric_vector_jets_retain_original_ordered_constructions(self):
+        module=inspect.getmodule(nput.nca_symmetrize)
+        rng=np.random.default_rng(891531)
+        expansions=[]
+        for value in ([1.,.2,.3],[.1,1.,.2],[.3,.5,1.]):
+            expansions.append([np.array(value)]+[rng.normal(size=(3,)*degree+(3,)) for degree in range(1,5)])
+        def ordered_cross(a,b,order):
+            shared=a[0].ndim-1
+            epsilon=np.broadcast_to(module.perms.levi_cevita3.reshape((1,)*shared+(3,3,3)),a[0].shape[:-1]+(3,3,3))
+            return nput.tensorops_deriv(b,[-1,shared],[epsilon],[-1,-1],a,order=order,shared=shared)
+        for function,args in ((nput.vec_angle_deriv,expansions[:2]),(nput.vec_dihed_deriv,expansions)):
+            with mock.patch.object(module,'vec_parallel_cross_norm_deriv',side_effect=AssertionError('undeclared coordinate symmetry')):
+                with mock.patch.object(module,'tensorops_deriv',wraps=module.tensorops_deriv)as original:
+                    actual=function(*args,order=4)
+                self.assertGreater(original.call_count,0)
+                with mock.patch.object(module,'vec_cross_deriv',side_effect=ordered_cross):
+                    expected=function(*args,order=4)
+            for a,b in zip(actual,expected):np.testing.assert_allclose(a,b,atol=2.e-11,rtol=2.e-12)
+
+    def test_direct_weighted_nca_products_match_explicit_ordered_matrix_sums(self):
+        module = inspect.getmodule(nput.nca_symmetrize)
+        rng = np.random.default_rng(915931)
+        vectors = np.array([[1, 2, -1], [-2, 1, 1], [1, -1, 2]])
+        for dtype_a, dtype_b in ((np.float32, np.float32), (np.float32, np.float64),
+                                 (np.complex64, np.complex64), (np.complex128, np.float64)):
+            expansions=[]
+            for dtype in (dtype_a, dtype_b):
+                matrices=rng.normal(size=(3,2,2,2)).astype(dtype)
+                if np.issubdtype(dtype,np.complexfloating):
+                    matrices += 1j*rng.normal(size=matrices.shape)
+                expansion=[]
+                for degree in range(7):
+                    tensor=0
+                    for vector,matrix in zip(vectors,matrices):
+                        coefficients=np.array(1,dtype=dtype)
+                        for _ in range(degree):coefficients=np.multiply.outer(coefficients,vector.astype(dtype))
+                        tensor=tensor+matrix.reshape((2,)+(1,)*degree+(2,2))*coefficients.reshape((1,)+(3,)*degree+(1,1))
+                    expansion.append(tensor)
+                expansions.append(expansion)
+            a,b=expansions
+            single_precision = dtype_a in (np.float32, np.complex64)
+            if dtype_a == np.float32 and dtype_b == np.float32:
+                # The first sixth-order split stays float32; later splits
+                # require promotion of the owned representative accumulator.
+                a[5] = a[5].astype(np.float64)
+            for degree in (3,4,5,6):
+                weights=[2*k-degree for k in range(degree+1)]
+                actual=module.nca_op_order_deriv(module._contract,degree,a,b,2,[2],[1],True,1,False,weights=weights)
+                with mock.patch.object(module,'_nca_symmetric_coordinate_block',return_value=False):
+                    expected=sum(weights[k]*module.apply_nca_op(module._contract,degree,k,a,b,2,[2],[1],True,1,False)
+                                 for k in range(degree+1))
+                self.assertEqual(actual.dtype,expected.dtype)
+                np.testing.assert_allclose(actual,expected,rtol=3.e-5 if single_precision else 3.e-12,atol=2.e-3 if single_precision else 2.e-9)
+                direct=module._nca_symmetric_product_order(module._contract,degree,a,b,2,[2],[1],True,1,weights,None)
+                if degree == 6:
+                    self.assertIsNotNone(direct)
+                if direct is not None:
+                    np.testing.assert_array_equal(direct,actual)
+            self.assertGreater(np.max(abs(a[0]@b[0]-b[0]@a[0])),.1)
+
+    def test_symmetric_affine_nca_pullback_matches_full_tensor_contractions(self):
+        module=inspect.getmodule(nput.nca_symmetrize)
+        rng=np.random.default_rng(168619)
+        jacobian=np.zeros((2,7,3),dtype=complex)
+        for row in range(7):
+            jacobian[:,row,row%3]=rng.normal(size=2)+1j*rng.normal(size=2)
+            jacobian[:,row,(row+1)%3]=rng.normal(size=2)+1j*rng.normal(size=2)
+        values=[]
+        for degree in range(1,7):
+            coefficient=np.arange(3.)+1
+            tensor=np.array(1.)
+            for _ in range(degree):tensor=np.multiply.outer(tensor,coefficient)
+            tensor=tensor.reshape((1,)+(3,)*degree+(1,1))*rng.normal(size=(2,)+(1,)*degree+(2,2))
+            values.append(tensor[...,::-1]); values[-1].setflags(write=False)
+        before=[v.copy()for v in values]
+        actual=nput.tensor_reexpand([jacobian],values,[6])
+        with mock.patch.object(module,'_nca_affine_pullback',return_value=None),mock.patch.object(module,'_nca_selector_dot',return_value=None):
+            expected=nput.tensor_reexpand([jacobian],values,[6])
+        np.testing.assert_allclose(actual[0],expected[0],atol=2.e-8,rtol=3.e-12)
+        self.assertEqual(actual[0].dtype,expected[0].dtype)
+        for old,value in zip(before,values):np.testing.assert_array_equal(old,value)
+        nonsymmetric=rng.normal(size=(2,3,3,3,3,3,3))
+        self.assertIsNone(module._nca_affine_pullback(jacobian,nonsymmetric,6,1))
+
+    def test_explicit_atan2_nca_identity_recovers_nonlinear_phase_through_eighth(self):
+        module=inspect.getmodule(nput.nca_symmetrize)
+        phase=[np.array(.37),np.array([1.,-2.,.5]),np.array([[.1,.2,0.],[.2,-.3,.1],[0.,.1,.2]])]
+        sine=module.scalarfunc_deriv(lambda x,n:np.sin(x+n*np.pi/2),phase,8)
+        cosine=module.scalarfunc_deriv(lambda x,n:np.cos(x+n*np.pi/2),phase,8)
+        radius=[np.array(1.7),np.array([.2,.1,-.1])]
+        sine=nput.scalarprod_deriv(radius,sine,8)
+        cosine=nput.scalarprod_deriv(radius,cosine,8)
+        result=module._arctan2_deriv(sine,cosine,8,symmetric_coordinates=True)
+        for degree,tensor in enumerate(result):
+            expected=phase[degree]if degree<len(phase)else 0.
+            np.testing.assert_allclose(tensor,expected,atol=2.e-7 if degree>=7 else 2.e-9,rtol=2.e-11)
+
+    def test_norm_only_reuses_native_recurrence_and_preserves_mask_and_dtype(self):
+        for dtype in (np.float32,np.float64):
+            a=np.array([[0.,0.,0.],[1.2,.4,-.7]],dtype=dtype)
+            jacobian=np.broadcast_to(np.eye(3),(2,3,3))
+            complete=nput.vec_norm_unit_deriv([a,jacobian],6)
+            norms,units=nput.vec_norm_unit_deriv([a,jacobian],6,return_unit_vectors=False)
+            self.assertIsNone(units)
+            self.assertEqual(norms[0].dtype,complete[0][0].dtype)
+            for actual,expected in zip(norms,complete[0]):np.testing.assert_array_equal(actual,expected)
+            selected=nput.vec_norm_unit_deriv([a,jacobian],[6,0,3,6],return_unit_vectors=False)
+            self.assertIsNone(selected[1])
+            for actual,degree in zip(selected[0],(6,0,3,6)):np.testing.assert_array_equal(actual,norms[degree])
+
+    def test_near_planar_dihedral_derivatives_follow_analytic_atan_through_sixth(self):
+        import math
+        for displacement in (-1.e-2,-1.e-4,-1.e-6,-1.e-9,0.,1.e-9,1.e-6,1.e-4,1.e-2):
+            xyz=np.array([[0.,1.,0.],[0.,0.,0.],[1.,0.,0.],[1.,-1.,displacement]])
+            actual=nput.dihed_vec(xyz,0,1,2,3,order=6)
+            for degree in range(1,7):
+                expected=-((-1)**(degree-1))*math.factorial(degree-1)*np.imag((displacement-1j)**(-degree))
+                np.testing.assert_allclose(actual[degree][(11,)*degree],expected,atol=2.e-9,rtol=2.e-11)
+            if abs(displacement)==1.e-6:
+                cached=nput.dihed_vec(xyz,0,1,2,3,order=4,cache={})
+                for degree in range(1,5):
+                    np.testing.assert_allclose(cached[degree],actual[degree],atol=2.e-10,rtol=2.e-10)
+
+
+    def test_sparse_leibniz_terms_preserve_zero_addition_promotion_and_signed_zeros(self):
+        module = inspect.getmodule(nput.nca_symmetrize)
+        for dtype in (bool, np.float16, np.float32, np.float64, np.complex64, np.int32):
+            value = np.array(1, dtype=dtype)
+            derivative = np.ones(2, dtype=dtype)
+            for a, b in (([value], [value, derivative]), ([value, derivative], [value])):
+                actual = module.nca_op_order_deriv(module._scalar_prod, 1, a, b,
+                                                   0, [], [], False, 0, False)
+                expected = derivative + 0
+                self.assertEqual(actual.dtype, expected.dtype)
+                np.testing.assert_array_equal(actual, expected)
+        # A missing final split still adds positive zero, even when an owned
+        # accumulator is reused for a large derivative tensor.
+        expansion = [np.array(1.), np.full((32,), -0.), np.full((32, 32), -0.),
+                     np.full((32, 32, 32), -0.)]
+        before = [x.copy() for x in expansion]
+        actual = module.nca_op_order_deriv(module._scalar_prod, 3, expansion, expansion[:3],
+                                           0, [], [], False, 0, False)
+        np.testing.assert_array_equal(actual, 0.)
+        self.assertFalse(np.any(np.signbit(actual)))
+        for a, b in zip(expansion, before):
+            np.testing.assert_array_equal(a, b)
+            np.testing.assert_array_equal(np.signbit(a), np.signbit(b))
+
+    def test_explicit_nca_permutation_executor_matches_original_sum_bit_for_bit(self):
+        module = inspect.getmodule(nput.nca_symmetrize)
+        rng = np.random.default_rng(691842)
+        for dtype in (np.float32, np.float64, np.complex64, np.complex128, np.int32, np.uint64, bool, np.float16, object):
+            data = rng.integers(0, 7, size=(2, 2) + (4,) * 6 + (2, 2)).astype(dtype)
+            if np.issubdtype(dtype, np.complexfloating):
+                data += 1j * rng.normal(size=data.shape).astype(dtype)
+            elif np.issubdtype(dtype, np.floating):
+                data += rng.normal(size=data.shape).astype(dtype)
+            elif dtype == np.uint64:
+                data *= np.uint64(2 ** 63 - 1)
+            data = data[..., ::-1]
+            original = data.copy()
+            data.setflags(write=False)
+            for partition, identical, reweight in (((3, 3), False, None), ((2, 2, 2), True, None), ((2, 4), False, False)):
+                with self.subTest(dtype=dtype, partition=partition, identical=identical):
+                    permutations, scaling = module._nca_symmetrization_plan(
+                        partition, data.ndim, 2, identical, True, True, False, reweight)
+                    scaled = data * scaling if scaling is not None else data
+                    expected = sum(scaled.transpose(p) for p in permutations)
+                    actual = nput.nca_symmetrize(data, partition, shared=2,
+                                                identical=identical, reweight=reweight)
+                    self.assertEqual(actual.dtype, expected.dtype)
+                    np.testing.assert_array_equal(actual, expected)
+                    np.testing.assert_array_equal(data, original)
+
+
+    def test_explicit_permutation_executor_preserves_ieee_values_and_numpy_fallback(self):
+        module = inspect.getmodule(nput.nca_symmetrize)
+        data = np.zeros((4,) * 6 + (8,))
+        data.reshape(-1)[::7] = -0.
+        data.reshape(-1)[1] = np.nan
+        data.reshape(-1)[3] = np.inf
+        data.reshape(-1)[5] = -np.inf
+        with np.errstate(invalid='ignore'):
+            actual = nput.nca_symmetrize(data, (3, 3))
+            permutations, _ = module._nca_symmetrization_plan(
+                (3, 3), data.ndim, None, False, True, True, False, None)
+            expected = sum(data.transpose(p) for p in permutations)
+        np.testing.assert_array_equal(actual, expected)
+        np.testing.assert_array_equal(np.signbit(actual), np.signbit(expected))
+        # Unequal axis sizes retain the original broadcast/sum semantics.
+        small = np.arange(3.).reshape(1, 3)
+        np.testing.assert_array_equal(nput.nca_symmetrize(small, (1, 1)), small + small.T)
+        large = np.arange(256 * 32.).reshape(1, 256, 32)
+        np.testing.assert_array_equal(nput.nca_symmetrize(large, (1, 1)),
+                                      large + large.swapaxes(0, 1))
+        empty = np.empty((0, 0, 3))
+        np.testing.assert_array_equal(nput.nca_symmetrize(empty, (1, 1),
+                                      symmetric_coordinates=True), empty)
+        class CustomAddition(np.ndarray):
+            __array_priority__ = 1000
+            def __add__(self, other):
+                return np.asarray(self) + np.asarray(other) + 3
+            def __radd__(self, other):
+                return np.asarray(other) + np.asarray(self) + 5
+        custom = np.ones((64, 64, 4)).view(CustomAddition)
+        permutations, _ = module._nca_symmetrization_plan(
+            (1, 1), custom.ndim, None, False, True, True, False, None)
+        expected = sum(custom.transpose(p) for p in permutations)
+        np.testing.assert_array_equal(nput.nca_symmetrize(custom, (1, 1)), expected)
+
+
+    def test_original_identical_nca_behavior_keeps_nonintegrable_jets_and_noncommuting_cores(self):
+        module = inspect.getmodule(nput.nca_symmetrize)
+        rng = np.random.default_rng(691842)
+        for dtype in (float, complex):
+            vector = [rng.normal(size=(3,) * degree + (2,)).astype(dtype) for degree in range(7)]
+            if dtype is complex:
+                vector = [v + 1j * rng.normal(size=v.shape) for v in vector]
+            for degree in range(7):
+                actual = nput.tensordot_deriv(vector, vector, [degree], axes=[-1, -1], identical=True)[0]
+                expected = nput.tensordot_deriv(vector, vector, [degree], axes=[-1, -1], identical=False)[0]
+                np.testing.assert_allclose(actual, expected, atol=2.e-11, rtol=2.e-12)
+            scalar = [v[..., 0] for v in vector]
+            for degree in range(7):
+                actual = module.nca_op_order_deriv(module._scalar_prod, degree, scalar, scalar,
+                                                  0, [], [], False, 0, True)
+                expected = module.nca_op_order_deriv(module._scalar_prod, degree, scalar, scalar,
+                                                    0, [], [], False, 0, False)
+                np.testing.assert_allclose(actual, expected, atol=2.e-11, rtol=2.e-12)
+        matrices = [rng.normal(size=(3,) * degree + (2, 2)) for degree in range(5)]
+        for degree in range(5):
+            actual = nput.tensordot_deriv(matrices, matrices, [degree], axes=[-1, 0], identical=True)[0]
+            expected = nput.tensordot_deriv(matrices, matrices, [degree], axes=[-1, 0], identical=False)[0]
+            np.testing.assert_array_equal(actual, expected)
+
+
+    def test_selector_contractions_preserve_dense_chain_rule_order_dtype_and_ownership(self):
+        module = inspect.getmodule(nput.nca_symmetrize)
+        rng = np.random.default_rng(691842)
+        for dtype in (np.float32, np.float64, np.complex64):
+            for identity in (False, True):
+                matrix = np.eye(5) if identity else np.zeros((7, 5))
+                if not identity:
+                    matrix[np.arange(5), [3, 0, 2, 2, 4]] = [1., -1., 2.5, -1., .4]
+                matrix = np.broadcast_to(matrix, (2, 2) + matrix.shape)
+                values = [rng.normal(size=(2, 2) + (5,) * degree + (2, 3)).astype(dtype)
+                          for degree in range(1, 6)]
+                original = [x.copy() for x in values]
+                for x in values:
+                    x.setflags(write=False)
+                actual = nput.tensor_reexpand([matrix], values, [5])
+                with mock.patch.object(module, '_nca_selector_dot', return_value=None):
+                    expected = nput.tensor_reexpand([matrix], values, [5])
+                for a, b in zip(actual, expected):
+                    self.assertEqual(a.dtype, b.dtype)
+                    self.assertEqual(a.shape, b.shape)
+                    np.testing.assert_allclose(a, b, atol=2.e-12, rtol=2.e-12)
+                    a[:] = 999.
+                for x, old in zip(values, original):
+                    np.testing.assert_array_equal(x, old)
+        values[-1] = values[-1].copy()
+        values[-1].reshape(-1)[0] = np.nan
+        with np.errstate(invalid='ignore'):
+            actual = nput.tensor_reexpand([matrix], values, [5])
+            with mock.patch.object(module, '_nca_selector_dot', return_value=None):
+                expected = nput.tensor_reexpand([matrix], values, [5])
+        np.testing.assert_array_equal(actual, expected)
+
+
+    def test_direct_symmetric_nca_construction_keeps_ordered_matrix_cores(self):
+        rng = np.random.default_rng(91694)
+        a, b = [rng.normal(size=(5, 5, 2, 2)) for _ in range(2)]
+        a = a + a.swapaxes(0, 1)
+        b = b + b.swapaxes(0, 1)
+        # Coordinate blocks are symmetric; matrix factors retain A-before-B
+        # order in every explicit NCA term.
+        tensor = np.einsum('ijac,klcb->ijklab', a, b)
+        expected = nput.nca_symmetrize(tensor, (2, 2), identical=False)
+        # Repeat a batch to exercise direct construction at its working-set size.
+        tensor = np.broadcast_to(tensor, (8,) + tensor.shape)
+        actual = nput.nca_symmetrize(tensor, (2, 2), shared=1,
+                                      symmetric_coordinates=True)
+        np.testing.assert_allclose(actual, np.broadcast_to(expected, actual.shape),
+                                   atol=2.e-12, rtol=2.e-12)
+        for axis in range(2, 5):
+            np.testing.assert_array_equal(actual, actual.swapaxes(1, axis))
+        self.assertGreater(np.max(abs(actual[..., 0, 1] - actual[..., 1, 0])), .01)
+        module = inspect.getmodule(nput.nca_symmetrize)
+        self.assertFalse(module._nca_symmetric_coordinate_block(rng.normal(size=(3, 3, 3)), 2, 0))
+
+
+    def test_single_precision_angles_use_consistent_normalization_in_existing_pipeline(self):
+        xyz = np.array([[0., .2, -.1], [1.4, -.1, .3], [2., 1.1, -.2]], dtype=np.float32)
+        reference = xyz.astype(float)
+        reference[0] = xyz[0] - xyz[1]
+        reference[2] = xyz[2] - xyz[1]
+        reference[1] = 0.
+        actual = nput.angle_vec(xyz, 0, 1, 2, order=6)
+        expected = nput.angle_vec(reference, 0, 1, 2, order=6)
+        for degree, (a, b) in enumerate(zip(actual, expected)):
+            np.testing.assert_allclose(a, b, atol=2.e-8 if degree >= 5 else 2.e-10, rtol=2.e-10)
+        # A consistent derivative calculation does not promote the public
+        # zeroth-order norm away from its established dtype/value convention.
+        norm, unit = nput.vec_norm_unit_deriv([xyz[0], np.eye(3)], 4)
+        self.assertEqual(norm[0].dtype, np.dtype(np.float32))
+        np.testing.assert_array_equal(norm[0], np.linalg.norm(xyz[0]))
+
+
+    def test_selector_executor_leaves_array_subclasses_on_original_contractions(self):
+        module = inspect.getmodule(nput.nca_symmetrize)
+        rng = np.random.default_rng(915863)
+        matrix = np.asmatrix(np.eye(5))
+        values = [rng.normal(size=(5,) * degree + (2,)) for degree in range(1, 7)]
+        self.assertIsNone(module._nca_selector_dot(matrix, values[-1], 0, 0))
+        actual = nput.tensor_reexpand([matrix], values, [6])
+        with mock.patch.object(module, '_nca_selector_dot', return_value=None):
+            expected = nput.tensor_reexpand([matrix], values, [6])
+        np.testing.assert_array_equal(actual, expected)
+
+
+    def test_coordinate_derivatives_stay_on_existing_explicit_nca_pipeline(self):
+        module = inspect.getmodule(nput.nca_symmetrize)
+        coord_module = inspect.getmodule(nput.dist_vec)
+        self.assertFalse(hasattr(module, '_SymmetricDerivativeExpansion'))
+        self.assertFalse(hasattr(module, '_coordinate_taylor_expansion'))
+        xyz = np.array([[0., .2, -.1], [1.4, -.1, .3], [2., 1.1, -.2], [2.8, 1.5, 1.2]])
+        for kernel, indices in ((nput.dist_vec, (0, 1)), (nput.angle_vec, (0, 1, 2)),
+                                 (nput.dihed_vec, (0, 1, 2, 3))):
+            with mock.patch.object(module, 'nca_op_order_deriv', wraps=module.nca_op_order_deriv) as construction:
+                with mock.patch.object(coord_module, 'prep_disp_expansion',
+                                       wraps=coord_module.prep_disp_expansion) as preparation:
+                    kernel(xyz, *indices, order=4)
+            self.assertGreater(construction.call_count, 0)
+            self.assertGreater(preparation.call_count, 0)
+
+
     def test_norm_and_unit_derivatives_on_circle_through_eighth_order(self):
         for dimension in (2, 3, 7):
             for batch in ((), (2, 3)):
@@ -945,6 +1790,93 @@ class GeneralTensorDerivativeTests(unittest.TestCase):
                 actual = nput.nca_symmetrize(tensor, (2, 2), shared=2, identical=True)
                 np.testing.assert_allclose(actual, expected, atol=2.e-5, rtol=2.e-6)
 
+
+class DecodeCostTests(unittest.TestCase):
+    def test_fused_placement_matches_rotation_path(self):
+        rng = np.random.default_rng(918341)
+        for batch in ((), (7,), (2, 5)):
+            for dihedrals in (False, True):
+                xa, xb, xc = (rng.normal(size=batch + (3,)) for _ in range(3))
+                r = np.asarray(rng.uniform(.8, 2., size=batch))[..., None]
+                a = rng.uniform(-np.pi, np.pi, size=batch)
+                d = rng.uniform(-np.pi, np.pi, size=batch) if dihedrals else None
+                for psi in (False, np.zeros(batch, dtype=bool)) if dihedrals else (False,):
+                    actual = nput.cartesian_from_rad(xa, xb, xc, r, a, d, psi=psi)
+                    expected = nput.cartesian_from_rad(xa, xb, xc, r, a, d, psi=psi,
+                                                      use_rotation_matrices=True)
+                    np.testing.assert_allclose(actual[0], expected[0], atol=3.e-14, rtol=3.e-14)
+                    self.assertIsNone(actual[1])
+
+    def test_placement_metadata_and_delicate_frames_keep_original_arithmetic(self):
+        for dtype in (np.float32, np.float64):
+            for offset in (.2, 1.e-8, 0.):
+                xa = np.array([[0., 0., 0.]], dtype=dtype)
+                xb = np.array([[1., 0., 0.]], dtype=dtype)
+                xc = np.array([[2., offset, 0.]], dtype=dtype)
+                r = np.array([[1.3]], dtype=dtype)
+                a, d = np.array([1.9], dtype=dtype), np.array([.7], dtype=dtype)
+                for components in (False, True):
+                    actual = nput.cartesian_from_rad(xa, xb, xc, r, a, d, return_comps=components)
+                    expected = nput.cartesian_from_rad(xa, xb, xc, r, a, d,
+                        return_comps=components, use_rotation_matrices=True)
+                    if offset < 1.e-3 or components or dtype == np.float32:
+                        np.testing.assert_array_equal(actual[0], expected[0])
+                    if components:
+                        for x, y in zip(actual[1], expected[1]):
+                            if x is None:
+                                self.assertIsNone(y)
+                            else:
+                                np.testing.assert_array_equal(x, y)
+
+    def test_global_subset_preserves_every_original_placement_reference(self):
+        for nonlocal_reference in (False, True):
+            ordering = np.array(co.chain_zmatrix(80))
+            if nonlocal_reference:
+                ordering[28, 2:] = [1, 0]
+            solver = LocalConstraintSupportTests.solver(80,
+                {(25, 30): 3., (25, 27, 30): 1.2, (25, 27, 29, 30): .3}, ordering)
+            solver._use_local_geometry = False
+            for delta in (0., .003):
+                q = solver.q0.copy(); q[0] += delta
+                full = solver._cartesians(q)
+                subset = solver._cartesians(q, geometry_only=True)
+                atoms = solver._global_placement_plan[0]
+                self.assertLess(len(atoms), solver.natoms)
+                np.testing.assert_array_equal(subset[atoms], full[atoms])
+                actual = solver._global_geometry(q)
+                with mock.patch.object(solver, '_cartesians', return_value=full):
+                    expected = solver._global_geometry(q)
+                for x, y in zip(actual, expected):
+                    np.testing.assert_array_equal(x, y)
+                # Sparse iteration coordinates must never poison final placement.
+                np.testing.assert_array_equal(solver._cartesians(q), full)
+                self.assertTrue(np.all(np.linalg.norm(full[31:], axis=1) > 0.))
+
+
+class DisplacementStencilTests(unittest.TestCase):
+    def test_scalar_stencils_match_index_array_path_bit_for_bit(self):
+        module = inspect.getmodule(nput.dist_vec)
+        rng = np.random.default_rng(18256)
+        for batch in ((), (2,), (2, 3)):
+            for atoms in ((1, 5), (5, 1, 3), (6, 2, 5, 1)):
+                i, j = atoms[0], atoms[1]
+                xyz = rng.normal(size=batch + (8, 3))
+                p, d = module.disp_deriv_mat(xyz, i, j, atoms)
+                expected = module.disp_deriv_mat(xyz, np.array([i]), np.array([j]),
+                                               [np.array([a]) for a in atoms])
+                for actual, value in zip((p, d), expected):
+                    value = np.squeeze(value, axis=len(batch))
+                    np.testing.assert_array_equal(actual, value)
+                    self.assertTrue(actual.flags.writeable)
+                # An arbitrary iterable still follows the original general
+                # implementation, without being consumed by fast-path checks.
+                for actual, value in zip(module.disp_deriv_mat(xyz, i, j, iter(atoms)), (p, d)):
+                    np.testing.assert_array_equal(actual, value)
+                # Changing a returned stencil cannot affect subsequent calls.
+                p[:] = 999.; d[:] = 999.
+                p2, d2 = module.disp_deriv_mat(xyz, i, j, atoms)
+                self.assertLessEqual(np.max(abs(p2), initial=0.), 1.)
+                self.assertLessEqual(np.max(abs(d2), initial=0.), 1.)
 
 
 if __name__ == '__main__':

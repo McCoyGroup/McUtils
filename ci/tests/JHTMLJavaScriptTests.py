@@ -20,6 +20,14 @@ from McUtils.Readouts import Readout, ReadoutSection, ReadoutTable, ReadoutPlot,
 from McUtils.Readouts.Renderers.HTML import HTMLReadoutRenderer
 
 
+def setUpModule():
+    # These declaration/interaction fixtures validate unpublished local assets.
+    # The CDN default itself is covered by JavaScriptRuntimeDefaultTests.
+    context = JSState.rendering(javascript_path='inline')
+    context.__enter__()
+    unittest.addModuleCleanup(context.__exit__, None, None, None)
+
+
 class JavaScriptDeclarationTests(unittest.TestCase):
     def test_initial_values_are_copies_and_not_live_values(self):
         initial = {'items': [1]}
@@ -81,7 +89,7 @@ sys.meta_path.insert(0, Block())
 from McUtils.Jupyter.Apps import App,Card,Slider,Selector,Checkbox,JSVar,JSState
 a=JSVar('a',initial=1);b=JSVar('b',initial=True)
 app=App(body=Card([Slider(a,range=(0,2,.1)),Selector(a,options=[('one',1),('two',2)]),Checkbox(b)]),state=JSState(a,b))
-html=app.to_html()
+html=app.to_html(javascript_path='inline')
 assert 'data-mcjs-state' in html and 'data-mcjs-bind' in html
 assert not any(name.split('.')[0] in ('IPython','ipywidgets','ipyevents') for name in sys.modules)
 '''
@@ -364,6 +372,7 @@ def runtime_fixtures():
 
 if __name__ == '__main__':
     if len(sys.argv) == 3 and sys.argv[1] == '--fixtures':
-        Path(sys.argv[2]).write_text(json.dumps(runtime_fixtures()))
+        with JSState.rendering(javascript_path='inline'):
+            Path(sys.argv[2]).write_text(json.dumps(runtime_fixtures()))
     else:
         unittest.main()

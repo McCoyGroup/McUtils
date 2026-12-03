@@ -15,10 +15,13 @@ generous row heights; PowerPoint grows table rows to fit wrapped text.
 import io
 import json
 import math
+import re
+import warnings
 import struct
 
 from ..Nodes import (ReadoutNode, ReadoutSection, ReadoutText, ReadoutFields, ReadoutTable,
-                     ReadoutArray, ReadoutImage, ReadoutScene, ReadoutGallery, Readout)
+                     ReadoutArray, ReadoutImage, ReadoutScene, ReadoutGallery, Readout,
+                     ReadoutGrid, ReadoutFlex, ReadoutPanel)
 from ..Scenes import ReadoutRasterizer, PosterRequest
 from .Base import ReadoutRenderer, RenderContext, handles, is_visible, hidden_stub
 from .HTML import resolve_scene_view, resolve_gallery_views
@@ -128,6 +131,7 @@ class PowerPointReadoutRenderer(ReadoutRenderer):
         self.gallery_per_slide = gallery_per_slide
         self.posters = {}
         self.assets = {}
+        self.layout_warnings = []
 
     # ---- primitives ------------------------------------------------------------------- #
     def font(self, size_key, color="text", bold=False, size=None, family=None):
@@ -162,6 +166,7 @@ class PowerPointReadoutRenderer(ReadoutRenderer):
 
     def render_readout(self, readout):
         from ...Plots.PowerPoint import PowerPointPresentation
+        self.layout_warnings = []
         W, H = self.theme.get("slide.size")
         pres = PowerPointPresentation(size=(W, H), units=self.theme.get("slide.units"))
         flow = _Flow(self, pres)
@@ -227,6 +232,7 @@ class PowerPointReadoutRenderer(ReadoutRenderer):
     @handles(Readout)
     def render_root(self, node, ctx):
         flow = ctx.extra["flow"]
+        ctx.extra['readout_title'] = node.title
         if self.title_slide:
             t = self.theme
             slide = flow.new_slide(None)
@@ -282,6 +288,234 @@ class PowerPointReadoutRenderer(ReadoutRenderer):
             self.render_text(ReadoutText(stub, role="note"), ctx)
         else:
             self._children(node, ctx)
+
+    # ---- prototype HTML-layout projection ----------------------------------------------- #
+    # This is a small native-slide subset, not a CSS layout engine. A complete
+    # plan is checked before drawing; unsupported or overflowing content uses
+    # normal paginated section flow, preserving every table row and text block.
+    def _layout_length(self, value, total):
+        if isinstance(value,(int,float)) and not isinstance(value,bool):
+            number = float(value)
+        else:
+            match = re.fullmatch(r'([0-9]+(?:\.[0-9]+)?)(pt|px|rem|em|%)?',str(value).strip())
+            if match is None:raise ValueError('unsupported length '+str(value))
+            number = float(match[1])
+            number *= {'pt':1,'px':.75,'rem':12,'em':self.theme.get('sizes.body'),'%':total/100,None:1}[match[2]]
+        if not math.isfinite(number) or number < 0:raise ValueError('invalid layout length')
+        return number
+
+    def _layout_tracks(self, specification, count, total, gap):
+        if count < 1:return []
+        if isinstance(specification,(list,tuple)):
+            tracks = list(specification)
+        elif isinstance(specification,str):
+            tracks = specification.split()
+            if len(tracks)==1:tracks *= count
+        else:
+            tracks = [specification]*count
+        if len(tracks)!=count:raise ValueError('track count differs from declared grid shape')
+        available = total-gap*(count-1)
+        if available <= 0:raise ValueError('gaps exceed the slide box')
+        fixed, weights = [], []
+        for track in tracks:
+            text = str(track).strip()
+            if text=='auto' or re.fullmatch(r'(?:[0-9]+(?:\.[0-9]+)?)fr',text):
+                weight = 1 if text=='auto' else float(text[:-2])
+                if weight <= 0:raise ValueError('fractional tracks must be positive')
+                fixed.append(0);weights.append(weight)
+            else:
+                fixed.append(self._layout_length(track,available));weights.append(0)
+        remaining = available-sum(fixed)
+        if remaining < -1e-6:raise ValueError('fixed tracks exceed the slide box')
+        weight = sum(weights)
+        sizes = [size+(remaining*w/weight if weight else 0) for size,w in zip(fixed,weights)]
+        if any(size <= 0 for size in sizes):raise ValueError('empty layout track')
+        return sizes
+
+    @staticmethod
+    def _layout_offsets(sizes, gap):
+        offsets, cursor = [], 0
+        for size in sizes:offsets.append(cursor);cursor += size+gap
+        return offsets
+
+    def _layout_stack(self, children, box, ctx, plan):
+        x,y,w,h = box
+        children = [child for child in children if is_visible(child) or hidden_stub(child,self.theme)]
+        if not children:return
+        gap = self.theme.get('slide.gap')
+        estimates = [self.estimate_height(child,w) for child in children]
+        known = [max(0,value-gap) if value is not None else None for value in estimates]
+        remaining = h-gap*(len(children)-1)-sum(value or 0 for value in known)
+        if remaining < -1e-6:raise ValueError('stacked content exceeds its layout box')
+        unknown = sum(value is None for value in known)
+        for child,height in zip(children,known):
+            height = remaining/unknown if height is None else height
+            self._layout_plan(child,(x,y,w,height),ctx.child(child),plan)
+            y += height+gap
+
+    def _layout_plan(self, node, box, ctx, plan):
+        x,y,w,h = box
+        if w <= 0 or h <= 0:raise ValueError('layout has no room for content')
+        if isinstance(node,(ReadoutGrid,ReadoutFlex,ReadoutPanel)):
+            allowed = {'gap','row-gap','column-gap'} if isinstance(node,ReadoutGrid) else {'gap'} if isinstance(node,ReadoutFlex) else set()
+            if set(node.style)-allowed:
+                raise ValueError('container CSS requires HTML layout')
+        if callable(getattr(node,self.hook_name,None)):
+            raise ValueError('custom backend hooks use the ordinary renderer')
+        if not is_visible(node):
+            stub = hidden_stub(node,self.theme)
+            if stub:node = ReadoutText(stub,role='note')
+            else:return
+        if isinstance(node,ReadoutGrid):
+            opts = node.grid_options
+            rows,cols = opts['rows'],opts['cols']
+            gx = self._layout_length(opts['col_gap'] if opts.get('col_gap') is not None else node.style.get('column-gap',node.style.get('gap',0)),w)
+            gy = self._layout_length(opts['row_gap'] if opts.get('row_gap') is not None else node.style.get('row-gap',node.style.get('gap',0)),h)
+            if opts.get('alignment') not in (None,'stretch','start') or opts.get('justification') not in (None,'stretch','start'):
+                raise ValueError('grid alignment is outside the prototype subset')
+            if opts.get('auto_flow') not in (None,'row','column'):
+                raise ValueError('unsupported grid auto-placement mode')
+            widths = self._layout_tracks(opts['col_width'],cols,w,gx)
+            heights = self._layout_tracks(opts['row_height'],rows,h,gy)
+            xs,ys = self._layout_offsets(widths,gx),self._layout_offsets(heights,gy)
+            areas = opts.get('areas')
+            if areas is not None:areas=[row.split() if isinstance(row,str) else list(row) for row in areas]
+            occupied = set()
+            for child,placement,attrs in node.cells:
+                if attrs.get('style'):raise ValueError('grid item CSS requires HTML layout')
+                if placement.get('alignment') not in (None,'stretch','start') or placement.get('justification') not in (None,'stretch','start'):
+                    raise ValueError('grid item alignment is outside the prototype subset')
+                row,col = placement.get('row'),placement.get('col')
+                rs,cs = placement.get('row_span') or 1,placement.get('col_span') or 1
+                if placement.get('area') is not None:
+                    cells = [(i,j) for i,line in enumerate(areas or []) for j,name in enumerate(line) if name==placement['area']]
+                    if not cells:raise ValueError('unknown grid area')
+                    row,col = min(i for i,j in cells)+1,min(j for i,j in cells)+1
+                    rs,cs = max(i for i,j in cells)-row+2,max(j for i,j in cells)-col+2
+                    if len(cells)!=rs*cs:raise ValueError('grid area is not rectangular')
+                if row is None or col is None:
+                    candidates = ((i,j) for j in range(cols) for i in range(rows)) if opts.get('auto_flow')=='column' else ((i,j) for i in range(rows) for j in range(cols))
+                    found = next(((i,j) for i,j in candidates if (row is None or i==row-1) and (col is None or j==col-1)
+                                  and i+rs<=rows and j+cs<=cols and not occupied.intersection((a,b) for a in range(i,i+rs) for b in range(j,j+cs))),None)
+                    if found is None:raise ValueError('implicit grid tracks require HTML layout')
+                    row,col = found[0]+1,found[1]+1
+                row-=1;col-=1
+                if row<0 or col<0 or row+rs>rows or col+cs>cols:raise ValueError('grid placement exceeds declared tracks')
+                cells = {(i,j) for i in range(row,row+rs) for j in range(col,col+cs)}
+                if occupied.intersection(cells):raise ValueError('overlapping grid cells require HTML layout')
+                occupied.update(cells)
+                cell_w=sum(widths[col:col+cs])+gx*(cs-1)
+                cell_h=sum(heights[row:row+rs])+gy*(rs-1)
+                self._layout_plan(child,(x+xs[col],y+ys[row],cell_w,cell_h),ctx.child(child),plan)
+            return
+        if isinstance(node,ReadoutFlex):
+            opts=node.flex_options
+            direction=opts.get('direction') or 'row'
+            if direction not in ('row','column','row-reverse','column-reverse'):raise ValueError('unsupported flex direction')
+            if opts.get('wrap') not in (None,'nowrap'):raise ValueError('wrapped flex requires HTML layout')
+            if opts.get('alignment') not in (None,'stretch','start') or opts.get('content_alignment') not in (None,'stretch','start'):
+                raise ValueError('flex alignment is outside the prototype subset')
+            if opts.get('justification') not in (None,'start','flex-start','center','end','flex-end','space-between'):
+                raise ValueError('unsupported flex justification')
+            cells=sorted(enumerate(node.cells),key=lambda pair:(pair[1][1].get('order') or 0,pair[0]))
+            cells=[cell for _,cell in cells]
+            if direction.endswith('reverse'):cells.reverse()
+            if not cells:return
+            horizontal=direction.startswith('row')
+            main=w if horizontal else h
+            gap=self._layout_length(node.gap if node.gap is not None else node.style.get('gap',0),main)
+            available=main-gap*(len(cells)-1)
+            if available <= 0:raise ValueError('flex gaps exceed the layout box')
+            bases=[];grows=[];shrinks=[]
+            for child,placement,attrs in cells:
+                if attrs.get('style') or placement.get('alignment') not in (None,'stretch','start','flex-start'):
+                    raise ValueError('flex item styling requires HTML layout')
+                basis=placement.get('basis')
+                bases.append(available/len(cells) if basis in (None,'auto') else self._layout_length(basis,available))
+                grows.append(placement.get('grow') or 0)
+                shrinks.append(1 if placement.get('shrink') is None else placement['shrink'])
+            if any(not isinstance(v,(int,float)) or not math.isfinite(v) or v<0 for v in grows+shrinks):raise ValueError('invalid flex factors')
+            delta=available-sum(bases)
+            factors=grows if delta>=0 else [size*shrink for size,shrink in zip(bases,shrinks)]
+            weight=sum(factors)
+            sizes=[base+(delta*factor/weight if weight else 0) for base,factor in zip(bases,factors)]
+            if any(size<=0 for size in sizes) or sum(sizes)>available+1e-6:raise ValueError('flex content exceeds the layout box')
+            slack=available-sum(sizes)
+            justification=opts.get('justification')
+            offset=slack/2 if justification=='center' else slack if justification in ('end','flex-end') else 0
+            if justification=='space-between' and len(cells)>1:gap+=slack/(len(cells)-1)
+            for (child,_,_),size in zip(cells,sizes):
+                self._layout_plan(child,(x+offset,y,size,h) if horizontal else (x,y+offset,w,size),ctx.child(child),plan)
+                offset+=size+gap
+            return
+        if isinstance(node,ReadoutPanel):
+            padding=10
+            if w<=2*padding or h<=2*padding:raise ValueError('panel box is too small')
+            plan.append(('panel',node,box,ctx))
+            children=([node.header] if node.header is not None else [])
+            if node.title:children.append(ReadoutText(node.title))
+            children+=node.body
+            if node.footer is not None:children.append(node.footer)
+            self._layout_stack(children,(x+padding,y+padding,w-2*padding,h-2*padding),ctx,plan)
+            return
+        if isinstance(node,ReadoutSection):
+            children=([ReadoutText(node.title)] if node.title else [])+node.get_children()
+            self._layout_stack(children,box,ctx,plan)
+            return
+        if isinstance(node,ReadoutHTML):
+            if node.fallback is not None:return self._layout_plan(node.fallback,box,ctx,plan)
+            text=node.text_content()
+            return self._layout_plan(ReadoutText(text or 'Interactive HTML view: see the HTML readout'),box,ctx,plan)
+        if isinstance(node,(ReadoutGallery,ReadoutArray)):
+            raise ValueError('this content uses the normal paginated renderer')
+        if isinstance(node,ReadoutCode) and len(node.text.splitlines())*self.theme.get('sizes.caption')*1.22+12>h:
+            raise ValueError('code needs pagination')
+        if not isinstance(node,(ReadoutText,ReadoutFields,ReadoutTable,ReadoutImage,ReadoutScene,
+                                ReadoutPlot,ReadoutEquation,ReadoutCode,ReadoutPresML)):
+            raise ValueError('custom content uses the ordinary renderer')
+        if isinstance(node,ReadoutImage) and node.caption and h<=18:
+            raise ValueError('image caption requires more space')
+        if isinstance(node,ReadoutPlot) and node.caption and h<=self.theme.get('sizes.caption')*1.6:
+            raise ValueError('plot caption requires more space')
+        needed=self.estimate_height(node,w)
+        if needed is not None and not isinstance(node,(ReadoutPlot,ReadoutEquation)) and needed-self.theme.get('slide.gap')>h+1e-6:
+            raise ValueError('content needs pagination')
+        if isinstance(node,ReadoutFields) and not list(node.data):
+            if node.title:self._layout_plan(ReadoutText(node.title),box,ctx,plan)
+            return
+        if isinstance(node,(ReadoutFields,ReadoutTable)):
+            nrows=len(list(node.data)) if isinstance(node,ReadoutFields) else node.data.nrows+1
+            if nrows*self.theme.get('slide.row_height')>h+1e-6:raise ValueError('table needs pagination')
+        if node.title:
+            th=self.text_height(node.title,self.theme.get('sizes.body'),w)
+            if th>=h:raise ValueError('title does not fit in the layout box')
+            plan.append(('leaf',ReadoutText(node.title), (x,y,w,th),ctx))
+            y+=th;h-=th
+        if isinstance(node,(ReadoutFields,ReadoutTable)) and nrows*self.theme.get('slide.row_height')>h+1e-6:
+            raise ValueError('table and title need pagination')
+        if isinstance(node,ReadoutCode) and len(node.text.splitlines())*self.theme.get('sizes.caption')*1.22+12>h:
+            raise ValueError('code and title need pagination')
+        plan.append(('leaf',node,(x,y,w,h),ctx))
+
+    @handles(ReadoutGrid,ReadoutFlex,ReadoutPanel)
+    def render_layout(self, node, ctx):
+        flow=ctx.extra['flow']
+        plan=[]
+        try:
+            self._layout_plan(node,(flow.x0,flow.content_top,flow.width,flow.content_height),ctx,plan)
+        except (ValueError,TypeError) as exc:
+            message='PowerPoint layout '+str(node.id)+': '+str(exc)+'; using paginated section flow.'
+            self.layout_warnings.append({'id':node.id,'reason':str(exc)})
+            warnings.warn(message,RuntimeWarning,stacklevel=2)
+            return self.render_section(node,ctx)
+        if not plan:return
+        slide=flow.page(node.title or flow.title or ctx.extra.get('readout_title'))
+        for kind,child,box,child_ctx in plan:
+            if kind=='panel':
+                slide.draw_shape('rect',layout={'position':box[:2],'size':box[2:]},
+                                 appearance={'fill':self.theme.color('stripe')},name='Panel '+child.id)
+            else:self.draw_in_box(slide,child,*box,child_ctx)
+        flow.advance(flow.content_height)
 
     # ---- blocks ------------------------------------------------------------------------- #
     @handles(ReadoutText)
@@ -448,6 +682,7 @@ class PowerPointReadoutRenderer(ReadoutRenderer):
             ew, eh = self.block_size(node, w, h)
             self._fit_image(slide, png, x, y, ew if ew < w else w, eh, name="Equation")
         elif isinstance(node, ReadoutImage):
+            if node.caption:h -= 18
             data, ctype = node.get_image()
             if ctype == "image/png":
                 self._fit_image(slide, data, x, y, w, h)

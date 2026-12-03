@@ -2886,7 +2886,7 @@ class Layout(Component):
         :param attrs: the item attributes
         :return: the layout item
         """
-        return self.Item(e, **attrs)
+        return e if isinstance(e, self.Item) else self.Item(e, **attrs)
     def setup_layout(self, elements, item_attrs):
         """
         **LLM Docstring**
@@ -2951,7 +2951,7 @@ class Layout(Component):
 class GridItem(LayoutItem):
     def __init__(self, item,
                  row=None, col=None,
-                 row_span=None, col_span=None,
+                 row_span=None, col_span=None, area=None,
                  alignment=None, justification=None,
                  **attrs
                  ):
@@ -2974,6 +2974,7 @@ class GridItem(LayoutItem):
         self.col = col
         self.row_span = row_span
         self.col_span = col_span
+        self.area = area
         self.alignment = alignment
         self.justification = justification
         self.attrs = attrs
@@ -2981,7 +2982,7 @@ class GridItem(LayoutItem):
     def get_grid_styles(cls,
                            row=None, row_span=None,
                            col=None, col_span=None,
-                           alignment=None, justification=None
+                           alignment=None, justification=None, area=None
                            ):
         """
         **LLM Docstring**
@@ -2998,6 +2999,9 @@ class GridItem(LayoutItem):
         :rtype: dict
         """
         settings = {}
+        if area is not None:
+            settings['grid-area'] = area
+            row = col = None
         if row is not None:
             settings['grid-row-start'] = row
             if row_span is not None:
@@ -3023,7 +3027,7 @@ class GridItem(LayoutItem):
         return self.get_grid_styles(
             row=self.row, row_span=self.row_span,
             col=self.col, col_span=self.col_span,
-            alignment=self.alignment, justification=self.justification,
+            alignment=self.alignment, justification=self.justification, area=self.area,
         )
 class Grid(Layout):
     wrapper = JHTML.AppElement('grid')
@@ -3035,7 +3039,7 @@ class Grid(Layout):
                  item_attrs=None,
                  row_height='auto',
                  column_width='1fr',
-                 collapse_below=None,
+                 collapse_below=None, responsive=None, container=False, areas=None, auto_flow=None,
                  **attrs
                  ):
         """
@@ -3056,13 +3060,19 @@ class Grid(Layout):
         :param attrs: extra attributes
         """
         self.collapse_below=collapse_below
-        if collapse_below is not None:
+        self.responsive = dict(responsive or {})
+        self.container = bool(container)
+        self.areas, self.auto_flow = areas, auto_flow
+        if collapse_below is not None or self.responsive:
             attrs.setdefault('id','mcui-grid-'+uuid.uuid4().hex[:12])
         super().__init__(elements, item_attrs=item_attrs, **attrs)
         if rows is None:
             rows = self.layout_settings['rows']
         if cols is None:
             cols = self.layout_settings['cols']
+        if areas:
+            rows = max(rows, len(areas))
+            cols = max(cols, len(areas[0].split() if isinstance(areas[0],str) else areas[0]))
         self.rows = rows
         self.cols = cols
         self.alignment = alignment
@@ -3072,19 +3082,43 @@ class Grid(Layout):
         self.row_height = row_height
         self.col_width = column_width
     @staticmethod
-    def responsive_css(identifier, width):
+    def responsive_css(identifier, width=None, responsive=None, container=False):
         import math,json,numbers
-        if not isinstance(width,numbers.Real) or isinstance(width,bool) or not math.isfinite(width) or width <= 0:
-            raise ValueError('collapse_below must be a positive finite pixel width')
+        from ..JHTML import CSS
         selector='[id='+json.dumps(str(identifier),ensure_ascii=False)+']'
-        return ('@media(max-width:'+str(width)+'px){'+selector+
-                '{grid-template-columns:minmax(0,1fr)!important}'+selector+
-                '>div{grid-column:auto!important;grid-row:auto!important}}')
+        points = {}
+        for breakpoint, styles in (responsive or {}).items():
+            # JSON/Markdown mappings necessarily stringify their numeric keys.
+            if isinstance(breakpoint,str):
+                try:
+                    value = float(breakpoint)
+                    breakpoint = int(value) if math.isfinite(value) and value.is_integer() else value
+                except ValueError:pass
+            points[breakpoint] = styles
+        if width is not None:
+            points.setdefault(width, {'grid-template-columns':'minmax(0,1fr)', 'grid-template-rows':'none',
+                                      'grid-template-areas':'none'})
+        for breakpoint in points:
+            if not isinstance(breakpoint,numbers.Real) or isinstance(breakpoint,bool) or not math.isfinite(breakpoint) or breakpoint <= 0:
+                raise ValueError('Responsive breakpoints must be positive finite pixel widths')
+        rules = []
+        for breakpoint in sorted(points, reverse=True):
+            props = CSS.canonicalize_props(points[breakpoint])
+            props = {key:str(value).removesuffix('!important').strip()+'!important' for key,value in props.items()}
+            body = [CSS(selector, **props)]
+            if breakpoint == width:
+                body.append(CSS(selector+'>div', grid_column='auto!important',grid_row='auto!important',grid_area='auto!important'))
+            query = ('@container' if container else '@media')+' (max-width:'+str(breakpoint)+'px)'
+            # Retain the legacy compact media spelling for existing exports.
+            if not container:query=query.replace('@media ', '@media')
+            rules.append(CSS(query, rules=body).tostring())
+        return ''.join(rules)
 
     def to_jhtml(self):
         body=super().to_jhtml()
-        if self.collapse_below is not None:
-            return JHTML.Div(JHTML.Style(self.responsive_css(self.attrs['id'],self.collapse_below)),body)
+        if self.collapse_below is not None or self.responsive:
+            return JHTML.Div(JHTML.Style(self.responsive_css(self.attrs['id'],self.collapse_below,self.responsive,self.container)),body,
+                             style={'container-type':'inline-size'} if self.container else {})
         return body
 
     def setup_layout(self, grid, attrs):
@@ -3106,12 +3140,12 @@ class Grid(Layout):
                 if el is None:
                     continue
                 elem = self.wrap_item(el, dict(attrs, row=i+1, col=j+1))
-                n = elem.row
+                n = elem.row or i+1
                 if elem.row_span is not None:
                     n += elem.row_span - 1
                 if n > nrows:
                     nrows = n
-                m = elem.col
+                m = elem.col or j+1
                 if elem.col_span is not None:
                     m += elem.col_span - 1
                 if m > ncols:
@@ -3129,6 +3163,8 @@ class Grid(Layout):
         :return: the grid item
         """
         if not isinstance(e, self.Item):
+            if self.auto_flow is not None:
+                attrs = {k:v for k,v in attrs.items() if k not in ('row','col')}
             e = self.Item(e, **attrs)
         elif hasattr(e, 'items'):
             body = e['body']
@@ -3136,9 +3172,9 @@ class Grid(Layout):
             del e['body']
             e = self.Item(body, **dict(attrs, **e))
         else:
-            if e.row is None:
+            if e.row is None and e.area is None and self.auto_flow is None:
                 e.row = attrs['row']
-            if e.col is None:
+            if e.col is None and e.area is None and self.auto_flow is None:
                 e.col = attrs['col']
         return e
     @classmethod
@@ -3146,7 +3182,7 @@ class Grid(Layout):
                         rows=None,  cols=None,
                         alignment=None, justification=None,
                         row_gap=None, col_gap=None,
-                        row_height='1fr', col_width='1fr'
+                        row_height='1fr', col_width='1fr', areas=None, auto_flow=None
                         ):
         """
         **LLM Docstring**
@@ -3165,6 +3201,19 @@ class Grid(Layout):
         :rtype: dict
         """
         settings = {'display':'grid'}
+        if areas is not None:
+            area_rows = [row.split() if isinstance(row,str) else list(row) for row in areas]
+            if not area_rows or not area_rows[0] or len({len(row) for row in area_rows}) != 1:
+                raise ValueError('Grid areas must be a nonempty rectangular matrix')
+            import re
+            if any(not isinstance(name,str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_-]*|\.',name) for row in area_rows for name in row):
+                raise ValueError('Invalid grid area name')
+            for name in {name for row in area_rows for name in row} - {'.'}:
+                cells = [(i,j) for i,row in enumerate(area_rows) for j,value in enumerate(row) if value==name]
+                if len(cells) != (max(i for i,j in cells)-min(i for i,j in cells)+1)*(max(j for i,j in cells)-min(j for i,j in cells)+1):
+                    raise ValueError('Named grid areas must be rectangular')
+            settings['grid-template-areas'] = ' '.join('"'+' '.join(row)+'"' for row in area_rows)
+        if auto_flow is not None:settings['grid-auto-flow'] = auto_flow
         if rows is not None:
             if isinstance(row_height, str) and ' ' not in row_height:
                 settings['grid-template-rows'] = 'repeat({rows}, {height})'.format(rows=rows, height=row_height) if isinstance(rows, int) else rows
@@ -3202,7 +3251,7 @@ class Grid(Layout):
             rows=self.rows, cols=self.cols,
             alignment=self.alignment, justification=self.justification,
             row_gap=self.row_gaps, col_gap=self.col_gaps,
-            row_height=self.row_height, col_width=self.col_width
+            row_height=self.row_height, col_width=self.col_width, areas=self.areas, auto_flow=self.auto_flow
         )
 
 class TableItem(GridItem):
@@ -3422,7 +3471,7 @@ class FlexItem(LayoutItem):
         """
         settings = {}
         if order is not None:
-            settings['flex-order'] = order
+            settings['order'] = order
         if grow is not None:
             settings['flex-grow'] = grow
         if shrink is not None:
@@ -3495,6 +3544,7 @@ class Flex(Layout):
         :rtype: dict
         """
         settings = {'display': 'flex'}
+        if isinstance(wrap,bool):wrap='wrap' if wrap else 'nowrap'
         if direction is not None:
             settings['flex-direction'] = direction
         if wrap is not None:

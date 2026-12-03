@@ -17,6 +17,7 @@ class DocumentSnapshot:
     """An independent copy of a document's blocks, recorded sources, id counters and locked ids."""
 
     def __init__(self, doc):
+        self.layouts = copy.deepcopy(doc.meta.get('layout_groups'))
         self.blocks, self.sources, self.counters, self.locked = copy.deepcopy(
             (doc.blocks, doc.sources, doc._counters, list(doc.meta.get("locked", []))))
 
@@ -32,6 +33,8 @@ class DocumentSnapshot:
 
     def restore(self, doc):
         doc.blocks, doc.sources, doc._counters = copy.deepcopy((self.blocks, self.sources, self.counters))
+        if self.layouts is None:doc.meta.pop('layout_groups',None)
+        else:doc.meta['layout_groups'] = copy.deepcopy(self.layouts)
         if self.locked:
             doc.meta["locked"] = list(self.locked)
         else:
@@ -88,6 +91,8 @@ def diff_snapshots(old, new):
     old_rows, old_order = old.rows()
     new_rows, new_order = new.rows()
     changes = []
+    if old.layouts != new.layouts:
+        changes.append({'op':'layout','id':'layout_groups','from':copy.deepcopy(old.layouts),'to':copy.deepcopy(new.layouts)})
     for i, b in enumerate(new_order):
         if b not in old_rows:
             changes.append({"op": "added", "id": b, "after": new_order[i - 1] if i else "start",

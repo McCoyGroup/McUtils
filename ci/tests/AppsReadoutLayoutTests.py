@@ -14,6 +14,14 @@ widgets = None
 from McUtils.Jupyter import (JHTML,AppTheme,App,Card,Grid,Flex,Button,Dropdown,Tabs,Accordion)
 from McUtils.Readouts import (Readout,ReadoutText,ReadoutFields,ReadoutSection,ReadoutGrid,
                              ReadoutPanel,ReadoutFlex,ReadoutWidget,as_readout_node)
+from McUtils.Jupyter.JHTML import JSState
+
+
+def setUpModule():
+    # Layout checks use local assets independently of CDN publication.
+    context = JSState.rendering(javascript_path='inline')
+    context.__enter__()
+    unittest.addModuleCleanup(context.__exit__, None, None, None)
 
 class Markup(HTMLParser):
     def __init__(self,text):
@@ -354,11 +362,11 @@ sys.meta_path.insert(0,NoWidgets())
 from McUtils.Jupyter import App,Card,Grid
 from McUtils.Readouts import Readout,ReadoutFields
 app=App(body=Card('Body',header='Header'),capture_output=False)
-html=app.to_static_html().tostring()
+html=app.to_static_html(javascript_path='inline').tostring()
 assert 'mcui-card' in html and 'cdn.jsdelivr' not in html
 assert not App._app_stack
 readout=Readout(Grid([[ReadoutFields({'n':3})]]))
-assert 'N' in readout.to_html()
+assert 'N' in readout.to_html(javascript_path='inline')
 """
         environment=dict(os.environ,PYTHONPATH=os.pathsep.join(sys.path),PYTHONDONTWRITEBYTECODE='1')
         with tempfile.TemporaryDirectory() as directory:

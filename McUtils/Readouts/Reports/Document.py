@@ -378,6 +378,10 @@ class ReportDocument:
     def _insert(self, block, after):
         pos = self._position(after)
         self.blocks.insert(pos, block)
+        try:self._check_layout_groups()
+        except ReportOperationError:
+            self.blocks.pop(pos)
+            raise
         return Receipt(block.id, self.outline())
 
     def source_digest(self, handle):
@@ -530,6 +534,7 @@ class ReportDocument:
         i = self._index(block_id)
         if after == block_id:
             raise ReportOperationError("bad_position", "a block can't be moved after itself", after=after)
+        previous = list(self.blocks)
         block = self.blocks.pop(i)
         try:
             pos = self._position(after)
@@ -537,6 +542,10 @@ class ReportDocument:
             self.blocks.insert(i, block)
             raise
         self.blocks.insert(pos, block)
+        try:self._check_layout_groups()
+        except ReportOperationError:
+            self.blocks[:] = previous
+            raise
         return Receipt(block_id, self.outline())
 
     def move_section(self, heading_id, after):
@@ -706,10 +715,125 @@ class ReportDocument:
     def remove(self, block_id):
         i = self._index(block_id)
         block = self.blocks.pop(i)
+        if 'layout_groups' in self.meta:
+            groups = []
+            for group in self.meta['layout_groups']:
+                group = dict(group,blocks=[bid for bid in group['blocks'] if bid != block_id])
+                if group['blocks']:groups.append(group)
+            self.meta['layout_groups'] = groups
         for b in self.blocks:
             if isinstance(b, Prose) and block_id in b.cites:
                 b.cites = [c for c in b.cites if c != block_id]
         return Receipt(block_id, self.outline())
+
+    # Layout groups reference existing blocks; content, citations and fills stay
+    # in the ordinary block list and therefore keep their stable identities.
+    def _check_layout_groups(self, groups=None):
+        groups = self.meta.get('layout_groups', []) if groups is None else groups
+        if not isinstance(groups,list):
+            raise ReportOperationError('invalid_document','layout_groups must be a list')
+        used, identifiers = set(), set()
+        for group in groups:
+            if not isinstance(group,dict) or not isinstance(group.get('id'),str) or group['id'] in identifiers:
+                raise ReportOperationError('invalid_document','Layout groups require unique string ids')
+            identifiers.add(group['id'])
+            ids = group.get('blocks')
+            if not isinstance(ids,list) or not ids or any(not isinstance(i,str) for i in ids) or len(set(ids)) != len(ids):
+                raise ReportOperationError('invalid_document','A layout group requires distinct block ids')
+            positions = [self._index(i) for i in ids]
+            if positions != list(range(positions[0],positions[0]+len(ids))):
+                raise ReportOperationError('bad_position','Layout members must be consecutive in document order')
+            if used.intersection(ids):
+                raise ReportOperationError('bad_position','Layout groups cannot overlap')
+            used.update(ids)
+            if any(isinstance(self.get(i),Heading) or getattr(self.get(i),'role',None)=='summary' for i in ids):
+                raise ReportOperationError('bad_position','Group content within a section; headings and summaries stay outside layouts')
+            kind, options = group.get('kind'), group.get('options',{})
+            allowed = {'style','alignment','justification'}
+            if kind == 'grid':
+                allowed.update(('column_width','row_height','row_spacing','col_spacing','collapse_below',
+                                'responsive','container','areas','auto_flow'))
+            elif kind == 'flex':
+                allowed.update(('direction','wrap','gap','content_alignment'))
+            else:
+                raise ReportOperationError('bad_argument','Layout kind must be grid or flex')
+            if not isinstance(options,dict) or set(options)-allowed:
+                raise ReportOperationError('bad_argument','Unsupported layout options')
+            columns = group.get('columns')
+            if columns is not None and (kind != 'grid' or isinstance(columns,bool) or not isinstance(columns,int) or columns < 1):
+                raise ReportOperationError('bad_argument','columns must be a positive integer for a grid')
+            try:
+                json.dumps(group,allow_nan=False)
+                from ...Jupyter import Grid
+                if kind == 'grid':
+                    Grid.responsive_css('layout-check',options.get('collapse_below'),options.get('responsive'))
+            except (ValueError,TypeError) as exc:
+                raise ReportOperationError('bad_argument',str(exc)) from exc
+        return groups
+
+    def group_layout(self, block_ids, kind='grid', columns=None, options=None, group_id=None):
+        """Arrange consecutive blocks without changing their content or ids.
+
+        ``options`` uses ReadoutGrid/ReadoutFlex sizing and responsive options.
+        Groups are stored in report metadata, so Markdown snapshots and undo
+        preserve them. Unsupported or overlapping groups fail before mutation.
+        """
+        import copy
+        groups = copy.deepcopy(self.meta.get('layout_groups',[]))
+        if group_id is None:
+            n = 1
+            while any(group.get('id') == 'g'+str(n) for group in groups):n += 1
+            group_id = 'g'+str(n)
+        if not isinstance(group_id,str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_-]*',group_id):
+            raise ReportOperationError('bad_argument','Invalid layout group id')
+        if any(block.id==group_id for block in self.blocks):
+            raise ReportOperationError('bad_argument','Layout group ids must differ from block ids')
+        if not isinstance(block_ids,(list,tuple)):
+            raise ReportOperationError('bad_argument','block_ids must be a list of block ids')
+        record = dict(id=group_id,blocks=list(block_ids),kind=kind,columns=columns,options=copy.deepcopy(options or {}))
+        groups = [group for group in groups if group.get('id') != group_id] + [record]
+        self._check_layout_groups(groups)
+        for bid in record['blocks']:self.check_unlocked(bid)
+        self.meta['layout_groups'] = groups
+        return Receipt(group_id,self.outline())
+
+    def remove_layout(self, group_id):
+        groups = self.meta.get('layout_groups',[])
+        group = next((g for g in groups if g['id']==group_id),None)
+        if group is None:raise ReportOperationError('unknown_block','No layout group '+str(group_id))
+        for bid in group['blocks']:self.check_unlocked(bid)
+        self.meta['layout_groups'] = [g for g in groups if g['id']!=group_id]
+        return Receipt(group_id,self.outline())
+
+    def layout_digest(self, group_id):
+        import hashlib
+        group = next(g for g in self._check_layout_groups() if g['id']==group_id)
+        payload = json.dumps(group,sort_keys=True)+''.join(self.get(i).to_markdown(self) for i in group['blocks'])
+        return hashlib.sha256(payload.encode()).hexdigest()
+
+    def layout_readout(self, group_id, digest=None):
+        from ..Nodes import ReadoutGrid, ReadoutFlex
+        group = next((g for g in self._check_layout_groups() if g['id']==group_id),None)
+        if group is None:raise ReportOperationError('unknown_block','No layout group '+str(group_id))
+        if digest is not None and digest != self.layout_digest(group_id):
+            raise ReportOperationError('invalid_document','Layout content changed since rendering was prepared')
+        cells = []
+        for bid in group['blocks']:
+            sub = type(self)(self.title,catalog=self.catalog)
+            sub.blocks = [self.get(bid)]
+            # Existing block rendering preserves captions and source unit choices.
+            children = sub.to_readout().children
+            if isinstance(self.get(bid),(Prose,RawMarkdown)):
+                from ..Views import ReadoutHTML
+                text = self.get(bid).text
+                def markdown_view(text=text):
+                    import markdown
+                    return markdown.markdown(text,extensions=['fenced_code'])
+                children = [ReadoutHTML(markdown_view,fallback=ReadoutText(text,id=bid),id=bid)]
+            cells.append(children[0] if len(children)==1 and children[0].id==bid else ReadoutFlex(*children,direction='column',id=bid))
+        if group['kind']=='flex':return ReadoutFlex(*cells,id=group_id,**group['options'])
+        n = group.get('columns') or len(cells)
+        return ReadoutGrid([cells[i:i+n] for i in range(0,len(cells),n)],id=group_id,**group['options'])
 
     # ---- queries ---------------------------------------------------------------------------- #
     def get(self, block_id):
@@ -795,6 +919,8 @@ class ReportDocument:
                         "invalid_document", f"source {b.handle!r} has changed since the report was written "
                         f"(recorded digest {recorded}, catalog digest {current}); call refresh_sources() to adopt it",
                         problem="digest_mismatch", block_id=b.id, handle=b.handle))
+        try:self._check_layout_groups()
+        except ReportOperationError as exc:problems.append(exc)
         return problems
 
     # ---- templates --------------------------------------------------------------------------- #
@@ -924,6 +1050,7 @@ class ReportDocument:
         before = self.snapshot()
         try:
             yield self
+            self._check_layout_groups()
         except BaseException:
             self.restore(before)
             raise
@@ -1041,14 +1168,24 @@ class ReportDocument:
         return res
 
     # ---- Markdown --------------------------------------------------------------------------- #
-    def to_markdown(self):
+    def to_markdown(self, render_layouts=False):
         used = {b.handle for b in self.blocks if isinstance(b, ReadoutBlock)}
         header = {"format": FORMAT, "title": self.title, "created": self.created,
                   "sources": {h: self.sources[h] for h in sorted(used) if h in self.sources},
                   "block_headers": self.block_headers, "meta": self.meta}
         blob = _escape_comment(json.dumps(header, sort_keys=True, separators=(",", ":"), ensure_ascii=True))
         parts = [f"<!-- report-meta {blob} -->", f"# {self.title}"]
-        parts += [b.to_markdown(self) for b in self.blocks]
+        groups = self._check_layout_groups() if render_layouts else []
+        first = {g['blocks'][0]:g for g in groups}
+        grouped = {bid for g in groups for bid in g['blocks']}
+        for block in self.blocks:
+            if block.id in first:
+                group = first[block.id]
+                marker = _call('readout',None,id='layout_'+group['id'],header=False,show_code=False,isolated=True)
+                body = 'report_layout('+_lit(group['id'])+', digest='+_lit(self.layout_digest(group['id']))+')'
+                parts.append(marker+'\n```python\n'+body+'\n```')
+            elif block.id not in grouped:
+                parts.append(block.to_markdown(self))
         return "\n\n".join(parts) + "\n"
 
     _MARKER = re.compile(r"^<!--\s*(report-meta|block|readout|caption)\b(.*?)\s*-->\s*$")
@@ -1267,6 +1404,9 @@ class ReportDocument:
         for b in self.blocks:
             if isinstance(b, Prose) and b.role == "summary":
                 root.children.append(ReadoutText(b.text, id=b.id))
+        groups = self._check_layout_groups()
+        first = {g['blocks'][0]:g for g in groups}
+        grouped = {bid for g in groups for bid in g['blocks']}
         current2, current3 = None, None
 
         def target():
@@ -1274,6 +1414,11 @@ class ReportDocument:
 
         for b in self.blocks:
             if isinstance(b, Prose) and b.role == "summary":
+                continue
+            if b.id in first:
+                target().children.append(self.layout_readout(first[b.id]['id']))
+                continue
+            if b.id in grouped:
                 continue
             if isinstance(b, Heading):
                 node = ReadoutSection(title=b.text, id=b.id)

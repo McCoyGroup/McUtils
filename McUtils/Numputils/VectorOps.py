@@ -1545,7 +1545,8 @@ def cartesian_from_rad_transforms(centers, vecs1, vecs2, angles, dihedrals, retu
 #
 #       cartesian_from_rad
 #
-def cartesian_from_rad(xa, xb, xc, r, a, d, psi=False, return_comps=False):
+def cartesian_from_rad(xa, xb, xc, r, a, d, psi=False, return_comps=False,
+                       *, use_rotation_matrices=False):
     """
     Constructs a Cartesian coordinate from a bond length, angle, and dihedral
     and three points defining an embedding
@@ -1594,6 +1595,32 @@ def cartesian_from_rad(xa, xb, xc, r, a, d, psi=False, return_comps=False):
         #     u = xa - xc
         vecs1 = vec_normalize(v)
         vecs2 = vec_normalize(u)
+        # The ordinary value path needs one rotated vector, not two rotation
+        # matrices and an affine matrix. Retain those exact historical
+        # operations for component metadata and delicate/unsupported frames.
+        angle = np.asarray(a)
+        dihedral = None if d is None else np.asarray(d)
+        base_shape = vecs1.shape[:-1]
+        ordinary_angles = (angle.ndim == 0 or angle.shape == base_shape)
+        ordinary_angles = ordinary_angles and (dihedral is None or dihedral.ndim == 0
+                                               or dihedral.shape == base_shape)
+        double_angles = (angle.dtype.kind in 'iu' or angle.dtype == np.dtype(float))
+        double_angles = double_angles and (dihedral is None or dihedral.dtype.kind in 'iu'
+                                           or dihedral.dtype == np.dtype(float))
+        if (not return_comps and not use_rotation_matrices and ordinary_angles
+                and double_angles and vecs1.dtype == np.dtype(float)):
+            normal = vec_crosses(vecs1, vecs2)
+            norm = vec_norms(normal)
+            if np.all(np.isfinite(norm)) and np.all(norm > max(1.e-3, Options.norm_zero_threshold)):
+                normal = normal / norm[..., np.newaxis]
+                tangent = vec_crosses(normal, vecs1)
+                angle = default_angle_sign * angle
+                if dihedral is not None:
+                    tangent = (np.cos(dihedral)[..., np.newaxis] * tangent
+                               - np.sin(dihedral)[..., np.newaxis] * normal)
+                direction = (np.cos(angle)[..., np.newaxis] * vecs1
+                             + np.sin(angle)[..., np.newaxis] * tangent)
+                return xa + r * direction, None
         transfs, comps = cartesian_from_rad_transforms(center, vecs1, vecs2, a, d,
                                                        return_comps=return_comps)
         newstuff = affine_multiply(transfs, r * vecs1)

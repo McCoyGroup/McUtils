@@ -917,7 +917,7 @@ class CSS:
     """
     Defines a holder for CSS properties
     """
-    def __init__(self, *selectors, **props):
+    def __init__(self, *selectors, rules=None, **props):
         """
         **LLM Docstring**
 
@@ -929,6 +929,7 @@ class CSS:
         :type props: dict
         """
         self.selectors = selectors
+        self.rules = None if rules is None else tuple(rules)
         self.props = self.canonicalize_props(props)
     known_properties = set(o.value for o in Options)
     @classmethod
@@ -1243,37 +1244,108 @@ class CSS:
         :return: The value produced by the implemented operation.
         :rtype: object
         """
-        return {k.replace("_", "-"):v for k,v in props.items()}
+        return {k if k.startswith('--') else k.replace("_", "-"):v for k,v in props.items()}
+    @staticmethod
+    def _tokens(text, delimiters):
+        """Top-level delimiters only: preserve strings, comments and functions."""
+        quote = None
+        escaped = False
+        comment = False
+        stack = []
+        i = 0
+        while i < len(text):
+            c = text[i]
+            if comment:
+                if text[i:i+2] == '*/':
+                    comment = False
+                    i += 1
+            elif escaped:
+                escaped = False
+            elif c == '\\':
+                escaped = True
+            elif quote:
+                if c == quote:
+                    quote = None
+            elif text[i:i+2] == '/*':
+                comment = True
+                i += 1
+            elif c in ('"', "'"):
+                quote = c
+            elif c in delimiters and not stack:
+                yield i, c
+                if c in '([{':stack.append(c)
+                elif c in ')]}':return
+            elif c in '([{':
+                stack.append(c)
+            elif c in ')]}':
+                if not stack or '([{'.index(stack.pop()) != ')]}'.index(c):
+                    raise ValueError('Unbalanced CSS delimiters')
+            i += 1
+        if quote or comment or stack or escaped:
+            raise ValueError('Unterminated CSS string, comment or block')
+
+    @classmethod
+    def _declarations(cls, text):
+        props = {}
+        cuts = [-1] + [i for i, c in cls._tokens(text, ';')] + [len(text)]
+        for a, b in zip(cuts, cuts[1:]):
+            declaration = text[a+1:b].strip()
+            if not declaration:
+                continue
+            colon = next((i for i, c in cls._tokens(declaration, ':')), None)
+            if colon is None:
+                if declaration.startswith('/*') and declaration.endswith('*/'):
+                    continue
+                raise ValueError('CSS declaration requires a colon: ' + declaration)
+            key = re.sub(r'/\*.*?\*/', '', declaration[:colon], flags=re.S).strip()
+            props[key] = declaration[colon+1:].strip()
+        return props
+
     @classmethod
     def parse(cls, sty):
+        """Parse inline declarations or rules, retaining nested conditional rules.
+
+        Quoted strings, comments, data URLs and functions are never split on
+        their internal punctuation. Rule blocks return a list, as before.
         """
-        **LLM Docstring**
-
-        Parse either inline declarations or selector blocks into one or more `CSS` objects; block parsing returns after the first parsed block in the current implementation.
-
-        :param sty: A CSS declaration string or complete rule block.
-        :type sty: object
-
-        :return: a set of CSS ops
-        :rtype: list[CSS]
-        """
-        header = sty.split("{", 1)[0]
-        if len(header) == len(sty): # inline styles
-            chunks = [x.strip() for x in sty.split(";")]
-            splits = [x.split(":") for x in chunks if len(x) > 0]
-            return cls(**{k.strip(): v.strip() for k, v in splits})
-        else:
-            splits = [x.split("{", 1) for x in sty.split("}")]
-            splits = [s for s in splits if len(s) == 2]
-            styles = []
-            for key, vals in splits:
-                key = [x.strip() for x in key.split(",")]
-                chunks = [x.strip() for x in vals.split(";")]
-                pairs = [x.split(":") for x in chunks if len(x) > 0]
-                styles.append(
-                    cls(*key, **{k.strip(): v.strip() for k, v in pairs})
-                )
-            return styles
+        tokens = list(cls._tokens(sty, '{;'))
+        if not any(c == '{' for _, c in tokens) and not sty.lstrip().startswith('@'):
+            return cls(**cls._declarations(sty))
+        rules = []
+        pos = 0
+        while pos < len(sty):
+            rest = sty[pos:]
+            # Comments between rules are not selector text.
+            rest = re.sub(r'^(?:\s|/\*.*?\*/)+', '', rest, flags=re.S)
+            if not rest:
+                break
+            token = next(cls._tokens(rest, '{;'), None)
+            if token is None:
+                raise ValueError('CSS rule requires a block or semicolon')
+            i, delimiter = token
+            prelude = rest[:i].strip()
+            if delimiter == ';':
+                rule = cls(prelude)
+                rule._statement = True
+                rules.append(rule)
+                pos = len(sty) - len(rest) + i + 1
+                continue
+            # A synthetic outer block makes the scanner find its matching end.
+            tail = rest[i+1:]
+            # _tokens tracks braces; locate the outer close with a sentinel.
+            end = next((j for j, c in cls._tokens(tail, '}')), None)
+            if end is None:
+                raise ValueError('Unterminated CSS rule')
+            body = tail[:end]
+            nested = any(c == '{' for _, c in cls._tokens(body, '{'))
+            if nested or prelude.startswith(('@media', '@container', '@supports', '@layer', '@keyframes', '@scope')):
+                rules.append(cls(prelude, rules=cls.parse(body) if body.strip() else ()))
+            else:
+                cuts = [-1]+[j for j,c in cls._tokens(prelude,',')]+[len(prelude)]
+                selectors = [prelude[a+1:b].strip() for a,b in zip(cuts,cuts[1:])]
+                rules.append(cls(*selectors, **cls._declarations(body)))
+            pos = len(sty) - len(rest) + i + 1 + end + 1
+        return rules
 
     def tostring(self):
         """
@@ -1284,6 +1356,10 @@ class CSS:
         :return: The generated string representation.
         :rtype: str
         """
+        if getattr(self, '_statement', False):
+            return ','.join(self.selectors) + ';'
+        if self.rules is not None:
+            return ','.join(self.selectors) + ' {\n' + '\n'.join(rule.tostring() for rule in self.rules) + '\n}'
         if len(self.selectors) > 0:
             return "{sel} {{\n  {body}\n}}".format(
                 sel=",".join(self.selectors),
@@ -2155,6 +2231,100 @@ class HTML(XMLBase):
     """
     A namespace for holding various HTML attributes
     """
+
+    @classmethod
+    def _parse_etree(cls, source, preserve_namespaces=False):
+        """Accept HTML documents/raw text while retaining the XML fast path.
+
+        The HTML tokenizer ignores doctypes, handles void elements, and keeps
+        script/style contents literal. It does not repair mismatched markup.
+        Explicit namespace-preserving XML uses the existing XML path.
+        """
+        if preserve_namespaces or not isinstance(source, (str, bytes)):
+            return super()._parse_etree(source, preserve_namespaces=preserve_namespaces)
+        document_pattern = (br'\s*(?:<!--.*?-->\s*)*<!doctype\s+html\b'
+                            if isinstance(source, bytes) else
+                            r'\s*(?:<!--.*?-->\s*)*<!doctype\s+html\b')
+        if re.match(document_pattern, source, re.IGNORECASE | re.DOTALL):
+            return cls._parse_etree_html(source), None
+        try:
+            return cls._parse_etree_xml(source)
+        except ElementTree.ParseError as xml_error:
+            try:
+                return cls._parse_etree_html(source), None
+            except (ElementTree.ParseError, UnicodeDecodeError):
+                raise xml_error from None
+
+    @classmethod
+    def _parse_etree_html(cls, source):
+        from html import unescape
+        from html.parser import HTMLParser
+
+        class HTMLTreeParser(HTMLParser):
+            # HTMLParser folds names to lowercase. Retain the lexical spelling
+            # so X3D tags and fields (Viewpoint, fieldOfView, whichChoice, ...)
+            # still dispatch to their existing element classes.
+            tag_pattern = re.compile(r'<\s*([^\s/>]+)')
+            attribute_pattern = re.compile(
+                r'''([^\s/>=]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?''')
+            void_tags = frozenset({
+                'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
+                'link', 'meta', 'param', 'source', 'track', 'wbr'
+            })
+
+            def __init__(self):
+                super().__init__(convert_charrefs=False)
+                self.tree = ElementTree.TreeBuilder()
+                self.stack = []
+
+            def start(self, tag, attrs, closed=False):
+                raw = self.get_starttag_text()
+                match = self.tag_pattern.match(raw)
+                name = match.group(1)
+                names = [m.group(1) for m in self.attribute_pattern.finditer(raw, match.end())]
+                if len(names) != len(attrs) or len({key.lower() for key in names}) != len(names):
+                    raise ElementTree.ParseError('invalid HTML attributes')
+                values = {key: value if value is not None else key
+                          for key, (_, value) in zip(names, attrs)}
+                self.tree.start(name, values)
+                if closed or tag in self.void_tags:
+                    self.tree.end(name)
+                else:
+                    self.stack.append((tag, name))
+
+            def handle_starttag(self, tag, attrs):
+                self.start(tag, attrs)
+
+            def handle_startendtag(self, tag, attrs):
+                self.start(tag, attrs, closed=True)
+
+            def handle_endtag(self, tag):
+                if tag in self.void_tags:
+                    return
+                if not self.stack or self.stack[-1][0] != tag:
+                    raise ElementTree.ParseError('mismatched HTML tag: ' + tag)
+                self.tree.end(self.stack.pop()[1])
+
+            def handle_data(self, data):
+                if not self.stack and data.strip():
+                    raise ElementTree.ParseError('text outside the document element')
+                self.tree.data(data)
+
+            def handle_entityref(self, name):
+                self.handle_data(unescape('&' + name + ';'))
+
+            def handle_charref(self, name):
+                self.handle_data(unescape('&#' + name + ';'))
+
+            def result(self):
+                self.close()
+                if self.stack or self.rawdata:
+                    raise ElementTree.ParseError('unclosed HTML element')
+                return self.tree.close()
+
+        parser = HTMLTreeParser()
+        parser.feed(source.decode('utf-8-sig') if isinstance(source, bytes) else source)
+        return parser.result()
 
     class XMLElement(XMLBase.ElementBase):
         """

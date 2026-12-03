@@ -190,3 +190,48 @@ how many points of which columns it plots).
 - [ ] If the source has a standard report, it has a `ReportTemplate` with captions that state no numbers.
 - [ ] Tried it: `peek` lists the placeholders you expect, `peek(expand=true)` shows the text, and `{r1.<column>[1]}` fills with
   the unit you expect.
+
+
+## Layout composition and prototype slide export
+
+Use existing `Grid`, `Flex` and `Card` components or `ReadoutGrid`,
+`ReadoutFlex` and `ReadoutPanel`. Layout wrappers retain semantic children and
+full data exports. `Grid.Item` supports explicit positions/spans and named
+`area`; `areas` is a rectangular matrix of area names (`.` is an empty cell).
+`auto_flow="row"`/`"column"` leaves child positions to CSS. Explicit track
+counts and CSS track specifications survive Apps-to-Readout conversion.
+
+`responsive={900: {"grid_template_columns": "1fr 1fr"},
+600: {"grid_template_columns": "1fr"}}` adds descending max-width rules.
+Set `container=True` to query the containing output rather than the viewport.
+`collapse_below=600` retains its original single-column behavior and clears
+explicit placement and named areas at that width. Explicit `style` mappings
+accept CSS properties; roots, sections and text also honor their node styles.
+`CSS(..., rules=[...])` represents nested conditional rules, and `CSS.parse`
+preserves quoted values, function/data URLs and nested rule blocks. The
+existing native view runtimes own plot resize and scene resize within layouts, with cleanup; controls and
+scene controllers are retained.
+
+`ReportDocument.group_layout(["r1", "p1"], kind="grid", columns=2,
+options={"column_width": ["2fr", "1fr"]})` groups consecutive content blocks
+within a section without replacing their ids, citations, fills or sources.
+`remove_layout(group_id)` removes presentation grouping only. Overlapping
+layouts, headings/summaries in a group and edits that split a group are refused.
+Groups round-trip in report metadata and participate in snapshot/diff/rollback.
+ReportRenderer uses the usual cached readout pipeline; group content and source
+digests invalidate its cache. Optional model tools are exposed with
+`include_tools=["group_layout", "remove_layout"]`; established default tool
+lists remain unchanged while this integration is experimental.
+
+PowerPoint has **prototype** layout support: non-overlapping grids (including
+spans/named areas), proportional or fixed tracks, single-line row/column flex
+(including reverse direction, order, basis/grow/shrink), and panel header/body/
+footer composition. `auto` tracks receive equal shares. Numeric/pt lengths use
+slide points; px uses 0.75 pt, rem 12 pt, em the slide body size, and percentages
+the available axis. Responsive variants are HTML-only; slides use base sizing.
+Unsupported CSS (including minmax/calc/repeat track expressions, flex wrapping
+and advanced alignment), or content requiring pagination, emits a RuntimeWarning
+and falls back to ordinary paginated section flow **before drawing the layout**.
+The renderer's `layout_warnings` records the affected ids/reasons. Text metrics
+and table-column sizing remain approximate; no full CSS/PowerPoint parity is
+claimed. Use the HTML export for the complete responsive presentation.

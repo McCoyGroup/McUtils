@@ -4,7 +4,7 @@ Provides a CoordinateSet class that acts as a symbolic extension of np.ndarray t
 import numpy as np
 from .CoordinateSystem import CoordinateSystem, CoordinateSystemError
 from .CommonCoordinateSystems import CartesianCoordinates3D
-from .CoordinateUtils import is_multiconfig
+from .CoordinateUtils import is_multiconfig, coordinate_shape
 
 __all__ = [
     "CoordinateSet"
@@ -89,7 +89,7 @@ class CoordinateSet(np.ndarray):
         :return:
         :rtype:
         """
-        return is_multiconfig(self)
+        return is_multiconfig(self, coordinate_shape(self, self.system))
 
     def transform(self, tf):
         """Applies a transformation to the stored coordinates
@@ -182,8 +182,6 @@ class CoordinateSet(np.ndarray):
         if converter_options is None:
             converter_options = {}
         kw = dict(cops, **converter_options)
-        if self.system.coordinate_shape is None:
-            self.system.coordinate_shape = self.shape
         return self.system.jacobian(self,
                                     system,
                                     order=order,

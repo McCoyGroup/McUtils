@@ -21,6 +21,7 @@ __all__ = [
     'rot_deriv',
     'rot_deriv2',
     'cartesian_from_rad_derivatives',
+    'cartesian_from_rad_expansion',
     'dist_basis',
     'angle_basis',
     # 'dihed_bases',
@@ -63,6 +64,10 @@ __all__ = [
     "internal_conversion_function",
     "combine_coordinate_deriv_expansions",
     "internal_coordinate_tensors",
+    "constraint_expansion",
+    "ConstrainedCoordinateChart",
+    "constrained_coordinate_derivatives",
+    "constrain_coordinate_expansion",
     "inverse_internal_coordinate_tensors",
     "inverse_coordinate_solve",
     "combine_coordinate_inverse_expansions",
@@ -409,6 +414,35 @@ class _dumb_comps_wrapper:
         :type comp: Any
         """
         self.comp = comp
+def cartesian_from_rad_expansion(xa, xb, xc, r, a=None, d=None, order=None):
+    """Place one atom from full reference/scalar jets in any input domain.
+
+    This is the analytic jet counterpart of ``cartesian_from_rad``. All inputs
+    include their values and use shared batch axes and input-first derivatives.
+    It reuses the vector/product chain rules and Gaussian torsion convention.
+    It is used only when Cartesian coordinates are explicitly requested.
+    """
+    if order is None:
+        order = max(map(len, (xa, xb, xc, r))) - 1
+    def trig(jet, sine):
+        cycle = (np.sin, np.cos, lambda x: -np.sin(x), lambda x: -np.cos(x))
+        offset = 0 if sine else 1
+        return td.scalarfunc_deriv(lambda x, k: cycle[(k + offset) % 4](x), jet, order)
+    v = td.vec_norm_unit_deriv(td.subtract_expansions(xb, xa), order)[1]
+    if a is None:
+        direction = v
+    else:
+        u = td.subtract_expansions(xc, xb)
+        normal = td.vec_norm_unit_deriv(td.vec_cross_deriv(v, u, order), order)[1]
+        tangent = td.vec_cross_deriv(normal, v, order)
+        if d is not None:
+            tangent = td.subtract_expansions(td.scalarprod_deriv(trig(d, False), tangent, order),
+                                              td.scalarprod_deriv(trig(d, True), normal, order))
+        direction = td.add_expansions(td.scalarprod_deriv(trig(a, False), v, order),
+                                      td.scalarprod_deriv(trig(a, True), tangent, order))
+    return td.add_expansions(xa, td.scalarprod_deriv(r, direction, order), order=order)
+
+
 def cartesian_from_rad_derivatives(
         xa, xb, xc,
         r, a, d,
@@ -1016,6 +1050,24 @@ def disp_deriv_mat(coords, i, j, at_list, axes=None):
         `fast_proj` is off
     :rtype: tuple[np.ndarray | None, np.ndarray]
     """
+    if (fast_proj and axes is None and isinstance(i, (int, np.integer))
+            and isinstance(j, (int, np.integer)) and i != j
+            and isinstance(at_list, (tuple, list, np.ndarray))
+            and all(isinstance(a, (int, np.integer)) for a in at_list)
+            and len(set(at_list)) == len(at_list) and i in at_list and j in at_list
+            and all(0 <= a < coords.shape[-2] for a in at_list)):
+        # Scalar atom indices share the same displacement/projection stencil
+        # across the entire geometry batch. Fill its nonzero entries directly;
+        # no per-structure intersections or Jacobian-index plans are needed.
+        atoms = np.asarray(at_list, dtype=int)
+        components = np.arange(3)
+        mats = np.zeros(coords.shape[:-2] + (len(atoms), 3, 3))
+        mats[..., list(at_list).index(i), components, components] = 1.
+        mats[..., list(at_list).index(j), components, components] = -1.
+        proj = np.zeros(coords.shape + (3 * len(atoms),))
+        proj[..., atoms[:, np.newaxis], components,
+             3 * np.arange(len(atoms))[:, np.newaxis] + components] = 1.
+        return proj.reshape(coords.shape[:-2] + (3 * coords.shape[-2], 3 * len(atoms))), mats
     if not fast_proj:
         mats = np.zeros(coords.shape + (3,))
         return None, fill_disp_jacob_atom(
@@ -1485,13 +1537,18 @@ def dist_deriv(coords, i, j, /, order=1, method='expansion', fixed_atoms=None,
     """
 
     if method == 'expansion':
-        proj, (base_deriv, _) = prep_unit_vector_expansion_from_cache(
-            cache,
-            coords, j, i, [i, j],
-            order=order,
-            fixed_atoms=fixed_atoms, expand=True,
-            raise_on_failure=raise_on_failure
-        )
+        if cache is None:
+            proj, raw = prep_disp_expansion(coords, j, i, [i, j], fixed_atoms=fixed_atoms)
+            base_deriv, _ = td.vec_norm_unit_deriv(raw, order, raise_on_failure=raise_on_failure,
+                                                  return_unit_vectors=False)
+        else:
+            proj, (base_deriv, _) = prep_unit_vector_expansion_from_cache(
+                cache,
+                coords, j, i, [i, j],
+                order=order,
+                fixed_atoms=fixed_atoms, expand=True,
+                raise_on_failure=raise_on_failure
+            )
         # proj, A_expansion = prep_disp_expansion(coords, j, i, [i, j], fixed_atoms=fixed_atoms, expand=True)
         # base_deriv = td.vec_norm_unit_deriv(A_expansion, order=order)[0]
         if proj is None: return base_deriv
@@ -1552,6 +1609,20 @@ def angle_deriv(coords, i, j, k, *, order=1, method='expansion',
     if method == 'expansion':
         if expanded_vectors is None:
             expanded_vectors = [0, 1]
+        if (cache is None and fixed_atoms is None and up_vector is None and l is None
+                and set(expanded_vectors) == {0, 1}):
+            atoms = [j, i, k] if angle_ordering == 'ijk' else [i, j, k]
+            center = j if angle_ordering == 'ijk' else i
+            outside = i if angle_ordering == 'ijk' else j
+            proj, raw_A = prep_disp_expansion(coords, outside, center, atoms)
+            _, raw_B = prep_disp_expansion(coords, k, center, atoms)
+            factored = td._nca_affine_coordinates((raw_A, raw_B), order)
+            if factored is not None:
+                projection, (a, b) = factored
+                result = td.vec_angle_deriv(a, b, order)
+                result = [result[0]] + td.tensor_reexpand([projection], result[1:], order)
+                return ([result[0]] + td.tensor_reexpand([proj], result[1:])
+                        if proj is not None and reproject else result)
         if angle_ordering == 'ijk':
             proj, (A_norms, A_expansion) = prep_unit_vector_expansion_from_cache(
                 cache,
@@ -1820,6 +1891,18 @@ def dihed_deriv(coords, i, j, k, l, /, order=1, zero_thresh=None, method='expans
     if method == 'expansion':
         if expanded_vectors is None:
             expanded_vectors = [0, 1, 2]
+        if (cache is None and fixed_atoms is None and set(expanded_vectors) == {0, 1, 2}):
+            atoms = [i, j, k, l]
+            proj, raw_A = prep_disp_expansion(coords, j, i, atoms)
+            _, raw_B = prep_disp_expansion(coords, j, k, atoms)
+            _, raw_C = prep_disp_expansion(coords, l, k, atoms)
+            factored = td._nca_affine_coordinates((raw_A, raw_B, raw_C), order)
+            if factored is not None:
+                projection, (a, b, c) = factored
+                result = td.vec_dihed_deriv(a, b, c, order)
+                result = [result[0]] + td.tensor_reexpand([projection], result[1:], order)
+                return ([result[0]] + td.tensor_reexpand([proj], result[1:])
+                        if proj is not None and reproject else result)
         proj, A_expansion = prep_disp_expansion(coords, j, i, [i, j, k, l], fixed_atoms=fixed_atoms, expand=0 in expanded_vectors)
         _, (B_norms, B_expansion) = prep_unit_vector_expansion_from_cache(
             cache,
@@ -3455,6 +3538,355 @@ def internal_coordinate_tensors(coords, specs, order=None, return_inverse=False,
                                                                  )
     else:
         return base_tensors
+
+def constraint_expansion(function, coordinates, order=1, *, expansion=None, **options):
+    """Evaluate a constraint jet in a flat coordinate domain, without geometry.
+
+    A provider implements ``get_expansion(q, order=k)`` or is a callable with
+    that signature. It returns ordinary derivatives including the value.
+    Scalar, vector, and tensor outputs are flattened to a final constraint
+    axis: degree d has shape ``batch + (n_inputs,)*d + (n_constraints,)``.
+    Explicit scalar zeros represent zero derivative tensors; missing orders
+    raise. ``expansion`` accepts a previously evaluated jet without redoing work.
+    """
+    if not isinstance(order, (int, np.integer)) or order < 0:
+        raise ValueError('constraint derivative order must be a nonnegative integer')
+    coordinates = np.asarray(coordinates)
+    if coordinates.ndim < 1:
+        raise ValueError('constraint coordinates need a final input axis')
+    if expansion is None:
+        evaluator = getattr(function, 'get_expansion', function)
+        expansion = evaluator(coordinates, order=order, **options)
+    if not isinstance(expansion, (list, tuple)) or len(expansion) <= order:
+        raise ValueError('constraint provider must supply the value and every requested derivative order')
+    batch, dimension = coordinates.shape[:-1], coordinates.shape[-1]
+    value = np.asarray(expansion[0])
+    if value.ndim == 0:
+        value = np.broadcast_to(value, batch)
+    if np.iscomplexobj(value) or not np.all(np.isfinite(value)):
+        raise ValueError('constraint values must be real and finite')
+    if value.shape[:len(batch)] != batch:
+        raise ValueError('constraint value batch axes do not match the input coordinates')
+    output = value.shape[len(batch):]
+    count = math.prod(output)
+    result = [value.reshape(batch + (count,))]
+    for degree in range(1, order + 1):
+        term = expansion[degree]
+        expected = batch + (dimension,) * degree + output
+        if misc.is_zero(term):
+            if degree > 1:
+                result.append(0)
+                continue
+            term = np.zeros(expected, dtype=np.result_type(value, float))
+        else:
+            term = np.asarray(term)
+            if term.shape != expected:
+                raise ValueError(f'constraint derivative {degree} has shape {term.shape}, expected {expected}')
+        result.append(term.reshape(batch + (dimension,) * degree + (count,)))
+    return result
+
+
+def _constraint_reference_inverse(first, reference_chart, rank_tol):
+    """Factor only the fixed normal-coordinate block at the current point."""
+    batch, size, count = first.shape[:-2], first.shape[-2], first.shape[-1]
+    rank = reference_chart['constraint_rank']
+    mix = np.broadcast_to(reference_chart['constraint_mix'], batch + (count, rank))
+    normal_rows = np.broadcast_to(np.swapaxes(reference_chart['normal_basis'], -1, -2),
+                                  batch + (rank, size))
+    block = normal_rows @ first @ mix
+    if rank:
+        singular = np.linalg.svd(block, compute_uv=False)
+        if np.any(singular[..., -1] <= rank_tol * singular[..., 0]):
+            raise ValueError('constrained coordinate chart reached a singular normal block')
+        inverse = np.linalg.solve(block, np.broadcast_to(np.eye(rank), block.shape))
+    else:
+        inverse = np.empty(batch + (0, 0))
+    return mix, normal_rows, inverse
+
+
+class ConstrainedCoordinateChart:
+    """A fixed local chart with a finite lift and analytic implicit derivatives.
+
+    The reference, level values, tangent/normal bases, and coordinate metric are
+    bound once. Functions receive only the flat input domain. No Cartesian
+    values, derivatives, or numerical differentiation are used.
+    """
+
+    def __init__(self, reference, constraints, *, metric=None, rank_tol=1.e-10,
+                 constraint_tol=1.e-10, max_iterations=40, max_backtracks=20, domain=None):
+        self.reference = np.array(reference, dtype=float, copy=True)
+        if self.reference.ndim != 1 or not np.all(np.isfinite(self.reference)):
+            raise ValueError('a constrained chart needs one finite reference vector')
+        self.constraints = constraints
+        self.rank_tol, self.constraint_tol = rank_tol, constraint_tol
+        self.max_iterations, self.max_backtracks = int(max_iterations), int(max_backtracks)
+        if self.max_iterations < 1 or self.max_backtracks < 1:
+            raise ValueError('chart iteration limits must be positive')
+        self.domain = domain
+        initial = self._constraint_expansion(self.reference, 1)
+        _, self.chart = constrained_coordinate_derivatives(initial[1:], order=1,
+            metric=metric, rank_tol=rank_tol, constraint_tol=constraint_tol, return_info=True)
+        self.target = initial[0].copy()
+        self.dimension = self.chart['tangent_dimension']
+        self.reference.setflags(write=False)
+        self.target.setflags(write=False)
+
+    def _constraint_expansion(self, q, order):
+        if self.domain is not None and not np.all(self.domain(q)):
+            raise ValueError('point is outside the constrained chart coordinate domain')
+        return constraint_expansion(self.constraints, q, order=order)
+
+    def to_free(self, q, order=0):
+        """Project native proposals onto the fixed free-coordinate labels."""
+        if not isinstance(order, (int, np.integer)) or order < 0:
+            raise ValueError('chart derivative order must be nonnegative')
+        q = np.asarray(q, dtype=float)
+        if q.shape[-1] != len(self.reference):
+            raise ValueError('chart input dimension does not match the reference')
+        batch = q.shape[:-1]
+        result = [(q - self.reference) @ self.chart['forward_jacobian']]
+        if order:
+            result.append(np.broadcast_to(self.chart['forward_jacobian'],
+                                          batch + (len(self.reference), self.dimension)))
+            result += [0] * (order - 1)
+        return result
+
+    def get_expansion(self, u, order=0):
+        """Lift free coordinates, keeping every constraint at its bound value."""
+        if not isinstance(order, (int, np.integer)) or order < 0:
+            raise ValueError('chart derivative order must be nonnegative')
+        u = np.asarray(u, dtype=float)
+        if u.ndim < 1 or u.shape[-1] != self.dimension or not np.all(np.isfinite(u)):
+            raise ValueError('invalid free coordinates for the constrained chart')
+        normal = self.chart['normal_basis'].T
+        base = self.reference + u @ self.chart['tangent_basis'].T
+        lam = np.zeros(u.shape[:-1] + (normal.shape[0],))
+        q = base.copy()
+        for iteration in range(self.max_iterations + 1):
+            jet = self._constraint_expansion(q, 1)
+            residual = jet[0] - self.target
+            errors = np.max(np.abs(residual), axis=-1, initial=0.)
+            if np.all(errors <= self.constraint_tol):
+                break
+            if iteration == self.max_iterations or not normal.shape[0]:
+                raise ValueError('finite constrained lift failed to satisfy all constraint values')
+            mix, _, inverse = _constraint_reference_inverse(jet[1], self.chart, self.rank_tol)
+            step = -(residual @ mix) @ inverse if residual.ndim == 1 else -np.einsum(
+                '...m,mr,...rs->...s', residual, self.chart['constraint_mix'], inverse)
+            step = np.where((errors > self.constraint_tol)[..., None], step, 0.)
+            alpha = np.ones(errors.shape)
+            accepted = errors <= self.constraint_tol
+            for _ in range(self.max_backtracks):
+                trial_lam = lam + alpha[..., None] * step
+                trial_q = base + trial_lam @ normal
+                try:
+                    trial = self._constraint_expansion(trial_q, 0)[0] - self.target
+                    trial_error = np.max(np.abs(trial), axis=-1, initial=0.)
+                except ValueError:
+                    trial_error = np.full(errors.shape, np.inf)
+                good = accepted | (trial_error < errors) | (trial_error <= self.constraint_tol)
+                if np.all(good):
+                    lam, q = trial_lam, trial_q
+                    break
+                alpha = np.where(good, alpha, alpha / 2)
+            else:
+                raise ValueError('finite constrained lift line search failed')
+        if not order:
+            return [q]
+        if order > 1:
+            jet = self._constraint_expansion(q, order)
+        derivatives = constrained_coordinate_derivatives(jet[1:], order=order,
+            rank_tol=self.rank_tol, constraint_tol=max(self.constraint_tol, 1.e-9),
+            reference_chart=self.chart)
+        return [q] + derivatives
+
+    __call__ = get_expansion
+
+
+def constrained_coordinate_derivatives(constraints, order=None, *, metric=None,
+                                     rank_tol=1.e-10, constraint_tol=1.e-8,
+                                     return_info=False, reference_chart=None):
+    """Derivatives of a metric-normal constrained chart in any flat domain.
+
+    ``constraints`` contains derivatives ONLY, with shape
+    ``batch + (n_inputs,)*d + (n_constraints,)`` at degree d. These are ordinary
+    derivatives of constraints frozen at the reference. The returned degree-d
+    tensor has shape ``batch + (n_free,)*d + (n_inputs,)``.
+
+    One economy SVD finds the independent constraint normals. A QR completion
+    finds the free directions. Only free input slots enter higher derivatives;
+    no square augmented chart or derivatives along frozen inputs are built.
+    Every original constraint, including dependent rows, is checked at every
+    supplied order. A regular, locally constant-rank level set is assumed;
+    nonlinear inconsistencies revealed by those orders raise. Conditions hidden
+    beyond the requested order cannot be detected. Batches must have a common
+    tangent dimension. Numeric zero represents a zero higher derivative tensor.
+
+    ``metric`` is an SPD matrix (optionally batched), a positive diagonal
+    vector, or None for the identity. Returned projector tensors have input
+    axes first: a row displacement is projected by ``delta @ projector``.
+    """
+    if order is None:
+        order = len(constraints)
+    if not isinstance(order, (int, np.integer)) or order < 1 or len(constraints) < order:
+        raise ValueError('supply constraint derivatives through a positive requested order')
+    if not (np.isfinite(rank_tol) and rank_tol > 0 and np.isfinite(constraint_tol) and constraint_tol > 0):
+        raise ValueError('constraint tolerances must be positive and finite')
+    if np.iscomplexobj(constraints[0]):
+        raise ValueError('constraint derivatives must be real')
+    first = np.asarray(constraints[0], dtype=float)
+    if first.ndim < 2 or not np.all(np.isfinite(first)):
+        raise ValueError('constraint Jacobian needs finite input and output axes')
+    batch, size, count = first.shape[:-2], first.shape[-2], first.shape[-1]
+    derivatives = [first]
+    for degree, term in enumerate(constraints[1:order], 2):
+        if misc.is_zero(term):
+            derivatives.append(0)
+        else:
+            if np.iscomplexobj(term):
+                raise ValueError('constraint derivatives must be real')
+            term = np.asarray(term, dtype=float)
+            if term.shape != batch + (size,) * degree + (count,) or not np.all(np.isfinite(term)):
+                raise ValueError(f'invalid constraint derivative tensor at degree {degree}')
+            derivatives.append(term)
+    if reference_chart is not None:
+        if metric is not None:
+            raise ValueError('the metric is fixed by reference_chart')
+        rank = reference_chart['constraint_rank']
+        dimension = size - rank
+        mix, normal_rows, normal_inverse = _constraint_reference_inverse(first, reference_chart, rank_tol)
+        physical_normal = np.broadcast_to(reference_chart['normal_basis'], batch + (size, rank))
+        physical_tangent = np.broadcast_to(reference_chart['tangent_basis'], batch + (size, dimension))
+        forward = np.broadcast_to(reference_chart['forward_jacobian'], batch + (size, dimension))
+        tangent = reference_chart['scaled_tangent_basis']
+        correction_rows = normal_inverse @ normal_rows
+        tangent_rows = np.swapaxes(physical_tangent, -1, -2)
+        reverse = [tangent_rows - (tangent_rows @ first @ mix) @ correction_rows]
+        normal_rows = correction_rows
+    else:
+        identity = np.eye(size)
+        if metric is None:
+            inverse_scale = identity
+            forward_scale = identity
+        else:
+            if np.iscomplexobj(metric):
+                raise ValueError('metric must be real and positive definite')
+            metric = np.asarray(metric, dtype=float)
+            if metric.ndim == 1:
+                if metric.shape != (size,) or np.any(metric <= 0) or not np.all(np.isfinite(metric)):
+                    raise ValueError('diagonal metric must be positive and match the input dimension')
+                inverse_scale = np.diag(1 / np.sqrt(metric))
+                forward_scale = np.diag(np.sqrt(metric))
+            else:
+                if metric.shape[-2:] != (size, size) or not np.all(np.isfinite(metric)):
+                    raise ValueError('metric must be a finite SPD matrix in the input coordinates')
+                if not np.allclose(metric, np.swapaxes(metric, -1, -2), rtol=1.e-12, atol=0.):
+                    raise ValueError('metric must be symmetric positive definite')
+                try:
+                    chol = np.linalg.cholesky(metric)
+                    inverse_scale = np.swapaxes(np.linalg.solve(chol, identity), -1, -2)
+                    forward_scale = chol
+                except np.linalg.LinAlgError as exc:
+                    raise ValueError('metric must be symmetric positive definite') from exc
+        inverse_scale = np.broadcast_to(inverse_scale, batch + (size, size))
+        scaled_first = np.swapaxes(inverse_scale, -1, -2) @ first
+        if count and size:
+            normals, singular, right = np.linalg.svd(scaled_first, full_matrices=False)
+            ranks = np.sum(singular > rank_tol * singular[..., :1], axis=-1)
+            rank = int(ranks.flat[0])
+            if np.any(ranks != rank):
+                raise ValueError('constraint batch has different tangent dimensions')
+            normals = normals[..., :rank]
+            mix = np.swapaxes(right[..., :rank, :], -1, -2) / singular[..., None, :rank]
+        else:
+            rank = 0
+            normals = np.empty(batch + (size, 0))
+            mix = np.empty(batch + (count, 0))
+        if rank == size:
+            tangent = np.empty(batch + (size, 0))
+        elif rank:
+            tangent = np.linalg.qr(normals, mode='complete')[0][..., rank:]
+        else:
+            tangent = np.broadcast_to(identity, batch + (size, size))
+        dimension = size - rank
+        physical_tangent = inverse_scale @ tangent
+        physical_normal = inverse_scale @ normals
+        normal_rows = np.swapaxes(physical_normal, -1, -2)
+        reverse = [np.swapaxes(physical_tangent, -1, -2)]
+        forward = np.broadcast_to(forward_scale, batch + (size, size)) @ tangent
+    shared = len(batch)
+
+    def dot(a, b):
+        if misc.is_zero(a):
+            return 0
+        return vec_tensordot(a, b, axes=[-1, shared], shared=shared)
+
+    def correction(residual):
+        return dot(dot(residual, mix), normal_rows)
+
+    def error(term):
+        return float(np.max(np.abs(term), initial=0.))
+
+    errors = [error(reverse[0] @ first)]
+    if dimension:
+        for degree, term, residual in td._inverse_transformation_terms(
+                derivatives, reverse, int(order), correction):
+            remaining = residual + dot(term, first)
+            errors.append(error(remaining))
+            # Scale by the terms being cancelled, rather than by the number of
+            # constraints or geometries, so batches retain per-condition checks.
+            if (not np.all(np.isfinite(remaining)) or
+                    np.any(np.abs(remaining) > constraint_tol * np.maximum(1., np.abs(residual)))):
+                raise ValueError(f'constraint derivatives are singular or inconsistent at degree {degree}')
+    else:
+        reverse += [0] * (order - 1)
+        errors += [0.] * (order - 1)
+    result = [np.broadcast_to(t, batch + (dimension,) * degree + (size,))
+              for degree, t in enumerate(reverse, 1)]
+    if np.any(np.abs(reverse[0] @ first) > constraint_tol * np.maximum(1., np.max(np.abs(first), axis=-2, keepdims=True, initial=0.))):
+        raise ValueError('constraint nullspace failed its first derivative check')
+    if not return_info:
+        return result
+    info = dict(constraint_rank=rank, tangent_dimension=dimension,
+                tangent_basis=physical_tangent, scaled_tangent_basis=tangent,
+                normal_basis=physical_normal, constraint_mix=mix, forward_jacobian=forward,
+                projector=forward @ reverse[0],
+                constraint_derivative_errors=errors)
+    return result, info
+
+
+def constrain_coordinate_expansion(expansion, constraints=None, order=None, *,
+                                  transformation=None, return_info=False, **options):
+    """Express a full function jet in a constrained chart, reusing one if supplied.
+
+    ``constraints`` is the derivative-only canonical input to
+    ``constrained_coordinate_derivatives``. Alternatively ``transformation`` is
+    its derivative list or its ``(derivatives, info)`` result. Sharing that result
+    across functions avoids repeated rank decompositions and curvature work.
+    """
+    if order is None:
+        order = len(expansion) - 1
+    if not isinstance(order, (int, np.integer)) or order < 0 or len(expansion) <= order:
+        raise ValueError('function expansion must supply every requested derivative order')
+    if transformation is not None and constraints is not None:
+        raise ValueError('provide constraints or a precomputed transformation, not both')
+    if transformation is None:
+        if constraints is None:
+            raise ValueError('constraints or a precomputed transformation are required')
+        transformation = constrained_coordinate_derivatives(constraints, order=max(1, order),
+                                                            return_info=return_info, **options)
+    elif options:
+        raise TypeError('metric and rank options belong to construction of the precomputed transformation')
+    if isinstance(transformation, tuple) and len(transformation) == 2 and isinstance(transformation[1], dict):
+        transformation, info = transformation
+    else:
+        info = None
+    if len(transformation) < order:
+        raise ValueError('precomputed constrained transformation is missing derivative orders')
+    result = [expansion[0]] + (td.tensor_reexpand(transformation[:order], expansion[1:order + 1], order)
+                              if order else [])
+    return (result, info) if return_info else result
+
 
 def prep_internal_derivatives(expansion, fixed_atoms=None, fixed_coords=None, fixed_cartesians=None):
     """

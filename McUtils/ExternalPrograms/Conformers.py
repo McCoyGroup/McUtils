@@ -165,6 +165,7 @@ class DistributionDataEncoder:
         self.encoding_limits = self._encoding_limits(byte_size, pack_angles=True)
         self._initialized = False
         self._interval_cache = {}
+        self._interval_tables = {}
         self._escape_start = None
 
     def initialize(self):
@@ -367,7 +368,7 @@ class DistributionDataEncoder:
             return data
 
     @staticmethod
-    def _float_code_intervals(codes, lower, upper, forward):
+    def _float_code_intervals(codes, lower, upper, forward, *, allow_empty=False):
         """Invert a monotone code map on the ordered float64 lattice.
 
         Searching integer float keys includes ties and numerical CDF plateaus,
@@ -401,13 +402,17 @@ class DistributionDataEncoder:
             lo = np.where(below, mid, lo)
             hi = np.where(below, hi, mid - np.uint64(1))
         right = values(lo)
-        if (np.any(left > right)
-                or np.any(np.asarray(forward(left), dtype=np.uint64) != codes)
-                or np.any(np.asarray(forward(right), dtype=np.uint64) != codes)):
+        valid = ((left <= right)
+                 & (np.asarray(forward(left), dtype=np.uint64) == codes)
+                 & (np.asarray(forward(right), dtype=np.uint64) == codes))
+        if not allow_empty and not np.all(valid):
             raise ValueError("encoded coordinate has no source values in its domain")
-        return np.column_stack([left, right])
+        bounds = np.column_stack([left, right])
+        if allow_empty:
+            bounds[~valid] = np.nan
+        return bounds
 
-    def decode_intervals(self, encoded_data, packing_offset=-1, *, domain=None):
+    def decode_intervals(self, encoded_data, packing_offset=-1, *, domain=None, precompute=True):
         """Return each code's closed float64 source interval, shape ``(..., 2)``.
 
         Bounds invert the actual forward encoder, including its rounding,
@@ -416,6 +421,13 @@ class DistributionDataEncoder:
         Escape domains must be nonnegative. A disconnected escape preimage
         is rejected rather than replaced by a hull containing other codes.
         Results are cached by code, precision and source domain.
+
+        By default bounded alphabets of at most 65536 codes get a complete
+        exact lookup table on first use. This costs initialization time once
+        per encoder/mode/domain, without adding anything to encoded packets.
+        Set ``precompute=False`` for sparse one-off recovery. Wider alphabets
+        and floating escapes always use the existing sparse cache. Codes with
+        empty preimages remain errors, including in a precomputed table.
         """
         self.initialize()
         encoded = np.asarray(encoded_data, dtype=self.base_type)
@@ -443,19 +455,28 @@ class DistributionDataEncoder:
         for mode in np.unique(modes):
             inds = np.flatnonzero(modes == mode)
             unique, inverse = np.unique(codes[inds], return_inverse=True)
-            missing = [int(c) for c in unique if (int(mode), int(c), lower, upper) not in self._interval_cache]
+            maximum = {-1: full_max, 0: pack_max, -2: step_max - 1}.get(int(mode))
+            if maximum is not None and np.any(unique > maximum):
+                raise ValueError("angular code exceeds its precision")
+            table_key = (int(mode), lower, upper)
+            dense = bool(precompute and maximum is not None and maximum < 65536)
+            if dense and table_key in self._interval_tables:
+                lookup = self._interval_tables[table_key][unique.astype(np.intp)]
+                if not np.all(np.isfinite(lookup)):
+                    raise ValueError("encoded coordinate has no source values in its domain")
+                result[inds] = lookup[inverse]
+                continue
+            missing = (range(maximum + 1) if dense else
+                       [int(c) for c in unique if (int(mode), int(c), lower, upper) not in self._interval_cache])
             if missing:
                 requested = np.array(missing, dtype=self.base_type)
                 if mode in (-1, 0):
-                    maximum = full_max if mode == -1 else pack_max
-                    if np.any(requested > maximum):
-                        raise ValueError("angular code exceeds its precision")
                     bounds = self._float_code_intervals(requested, lower, upper,
-                        lambda x: self.encode(x, packing_offset=int(mode)))
+                        lambda x: self.encode(x, packing_offset=int(mode)), allow_empty=dense)
                 elif mode == -2:
                     a, b = max(lower, self.data_range[0]), min(upper, np.nextafter(self.data_range[1], -np.inf))
                     bounds = self._float_code_intervals(requested, a, b,
-                        lambda x: np.round(step_max * self.quantiles(x)).astype(self.base_type))
+                        lambda x: np.round(step_max * self.quantiles(x)).astype(self.base_type), allow_empty=dense)
                 else:
                     raw = (requested - self.base_type(step_max)).astype(self.base_type)
                     if np.any(raw.view(self.float_type) < 0):
@@ -480,9 +501,15 @@ class DistributionDataEncoder:
                         if len(pieces) != 1:
                             raise ValueError("floating escape has an empty or disconnected source interval")
                         bounds[i] = pieces[0]
-                for c, bound in zip(missing, bounds):
-                    self._interval_cache[(int(mode), c, lower, upper)] = tuple(map(float, bound))
-            lookup = np.array([self._interval_cache[(int(mode), int(c), lower, upper)] for c in unique])
+                if dense:
+                    self._interval_tables[table_key] = bounds
+                else:
+                    for c, bound in zip(missing, bounds):
+                        self._interval_cache[(int(mode), c, lower, upper)] = tuple(map(float, bound))
+            lookup = (self._interval_tables[table_key][unique.astype(np.intp)] if dense else
+                      np.array([self._interval_cache[(int(mode), int(c), lower, upper)] for c in unique]))
+            if not np.all(np.isfinite(lookup)):
+                raise ValueError("encoded coordinate has no source values in its domain")
             result[inds] = lookup[inverse]
         return result.reshape(shape + (2,))
 
@@ -875,6 +902,10 @@ class ConformerEncoder:
         Bounds are interval widths (circular widths, capped at pi, for torsions),
         rather than the original error of decoding to a bin representative.
         Solver failures propagate, with the solver's default failure policy.
+        Cartesian acceptance checks actual code intervals, not equality to an
+        optimizer-selected point. The value-only native ``placement_check``
+        defaults to ``'bounds'``, with ``placement_tolerance=1.e-10`` for
+        floating-point roundoff. Both remain configurable in constraint_options.
 
         Without sparse constraints, use ordinary Z-matrix placement and verify
         its coordinates by forwarding them through the selected encoder. No
@@ -924,7 +955,7 @@ class ConformerEncoder:
                 intervals = decoded[3]
                 restrictions = {c: {'bounds': bound} for c, bound in (intervals or {}).items()}
                 values = coordops.zmatrix_from_values(decoded[0], partial_embedding=True)
-                options = dict(tol=1.e-11)
+                options = dict(tol=1.e-11, placement_check='bounds', placement_tolerance=1.e-10)
                 if constraint_options is not None:
                     options.update(constraint_options)
                 if record_timing:
@@ -999,8 +1030,15 @@ class ConformerEncoder:
                     coords.converter_options['encoding_cells_verified'] = True
                     coords.converter_options['encoding_interval_violation'] = 0.
                 if intervals:
-                    realized = coordops.InternalSpec(list(intervals), canonicalize=False).get_expansion(
-                        np.asarray(coords), order=0, orthogonalize=False)[0]
+                    info = coords.converter_options.get('constraint_result')
+                    checked = info.get('constraint_values') if info is not None else None
+                    if checked is not None and all(c in checked for c in intervals):
+                        # These values were measured on the solver's final
+                        # Cartesian array, which the converter returns directly.
+                        realized = np.array([checked[c] for c in intervals])
+                    else:
+                        realized = coordops.InternalSpec(list(intervals), canonicalize=False).get_expansion(
+                            np.asarray(coords), order=0, orthogonalize=False)[0]
                     bounds = np.array(list(intervals.values()))
                     torsions = np.array([len(c) == 4 for c in intervals])
                     realized[torsions] += 2 * np.pi * np.round(
@@ -1008,7 +1046,7 @@ class ConformerEncoder:
                     violations = np.maximum(0., np.maximum(bounds[:, 0] - realized, realized - bounds[:, 1]))
                     # Acceptance is independent of the optimizer's failure policy.
                     # Cartesian placement and angle evaluation introduce roundoff.
-                    if np.any(violations > 1.e-10):
+                    if not np.all(np.isfinite(realized)) or np.any(violations > 1.e-10):
                         raise ValueError("Cartesian reconstruction left an encoded coordinate interval")
                     coords.converter_options['encoding_intervals'] = intervals
                     coords.converter_options['source_error_bounds'] = {

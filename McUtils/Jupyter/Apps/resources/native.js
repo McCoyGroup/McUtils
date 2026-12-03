@@ -72,7 +72,54 @@
   }
 
   // Layout children stay in place: no cloning, reparenting or innerHTML render.
-  class McuiRoot extends McuiElement {}
+  class McuiRoot extends McuiElement {
+    static watchChildren = true;
+    connect() { this._sceneObservers = new Map(); }
+    update() {
+      if (typeof ResizeObserver === 'undefined') return;
+      const figures = new Set([...this.querySelectorAll('[data-mcr-scene-size]')]
+        .filter(figure => figure.closest('mcui-root') === this));
+      for (const [figure, entry] of this._sceneObservers) {
+        if (!figures.has(figure)) { entry.dispose(); this._sceneObservers.delete(figure); }
+      }
+      for (const figure of figures) {
+        if (this._sceneObservers.has(figure)) continue;
+        const [authoredWidth, authoredHeight] = JSON.parse(figure.getAttribute('data-mcr-scene-size'));
+        if (!(authoredWidth > 0 && authoredHeight > 0)) continue;
+        let frame = null, previous = null, pendingWidth = null;
+        const observer = new ResizeObserver(entries => {
+          pendingWidth = Math.min(authoredWidth, entries[0].contentRect.width);
+          if (!(pendingWidth > 0) || pendingWidth === previous || frame !== null) return;
+          frame = requestAnimationFrame(() => {
+            frame = null;
+            if (!figure.isConnected || !(pendingWidth > 0)) return;
+            const width = pendingWidth;
+            previous = width;
+            const height = width * authoredHeight / authoredWidth;
+            for (const scene of figure.querySelectorAll('x3d')) {
+              const w = width + 'px', h = height + 'px';
+              if (scene.getAttribute('width') !== w) scene.setAttribute('width',w);
+              if (scene.getAttribute('height') !== h) scene.setAttribute('height',h);
+              // The existing X3D widget owns its scene stage and controls.
+              if (scene.parentElement !== figure) {
+                scene.parentElement.style.width = w;
+                scene.parentElement.style.height = h;
+              }
+              scene.runtime?.triggerRedraw?.();
+            }
+          });
+        });
+        observer.observe(figure);
+        this._sceneObservers.set(figure,{dispose() {
+          observer.disconnect(); if (frame !== null) cancelAnimationFrame(frame);
+        }});
+      }
+    }
+    disconnect() {
+      for (const entry of this._sceneObservers?.values() || []) entry.dispose();
+      this._sceneObservers?.clear();
+    }
+  }
   class McuiGrid extends McuiElement {}
   class McuiFlex extends McuiElement {}
   class McuiPanel extends McuiElement {}

@@ -26,7 +26,7 @@ from functools import lru_cache
 
 __all__ = ["JSVar", "JSState", "JSBinding"]
 
-_runtime_path = ContextVar('mcutils_javascript_path', default='inline')
+_runtime_path = ContextVar('mcutils_javascript_path', default='cdn')
 _offline = ContextVar('mcutils_html_offline', default=False)
 _asset_paths = ContextVar('mcutils_html_asset_paths', default=None)
 _runtime_manifest_path = 'McUtils/Jupyter/JHTML/resources/runtime.json'
@@ -184,8 +184,8 @@ class JSState:
     Scopes serialize as ``mcui-state`` WebComponents. Load the shared UI entry
     point once; its lifecycle mounts and disposes scopes automatically. Full
     HTML/Readout exports collect that library once after the interface.
-    ``javascript_path`` accepts ``'inline'`` (the default), ``'cdn'`` (the
-    verified content tag for the installed assets), or a script URL/path to
+    ``javascript_path`` accepts ``'cdn'`` (the default, using the verified content
+    tag for the installed assets), ``'inline'``, or a script URL/path to
     JHTML/resources/javascript.js and its sibling Apps resources. ``offline``
     embeds supported view dependencies such as Plotly without contacting a CDN.
     CI publishes content tags automatically; only breaking interface changes
@@ -414,7 +414,9 @@ class JSState:
                     plotly = True
                     mathjax = binding['options'].get('mathjax') or mathjax
         native = native if native_styles is None else native_styles
-        path = cls.runtime_path(elements,javascript_path)
+        path = cls.check_javascript_path(javascript_path)
+        if needed or native:
+            path = cls.runtime_path(elements,path)
         resources = []
         if native:
             if path == 'inline':

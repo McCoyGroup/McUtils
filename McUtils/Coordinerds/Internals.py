@@ -1260,6 +1260,16 @@ class InternalSpec:
             cache = {}
         selected = [c for i, c in enumerate(self.coords) if terms is None or i in terms]
         subexpansions = [None] * len(selected)
+        native = {Distance: nput.dist_vec, Angle: nput.angle_vec, Dihedral: nput.dihed_vec}
+        direct_assembly = (batch_primitives and bool(selected)
+                           and base_transformation is None and reference_internals is None
+                           and all(type(c) in native and c.forward_conversion is native[type(c)]
+                                   and len(set(c.inds)) == len(c.inds)
+                                   and all(0 <= a < coords.shape[-2] for a in c.inds)
+                                   for c in selected))
+        direct_assembly = (direct_assembly
+                           and all(sum(type(c) is primitive for c in selected) != 1 for primitive in native))
+        local_expansions = []
         if batch_primitives:
             # These native kernels broadcast over coordinate-index arrays. Keep
             # custom coordinate classes, overridden kernels and special options
@@ -1287,7 +1297,11 @@ class InternalSpec:
                     # Singular primitives retain the original coordinate order
                     # and scalar diagnostics, including native rejection rules.
                     subexpansions = [None] * len(selected)
+                    direct_assembly = False
                     break
+                if direct_assembly:
+                    local_expansions.append((positions, indices, expansion))
+                    continue
                 slots = (3 * indices[..., np.newaxis] + np.arange(3)).reshape(len(indices), -1)
                 for derivative_order in range(1, len(expansion)):
                     full = np.zeros(coords.shape[:-2] + (len(indices),)
@@ -1305,6 +1319,25 @@ class InternalSpec:
                 for j, i in enumerate(positions):
                     selection = (slice(None),) * coordinate_axis + (j,)
                     subexpansions[i] = [e[selection] for e in expansion]
+        if direct_assembly:
+            # Keep every primitive compact until its final destination. Allocate
+            # each public dense tensor once instead of padding groups and then
+            # concatenating their full-molecule copies.
+            batch = coords.shape[:-2]
+            ncart = 3 * coords.shape[-2]
+            expansion = [np.zeros(batch + (ncart,) * degree + (len(selected),),
+                                  dtype=np.result_type(*[e[degree].dtype for _, _, e in local_expansions]))
+                         for degree in range(order + 1)]
+            for positions, indices, local in local_expansions:
+                expansion[0][..., positions] = local[0]
+                slots = (3 * indices[..., np.newaxis] + np.arange(3)).reshape(len(indices), -1)
+                for degree in range(1, order + 1):
+                    coordinate_index = np.asarray(positions).reshape((len(indices),) + (1,) * degree)
+                    cartesian_index = tuple(slots.reshape(
+                        (len(indices),) + (1,) * axis + (slots.shape[-1],)
+                        + (1,) * (degree - axis - 1)) for axis in range(degree))
+                    expansion[degree][(Ellipsis,) + cartesian_index + (coordinate_index,)] = local[degree]
+            return expansion
         for i, c in enumerate(selected):
             if subexpansions[i] is None:
                 subexpansions[i] = c.get_expansion(

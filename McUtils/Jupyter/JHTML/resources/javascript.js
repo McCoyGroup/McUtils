@@ -270,6 +270,20 @@
         await globalThis.Plotly.newPlot(el, clone(data), clone(layout), ctx.options.config || {responsive: true});
         if (!active) { globalThis.Plotly.purge(el); return; }
         ready = true;
+        if (typeof ResizeObserver !== 'undefined') {
+          let frame = null;
+          const observer = new ResizeObserver(entries => {
+            if (!active || frame !== null || !entries.some(entry => entry.contentRect.width > 0 && entry.contentRect.height > 0)) return;
+            frame = requestAnimationFrame(() => {
+              frame = null;
+              if (active && el.isConnected && globalThis.Plotly.Plots?.resize) {
+                Promise.resolve(globalThis.Plotly.Plots.resize(el)).catch(ctx.fail);
+              }
+            });
+          });
+          observer.observe(el);
+          ctx.cleanup(() => { observer.disconnect(); if (frame !== null) cancelAnimationFrame(frame); });
+        }
         const click = event => {
           const point = event.points?.[0];
           if (!point) return;
