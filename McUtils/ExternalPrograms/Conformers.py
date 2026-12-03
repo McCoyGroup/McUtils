@@ -1619,7 +1619,10 @@ def _pairwise_eckart_rmsd(coords: np.ndarray, masses: np.ndarray) -> np.ndarray:
     if n <= 1:
         return np.zeros((n, n))
     r, c = np.triu_indices(n, k=1)
-    pair_rmsd = nput.eckart_rmsd(coords[r], coords[c], masses=masses, mass_weighted=True)
+    # sqrt(m_i / sum(m)) already normalizes the squared displacement sum.
+    # Suppress the further per-coordinate division by sqrt(3N).
+    pair_rmsd = nput.eckart_rmsd(coords[r], coords[c], masses=masses,
+                                 mass_weighted=True, total=True)
     rmsds = np.zeros((n, n))
     rmsds[r, c] = pair_rmsd
     rmsds[c, r] = pair_rmsd
@@ -1667,11 +1670,14 @@ def prune_conformers_by_rmsd(coords, masses=None, rmsd_cutoff: float = .025) -> 
     RMSD. No pre-alignment/embedding step is required -- the optimal
     alignment is computed per compared pair by `McUtils.Numputils.eckart_rmsd`.
 
-    :param structs: conformers of a single molecule
-    :param rmsd_cutoff: the (per-atom, mass-weighted) RMSD below which two
-        conformers are considered duplicates
-    :return: one representative `Molecule` per RMSD cluster, in their
-        original relative order
+    The metric is sqrt(sum_i m_i * |delta r_i|**2 / sum_i m_i),
+    with no additional division by the number of atoms or coordinates.
+    Atom ordering is fixed; equivalent-atom permutations are not searched.
+
+    :param coords: conformer coordinates with shape (M, N, 3)
+    :param masses: per-atom masses, shape (N,)
+    :param rmsd_cutoff: mass-weighted RMSD cutoff in the coordinate units
+    :return: representative coordinate indices, in their original order
     """
     coords = np.asanyarray(coords)
     masses = np.asanyarray(masses)
