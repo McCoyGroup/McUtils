@@ -17,6 +17,47 @@ import sys, os, numpy as np, pprint
 
 class ExternalProgramsTest(TestCase):
 
+    @validationTest
+    def test_ConformerRMSDPhysicalCutoff(self):
+        # Uniform expansion gives a known aligned mass-weighted distance.
+        coords = np.array([[-1., .1, .3], [.2, 1.7, -.4],
+                           [1.1, -.7, .9], [-.3, -.4, -1.2]])
+        masses = np.array([12., 1., 16., 14.])
+        coords -= np.average(coords, axis=0, weights=masses)
+        expanded = 1.2 * coords
+        expected = np.sqrt(np.average(np.sum((expanded-coords)**2, axis=-1), weights=masses))
+        pair = np.array([coords, expanded])
+        np.testing.assert_array_equal(
+            prune_conformers_by_rmsd(pair, masses=masses, rmsd_cutoff=.75*expected), [0, 1])
+        self.assertEqual(len(prune_conformers_by_rmsd(
+            pair, masses=masses, rmsd_cutoff=1.25*expected)), 1)
+
+
+    @validationTest
+    def test_ConformerRMSDNormalizationInvariance(self):
+        coords = np.array([[-1., .1, .3], [.2, 1.7, -.4],
+                           [1.1, -.7, .9], [-.3, -.4, -1.2]])
+        masses = np.array([12., 1., 16., 14.])
+        coords -= np.average(coords, axis=0, weights=masses)
+        pair = np.array([coords, 1.2*coords])
+        expected = np.sqrt(np.average(np.sum((pair[1]-pair[0])**2, axis=-1), weights=masses))
+        for count in (1, 3):
+            for mass_scale in (1., 1822.888):
+                keep = prune_conformers_by_rmsd(np.repeat(pair, count, axis=1),
+                    masses=np.repeat(masses*mass_scale, count), rmsd_cutoff=.75*expected)
+                np.testing.assert_array_equal(keep, [0, 1])
+
+
+    @validationTest
+    def test_ConformerRMSDRigidMotion(self):
+        coords = np.array([[-1., .1, .3], [.2, 1.7, -.4],
+                           [1.1, -.7, .9], [-.3, -.4, -1.2]])
+        rotation = np.array([[0., -1., 0.], [1., 0., 0.], [0., 0., 1.]])
+        pair = np.array([coords, coords @ rotation + [2., -3., 4.]])
+        self.assertEqual(len(prune_conformers_by_rmsd(
+            pair, masses=np.array([12., 1., 16., 14.]), rmsd_cutoff=1.e-7)), 1)
+
+
     # other format tests are covered in Psience.Molecools, don't really need here
     # api work is covered in Psience.PotentialRegistry
     @validationTest
