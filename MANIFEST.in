@@ -70,3 +70,9 @@ recursive-include McUtils/Jupyter/Apps/resources *.css *.js
 
 # Shared standalone JavaScript interaction runtime
 recursive-include McUtils/Jupyter/JHTML/resources *.js *.json
+
+# Portable demo launcher templates
+include McUtils/Scaffolding/DemoLaunch.sh
+include McUtils/Scaffolding/DemoLaunch.ps1
+include McUtils/Scaffolding/DemoLaunch.cmd
+include McUtils/Scaffolding/DEMO_INSTRUCTIONS.md
