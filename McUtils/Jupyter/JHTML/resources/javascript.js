@@ -268,6 +268,8 @@
         if (!active) return;
         paintSelection();
         await globalThis.Plotly.newPlot(el, clone(data), clone(layout), ctx.options.config || {responsive: true});
+        const frames = ctx.options.figure.frames || [];
+        if (active && frames.length) await globalThis.Plotly.addFrames(el, clone(frames));
         if (!active) { globalThis.Plotly.purge(el); return; }
         ready = true;
         if (typeof ResizeObserver !== 'undefined') {
@@ -292,6 +294,27 @@
         };
         el.on('plotly_click', click);
         ctx.cleanup(() => el.removeListener('plotly_click', click));
+        const animate = args => {
+          try {
+            // Plotly rejects the interrupted animation's Promise with undefined
+            // on Pause/seek. Consume that cancellation, preserving real errors.
+            Promise.resolve(globalThis.Plotly.animate(el, ...(args || []))).catch(error => {
+              if (error !== undefined) ctx.fail(error);
+            });
+          } catch (error) { ctx.fail(error); }
+        };
+        const button = event => {
+          if (event.menu?.name === 'mcutils-animation' && event.button?.execute === false)
+            animate(event.button.args);
+        };
+        const slider = event => {
+          if (event.interaction && event.slider?.name === 'mcutils-animation' && event.step?.execute === false)
+            animate(event.step.args);
+        };
+        el.on('plotly_buttonclicked', button);
+        el.on('plotly_sliderchange', slider);
+        ctx.cleanup(() => el.removeListener('plotly_buttonclicked', button));
+        ctx.cleanup(() => el.removeListener('plotly_sliderchange', slider));
         if (dirty) schedule();
       }).catch(ctx.fail);
   });

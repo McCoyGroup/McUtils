@@ -161,33 +161,36 @@ class CubeReadout(ReadoutAdapter):
         return structure_scene(atoms, pos, units="BohrRadius", extras=extras, caption=caption, id="view")
 
     @readout_section("slices", title="Slices")
-    def readout_slices(self, ctx, cmap="RdBu_r"):
-        """Central slices through the volume along each grid axis."""
+    def readout_slices(self, ctx, cmap=None, indices=None, **plot_options):
+        """Native ArrayPlot slices; optional indices select planes through localized fields.
+
+        Axes measure distance along grid vectors from the cube origin.
+        """
         v = self.values
         origin, axes, steps = self.grid
         lim = float(np.max(np.abs(v))) or 1.0
+        if indices is None:
+            indices = np.asarray(steps) // 2
+        if len(indices) != 3 or any(int(i) != i or not 0 <= i < n for i, n in zip(indices, steps)):
+            raise ValueError("indices must select one valid grid plane per axis")
         plots = []
         names = "ijk"
         for ax in range(3):
-            idx = steps[ax] // 2
+            idx = int(indices[ax])
             sl = np.take(v, idx, axis=ax)
             others = [a for a in range(3) if a != ax]
 
             def build(sl=sl, others=others, ax=ax):
-                from matplotlib.figure import Figure
-                from matplotlib.backends.backend_agg import FigureCanvasAgg
-                fig = Figure(figsize=(3.2, 2.8), dpi=100)
-                FigureCanvasAgg(fig)
-                a = fig.add_subplot(111)
+                from ...Plots import ArrayPlot
                 ext = [0, np.linalg.norm(axes[others[1]]) * (sl.shape[1] - 1),
                        0, np.linalg.norm(axes[others[0]]) * (sl.shape[0] - 1)]
-                im = a.imshow(sl, origin="lower", cmap=cmap, vmin=-lim, vmax=lim, extent=ext, aspect="equal")
-                a.set_xlabel(f"{names[others[1]]} (a₀)")
-                a.set_ylabel(f"{names[others[0]]} (a₀)")
-                fig.colorbar(im, ax=a, fraction=.046, pad=.04)
-                fig.tight_layout()
-                return fig
+                options = dict(origin="lower", extent=ext, vmin=-lim, vmax=lim, colorbar=True,
+                               axes_labels=[f"{names[others[1]]} (a₀)", f"{names[others[0]]} (a₀)"])
+                if cmap is not None:
+                    options["cmap"] = cmap
+                options.update(plot_options)
+                return ArrayPlot(sl, **options)
 
-            plots.append(ReadoutPlot(build, caption=f"{names[ax]} = {idx} (central plane)", id=f"slice_{names[ax]}",
+            plots.append(ReadoutPlot(build, caption=f"{names[ax]} = {idx} (grid plane)", id=f"slice_{names[ax]}",
                                      data=ArrayData(f"slice_{names[ax]}", sl, axes=tuple(names[o] for o in others))))
         return ReadoutGallery(*plots, id="planes", per_slide=3, shared_view=False)

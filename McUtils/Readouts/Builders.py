@@ -216,10 +216,6 @@ def atoms_table(ctx, atoms, coords, units="Angstroms", name="atoms", **extra_col
 # --------------------------------------------------------------------------------------------- #
 #  charts
 # --------------------------------------------------------------------------------------------- #
-_SIZE = (460, 300)
-_COLOR = "#1F4E79"
-
-
 def _label(label, unit, theme_labels=None):
     if not unit:
         return label
@@ -235,87 +231,88 @@ def _columns(x, ys, x_name, x_label, x_unit, y_names, y_label, y_unit, x_quantit
 
 
 def line_chart(x, y, x_label="x", y_label="y", x_unit=None, y_unit=None, caption=None, names=None, markers=False,
-               x_name="x", y_quantity=None, x_quantity=None, image_size=_SIZE, id=None, title=None, **plot_opts):
-    """One or more series (``y`` may be a list of arrays) against ``x``."""
-    ys = [np.asarray(y)] if np.asarray(y).ndim == 1 and not isinstance(y, (list, tuple)) else [np.asarray(v) for v in y]
+               x_name="x", y_quantity=None, x_quantity=None, image_size=None, id=None, title=None, **plot_opts):
+    """Native Plot series, retaining data and the caller's plotting theme/backend.
+
+    A one-dimensional sequence is one series, including ordinary Python lists.
+    Colors, frame, padding and size inherit McUtils.Plots defaults unless supplied.
+    """
+    values = np.asarray(y)
+    if values.ndim not in (1, 2):
+        raise ValueError("line_chart expects one series or a sequence of series")
+    ys = [values] if values.ndim == 1 else list(values)
     names = list(names) if names is not None else (["y"] if len(ys) == 1 else [f"y{i}" for i in range(len(ys))])
+    if len(names) != len(ys):
+        raise ValueError("names must have one entry per series")
     data = _columns(x, ys, x_name, x_label, x_unit, names, y_label, y_unit, x_quantity, y_quantity)
 
     def build():
-        from .. import Plots as plt
-        palette = [_COLOR, "#C55A11", "#2E7D32", "#6A1B9A", "#00838F"]
+        from ..Plots import Plot
         fig = None
         for i, v in enumerate(ys):
-            opts = dict(color=palette[i % len(palette)], image_size=list(image_size),
-                        axes_labels=[_label(x_label, x_unit), _label(y_label, y_unit)], **plot_opts)
+            opts = dict(axes_labels=[_label(x_label, x_unit), _label(y_label, y_unit)])
+            if image_size is not None:
+                opts["image_size"] = image_size
             if len(ys) > 1:
                 opts["label"] = str(names[i])
                 if i == len(ys) - 1:
                     opts["plot_legend"] = True
+            opts.update(plot_opts)
             if fig is not None:
                 opts["figure"] = fig
             if markers:
-                fig = plt.Plot(x, v, marker="o", markersize=3, **opts)
-            else:
-                fig = plt.Plot(x, v, **opts)
+                opts.setdefault("marker", "o")
+            fig = Plot(x, v, **opts)
         return fig
 
     return ReadoutPlot(build, caption=caption, data=data, id=id, title=title)
 
 
-def stick_chart(x, y, x_label="x", y_label="y", x_unit=None, y_unit=None, caption=None, image_size=_SIZE, id=None,
-                title=None, x_name="x", y_name="y", x_quantity=None, y_quantity=None):
-    """A stick spectrum (e.g. frequencies vs. intensities)."""
+def stick_chart(x, y, x_label="x", y_label="y", x_unit=None, y_unit=None, caption=None, image_size=None, id=None,
+                title=None, x_name="x", y_name="y", x_quantity=None, y_quantity=None, **plot_opts):
+    """Native StickPlot with semantic data and native plotting defaults."""
     data = _columns(x, [y], x_name, x_label, x_unit, [y_name], y_label, y_unit, x_quantity, y_quantity)
 
     def build():
-        from .. import Plots as plt
-        return plt.StickPlot(np.asarray(x), np.asarray(y), color=_COLOR, image_size=list(image_size),
-                             axes_labels=[_label(x_label, x_unit), _label(y_label, y_unit)])
+        from ..Plots import StickPlot
+        opts = dict(axes_labels=[_label(x_label, x_unit), _label(y_label, y_unit)])
+        if image_size is not None:
+            opts["image_size"] = image_size
+        opts.update(plot_opts)
+        return StickPlot(np.asarray(x), np.asarray(y), **opts)
 
     return ReadoutPlot(build, caption=caption, data=data, id=id, title=title)
 
 
-def bar_chart(labels, values, y_label="value", y_unit=None, caption=None, image_size=_SIZE, horizontal=True, id=None,
-              title=None, value_name="value"):
-    """Labelled bars (horizontal by default, for long labels such as function names)."""
+def bar_chart(labels, values, y_label="value", y_unit=None, caption=None, image_size=None, horizontal=True, id=None,
+              title=None, value_name="value", **plot_opts):
+    """Labelled native BarPlot/HorizontalBarPlot, retaining full labels in data."""
     labels = [str(l) for l in labels]
     values = np.asarray(values, dtype=float)
     data = TabularData([Column("label", np.array(labels), label="Label"),
                         Column(value_name, values, label=y_label, unit=y_unit)], name="series")
 
     def build():
-        import matplotlib
-        from matplotlib.figure import Figure
-        from matplotlib.backends.backend_agg import FigureCanvasAgg
-        h = max(2.2, .28 * len(labels) + .8) if horizontal else image_size[1] / 100
-        fig = Figure(figsize=(image_size[0] / 100 * 1.3, h), dpi=100)
-        FigureCanvasAgg(fig)
-        ax = fig.add_subplot(111)
+        from ..Plots import BarPlot, HorizontalBarPlot
         short = [l if len(l) <= 48 else "…" + l[-47:] for l in labels]
-        if horizontal:
-            ax.barh(range(len(values))[::-1], values, color=_COLOR)
-            ax.set_yticks(range(len(values))[::-1], short, fontsize=8)
-            ax.set_xlabel(_label(y_label, y_unit))
-        else:
-            ax.bar(range(len(values)), values, color=_COLOR)
-            ax.set_xticks(range(len(values)), short, rotation=45, ha="right", fontsize=8)
-            ax.set_ylabel(_label(y_label, y_unit))
-        for s in ("top", "right"):
-            ax.spines[s].set_visible(False)
-        fig.tight_layout()
+        positions = np.arange(len(values))[::-1] if horizontal else np.arange(len(values))
+        opts = dict(axes_labels=[_label(y_label, y_unit), ""] if horizontal else ["", _label(y_label, y_unit)])
+        if image_size is not None:
+            opts["image_size"] = image_size
+        opts.update(plot_opts)
+        plotter = HorizontalBarPlot if horizontal else BarPlot
+        fig = plotter(positions, values, **opts)
+        # These are backend methods, so labels are not tied to Matplotlib axes.
+        setter = fig.axes.set_yticks if horizontal else fig.axes.set_xticks
+        setter(positions, labels=short)
         return fig
 
     return ReadoutPlot(build, caption=caption, data=data, id=id, title=title)
 
 
-def level_chart(values, labels=None, y_label="value", y_unit=None, caption=None, image_size=(300, 320), id=None,
-                title=None, value_name="value"):
-    """
-    A level ladder: one horizontal line per value, at the value's height, numbered from 1 (or named by ``labels``).
-    Its data is a ``level`` column (the numbers) and ``value_name`` (the heights), plus a ``label`` column if
-    ``labels`` is given.
-    """
+def level_chart(values, labels=None, y_label="value", y_unit=None, caption=None, image_size=None, id=None,
+                title=None, value_name="value", **plot_opts):
+    """A native HorizontalLinePlot ladder with native Text labels and semantic data."""
     values = np.asarray(values, dtype=float)
     cols = [Column("level", np.arange(1, len(values) + 1), label="Level", quantity="index")]
     if labels is not None:
@@ -325,44 +322,35 @@ def level_chart(values, labels=None, y_label="value", y_unit=None, caption=None,
     data = TabularData(cols, name="series")
 
     def build():
-        from matplotlib.figure import Figure
-        from matplotlib.backends.backend_agg import FigureCanvasAgg
-        fig = Figure(figsize=(image_size[0] / 100, image_size[1] / 100), dpi=100)
-        FigureCanvasAgg(fig)
-        ax = fig.add_subplot(111)
+        from ..Plots import HorizontalLinePlot, Text
         names = labels if labels is not None else [str(i + 1) for i in range(len(values))]
-        for v, n in zip(values, names):
-            ax.hlines(v, 0.15, 0.7, color=_COLOR, linewidth=2)
-            ax.annotate(n, (0.74, v), va="center", fontsize=8)
-        ax.set_xlim(0, 1)
-        ax.set_xticks([])
-        ax.set_ylabel(_label(y_label, y_unit))
-        for s in ("top", "right", "bottom"):
-            ax.spines[s].set_visible(False)
-        fig.tight_layout()
-        return fig
+        opts = dict(axes_labels=["", _label(y_label, y_unit)], ticks=[[], None],
+                    plot_range=[(0, 1), None], epilog=[Text(n, (.74, v), verticalalignment="center") for v, n in zip(values, names)])
+        if image_size is not None:
+            opts["image_size"] = image_size
+        opts.update(plot_opts)
+        return HorizontalLinePlot([.15, .7], values, **opts)
 
     return ReadoutPlot(build, caption=caption, data=data, id=id, title=title)
 
 
-def matrix_chart(matrix, caption=None, label="value", unit=None, image_size=(360, 320), id=None, title=None,
-                 cmap="RdBu_r", symmetric=True, name="matrix"):
-    """A heatmap of a matrix; the full matrix is exported as `ArrayData`."""
+def matrix_chart(matrix, caption=None, label="value", unit=None, image_size=None, id=None, title=None,
+                 cmap=None, symmetric=True, name="matrix", **plot_opts):
+    """A native ArrayPlot heatmap; full matrix values remain in numerical exports."""
     m = np.asarray(matrix, dtype=float)
     data = ArrayData(name, m, axes=("row", "column"), label=label, unit=unit)
 
     def build():
-        from matplotlib.figure import Figure
-        from matplotlib.backends.backend_agg import FigureCanvasAgg
-        fig = Figure(figsize=(image_size[0] / 100, image_size[1] / 100), dpi=100)
-        FigureCanvasAgg(fig)
-        ax = fig.add_subplot(111)
+        from ..Plots import ArrayPlot
+        opts = dict(axes_labels=["column", "row"], colorbar={"label": _label(label, unit)})
+        if image_size is not None:
+            opts["image_size"] = image_size
+        if cmap is not None:
+            opts["cmap"] = cmap
         lim = np.nanmax(np.abs(m)) if symmetric and m.size else None
-        im = ax.imshow(m, cmap=cmap, vmin=-lim if lim else None, vmax=lim)
-        fig.colorbar(im, ax=ax, fraction=.046, pad=.04).set_label(_label(label, unit))
-        ax.set_xlabel("column")
-        ax.set_ylabel("row")
-        fig.tight_layout()
-        return fig
+        if lim:
+            opts.update(vmin=-lim, vmax=lim)
+        opts.update(plot_opts)
+        return ArrayPlot(m, **opts)
 
     return ReadoutPlot(build, caption=caption, data=data, id=id, title=title)

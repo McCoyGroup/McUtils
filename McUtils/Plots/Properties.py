@@ -2,6 +2,8 @@
 Handles all the nastiness of Matplotlib properties so that we can use a more classically python plotting method
 """
 
+import numpy as np
+
 from .. import Devutils as dev
 from .Backends import DPI_SCALING
 from .Styling import Styled, PlotLegend
@@ -893,7 +895,7 @@ class GraphicsPropertyManager:
                 self.fe_background = self.axes.get_facecolor()
             else:
                 self._background = self.figure.get_facecolor()
-        if self._background == (1.0, 1.0, 1.0, 1.0):
+        if np.shape(self._background) == (4,) and np.array_equal(self._background, (1.0, 1.0, 1.0, 1.0)):
             self._background = None
         return self._background
     @background.setter
