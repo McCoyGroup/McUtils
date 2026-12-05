@@ -1,8 +1,11 @@
 
 import os, shutil
+import json
+from pathlib import Path
 
 from .DocWalker import DocWalker
 from .Examples import ExampleEmbedder, publish_readouts
+from .Demos import DemoPortfolio
 from ..Formatters.TemplateEngine import ResourceLocator
 
 __all__ = [
@@ -34,7 +37,8 @@ class DocBuilder:
                  examples_directory=None,
                  tests_directory=None,
                  readme=None,
-                 readouts=None
+                 readouts=None,
+                 demos=None
                  ):
         """
         :param packages: list of package configs to write
@@ -51,9 +55,15 @@ class DocBuilder:
             store's directory, or a dict with ``store`` and any of ``strict``, ``lazy``, ``url_template``,
             ``stylesheet_url_template``. Nothing is executed during the documentation build.
         :type readouts: str | dict | None
+        :param demos: a demo folder or DemoPortfolio options including ``directory``.
+            By default, discover ``<root>/ci/demos`` when present; ``False`` disables
+            publication. Copy the portable demo tree into ``<target>/demos`` and
+            build its index/downloads without executing notebooks or scripts.
+        :type demos: str | os.PathLike | dict | bool | None
         """
         self.packages = packages
         self.readouts = readouts
+        self.demos = demos
         self.embedder = None
         self.config = config
         self.target = target
@@ -117,6 +127,11 @@ class DocBuilder:
         cfg = self.config_defaults.copy()
         if self.config is not None:
             cfg.update(**self.config)
+        demo_options = self.get_demo_options()
+        cfg["demo_link"] = (
+            "  - url: {}\n    title: Demos".format(json.dumps(str(cfg.get("url", "")).rstrip("/") + "/demos/"))
+            if demo_options is not None else ""
+        )
         self.config = cfg
 
         test_cfg = self.template_dir.locate(self.config_file)
@@ -205,6 +220,44 @@ class DocBuilder:
             len(self.embedder.embedded), len(problems), dest))
         return problems
 
+    def get_demo_options(self):
+        """Resolve optional portfolio inputs without writing or executing anything."""
+        if self.demos is False:
+            return None
+        default = None if self.root is None else Path(self.root) / "ci" / "demos"
+        if self.demos is None:
+            if default is None or not default.is_dir():
+                return None
+            options = {"directory": default}
+        else:
+            options = dict(self.demos) if isinstance(self.demos, dict) else {"directory": self.demos}
+        source = options.pop("directory", default)
+        if source is None:
+            raise ValueError("Demo publication requires a directory or a documentation root")
+        source = Path(source).resolve()
+        if not source.is_dir():
+            raise NotADirectoryError(source)
+        options["directory"] = source
+        return options
+
+    def finish_demos(self):
+        """Publish a self-contained demo tree beside the API documentation."""
+        options = self.get_demo_options()
+        if options is None:
+            return None
+        source = options.pop("directory")
+        destination = (Path(self.target) / "demos").resolve()
+        if source.is_relative_to(destination) or destination.is_relative_to(source):
+            raise ValueError("Demo source and publication folders must be separate")
+        shutil.copytree(source, destination, dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns(".demo", ".git", "__pycache__",
+                                                     ".ipynb_checkpoints", ".DS_Store", "*.pyc"))
+        options.setdefault("templates_directory", self.template_dir)
+        options.setdefault("title", str(self.config.get("path", self.config.get("title", "Scientific"))) + " demos")
+        DemoPortfolio(destination, **options).build()
+        print("demo portfolio published at {}".format(destination))
+        return destination
+
     def build(self):
         """
         Writes documentation layout to `self.target`
@@ -218,4 +271,5 @@ class DocBuilder:
         walker = self.load_walker()
         result = walker.write(self.packages)
         self.finish_readouts()
+        self.finish_demos()
         return result

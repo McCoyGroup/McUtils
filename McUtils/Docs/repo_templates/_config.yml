@@ -8,6 +8,7 @@ sitemap_depth: 2
 icon: assets/favicon.png
 
 links:
+{demo_link}
   - url: https://github.com/{gh_username}/{gh_repo}
     title: GitHub
   - url: https://github.com/{gh_username}/{gh_repo}/issues/new?title=Feedback

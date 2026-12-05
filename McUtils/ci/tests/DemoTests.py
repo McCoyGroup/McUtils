@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from McUtils.Scaffolding import Demo
+from McUtils.Docs import Demo
 from McUtils.Jupyter import NotebookReader
 
 implementation = inspect.getmodule(Demo)

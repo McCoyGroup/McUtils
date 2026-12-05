@@ -34,5 +34,3 @@ __all__ += exposed
 from .CLIs import *; from .CLIs import __all__ as exposed
 __all__ += exposed
 
-from .Demos import *; from .Demos import __all__ as exposed
-__all__ += exposed

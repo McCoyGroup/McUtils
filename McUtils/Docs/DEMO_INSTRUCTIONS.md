@@ -127,7 +127,7 @@ notebook writer or command-line authoring interface.
 For a predefined notebook with helpers and data, adapt this example to real paths:
 
 ```python
-from McUtils.Scaffolding import Demo
+from McUtils.Docs import Demo
 
 Demo(
     "Specific use case",
@@ -149,6 +149,173 @@ packages must be declared in `environment.yml`, including display dependencies.
 McUtils/Psience list; it also accepts named Git requirements pinned to full SHAs.
 `launcher_scripts={...}` replaces individual launcher templates when necessary.
 Use the builder's existing notebook, script, and REPL launch behavior.
+
+## Descriptions, downloads, and portfolio indices
+
+`Demo` and `DemoPortfolio` are public objects in `McUtils.Docs`. Give a demo an
+explicit `description="..."`, or supply a README whose first prose paragraph
+describes the scientific task. Leading Markdown/RST headings and blank lines are
+skipped. README filenames are matched without case sensitivity, in this order:
+`README.md`, `README.rst`, `README.txt`, `README`. Missing READMEs give an empty
+description. An explicit empty string suppresses the inferred description;
+assign `None` to infer it again. Only explicit descriptions are saved in
+`demo.json`, so an inferred description follows later README edits.
+
+For example, a `README.md` can start with:
+
+```markdown
+# Water isotope shifts
+
+Replace a hydrogen mass with deuterium and compare the vibrational frequencies
+and molecular mode animations.
+
+Further instructions and scientific background go here.
+```
+
+Load an existing demo with `Demo.from_directory("demos/water_isotope_shift")`.
+`demo.archive()` writes `demo.zip` with the entire demo folder, including its
+hidden `.demo.py` bootstrap and launchers. It excludes generated `.demo`
+environments, Git metadata, Python caches, and notebook checkpoints. An alternate
+archive path can keep downloads outside the scientific bundle. Existing archives
+are protected unless `overwrite=True` is passed.
+
+```python
+from McUtils.Docs import DemoPortfolio
+
+portfolio = DemoPortfolio(
+    "demos",
+    title="Molecular spectroscopy demos",
+    description="Explore molecular structures, vibrational models, and spectra.",
+)
+portfolio.build()
+```
+
+This discovers immediate child folders containing `demo.json`, writes
+`demos/index.html`, and creates `demos/downloads/<demo folder>/demo.zip`.
+Each card uses the demo name and description. Readout links default to sibling
+`readouts/<demo folder>.html` or `readout.html` inside the demo. A demo can set
+`readout=` to a different path, relative to its own folder, or an HTTPS URL.
+Without a readout, the card links to the notebook or script. Downloads and local
+readouts use relative, URL-encoded links, suitable for GitHub Pages project sites.
+The default index includes instructions for downloading and launching demos.
+
+Use `recursive=True` to discover demos inside grouping folders. Discovery stops
+at each demo root and skips generated environments. Alternatively, pass
+`demos=[demo_a, demo_b]` to control membership and order. Indexing reads metadata
+and files; it does not execute notebooks/scripts or prepare environments.
+
+`build("readouts/index.html")` places the index at another path relative to the
+portfolio folder and adjusts its links. Absolute output paths are also accepted.
+`build(create_archives=False)` uses available archives without creating new ones.
+`downloads_directory=None` uses each demo's existing archive or its local
+`demo.zip`; the default keeps generated archives in a separate downloads tree.
+
+### File-backed templates
+
+The default index and card are separate files alongside the Docs templates:
+
+- `templates/demo_index.html`: the complete page, styles, and launch instructions.
+- `templates/demo_card.html`: the layout of a single demo entry.
+
+`DemoPortfolio` uses the existing `McUtils.Formatters.ResourceLocator` and
+`TemplateEngine`, following the Docs template conventions. Supply a directory
+containing one or both replacement files; omitted files fall back to the bundled
+templates. A list of directories is searched in order. An explicit
+`ResourceLocator` supplies the entire search policy.
+
+```python
+portfolio = DemoPortfolio("demos", templates_directory="site_templates")
+portfolio.build()
+
+# Or select an entirely different index file:
+portfolio = DemoPortfolio("demos", index_template="site_templates/table.html")
+portfolio.build("table.html")
+```
+
+`index_template=` and `card_template=` accept resource names or existing file
+paths. Templates use the normal Docs `{field}` syntax. Double literal braces
+(`{{` and `}}`) in CSS or JavaScript. Additional keyword arguments to
+`DemoPortfolio` become index template parameters.
+
+Index fields are `title`, `description`, `demo_count`, `cards`, `demos`, and
+`empty_message`. `cards` is the already-rendered card HTML; `demos` is an ordered
+list of entry dictionaries for indices that use their own table/list layout.
+Each entry supplies `id`, `name`, `description`, `python`, `kind`, `url`,
+`readout_url`, `download_url`, `name_link`, `primary_link`, `download_link`, and
+the underlying `demo` object. Text and URL fields are HTML-escaped; the three
+link fields and `cards` contain HTML. A custom template that reads raw attributes
+from `demo` is responsible for escaping those values.
+
+For example, a minimal replacement index file is:
+
+```html
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>{title}</title>
+<h1>{title}</h1>
+<p>{description}</p>
+<main>{cards}</main>
+</html>
+```
+
+## Include portfolios in the standard documentation build
+
+Place runnable demo folders under `<repository>/ci/demos`, with their executed
+HTML and associated export assets in `ci/demos/readouts`. For example:
+
+```text
+ci/demos/
+  water_isotope_shift/
+    README.md
+    demo.json
+    demo.ipynb
+    environment.yml
+    .demo.py
+    launch.sh
+    launch.cmd
+    launch.ps1
+  readouts/
+    water_isotope_shift.html
+```
+
+When `DocBuilder(root=..., target=...)` finds `root/ci/demos`, it copies the tree
+into `target/demos` and builds the portfolio there. Generated environments,
+Git metadata, Python caches, and notebook checkpoints are excluded. The source
+demo tree is unchanged: generated indices and ZIP downloads live in the docs
+output. The documentation build does not execute the demos or install their
+dependencies; prepare the executed readouts beforehand.
+
+The standard McUtils and Psience `ci/build_docs.py` scripts already pass `root`
+and `target`, so this convention requires no additional build-script arguments.
+Pass `demos=False` to disable discovery, a different folder to select a source,
+or a dictionary to configure the native portfolio:
+
+```python
+DocBuilder(
+    # ... existing package, root, target, and config options ...
+    demos={
+        "directory": "ci/demos",
+        "title": "Molecular spectroscopy demos",
+        "recursive": True,
+        "index_template": "spectroscopy_index.html",
+    },
+).build()
+```
+
+By default, demo templates use the documentation builder's existing resource
+locator, including repository template overrides. Set `templates_directory` in
+the demo options to give the portfolio its own template search path. The demo
+source and publication folders must be separate.
+
+The standard Pages workflow builds the API docs with Jekyll, then copies
+`ci/docs/demos` into `_site/demos` before uploading the existing Pages artifact.
+This preserves the standalone HTML, styles, and scripts exactly. The repository
+documentation navigation links to `/McUtils/demos/` or `/Psience/demos/`.
+The Demos link is generated only when a demo source is present and enabled, so
+the framework and workflow changes can be merged before the demo content.
+Keep readouts and local assets within the demo tree and use relative paths so
+the published tree remains portable under either repository prefix.
 
 ## Review before delivery
 
