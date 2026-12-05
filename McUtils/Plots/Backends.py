@@ -4758,7 +4758,7 @@ class MPLFigure(GraphicsFigure):
         """
         return backend.plt.close(self.obj)
 
-    _cb_opts = ("orientation", "extendfrac", "extendrect", "drawedges", "boundaries", "spacing")
+    _cb_opts = ("orientation", "extendfrac", "extendrect", "drawedges", "boundaries", "spacing", "label")
     def create_colorbar(self, graphics, axes, norm=None, cmap=None, **kw):
         """
         **LLM Docstring**
@@ -4887,18 +4887,22 @@ class MPLFigure(GraphicsFigure):
             fg = 'none'
         return self.obj.set_facecolor(fg)
 
-    def savefig(self, file, facecolor=None, **opts):
-        """
-        **LLM Docstring**
+    def savefig(self, file, facecolor=None, svg_hashsalt=None, svg_fonttype=None, **opts):
+        """Save through the backend; optional SVG settings stay local to this export.
 
-        Save the figure to a file (matplotlib backend).
-
-        :param file: the destination file/path
-        :param facecolor: the `facecolor`
-        :param opts: extra options
+        Readouts use a unique hash salt for inline SVGs without managing Matplotlib
+        state themselves. Ordinary plotting exports retain their configured defaults.
         """
         if dev.str_is(facecolor, 'transparent'):
             facecolor = 'none'
+        settings = {}
+        if svg_hashsalt is not None:
+            settings['svg.hashsalt'] = svg_hashsalt
+        if svg_fonttype is not None:
+            settings['svg.fonttype'] = svg_fonttype
+        if settings:
+            with MPLManager.mpl_api().rc_context(settings):
+                return self.obj.savefig(file, facecolor=facecolor, **opts)
         return self.obj.savefig(file, facecolor=facecolor, **opts)
 
     def animate_frames(self, frames, export_html=True, **animation_opts):
@@ -5707,6 +5711,8 @@ class PlotlyAxes(GraphicsAxes):
         :param val: the tick locations
         :param opts: extra options
         """
+        if 'labels' in opts:
+            opts['ticktext'] = opts.pop('labels')
         if isinstance(val, self.TicksManager.FixedLocator):
             val = val.locs
         self.opts['xaxis'] = self.opts.get('xaxis', {}) | dict(
@@ -5732,6 +5738,8 @@ class PlotlyAxes(GraphicsAxes):
         :param val: the tick locations
         :param opts: extra options
         """
+        if 'labels' in opts:
+            opts['ticktext'] = opts.pop('labels')
         if isinstance(val, self.TicksManager.FixedLocator):
             val = val.locs
         self.opts['yaxis'] = self.opts.get('yaxis', {}) | dict(
@@ -6205,6 +6213,7 @@ class PlotlyFigure(GraphicsFigure):
         if layout is None:
             layout = {}
         self.layout = layout
+        self.frames = []
         if export_format is None:
             export_format = self.default_export_format
         self.export_format = export_format
@@ -6341,17 +6350,35 @@ class PlotlyFigure(GraphicsFigure):
             fg = None
         self.layout['paper_bgcolor'] = fg
 
-    def savefig(self, file, facecolor=None, **opts):
-        """
-        **LLM Docstring**
+    def savefig(self, file, facecolor=None, format=None, dpi=None, **opts):
+        """Export with Plotly's image API (Kaleido is an optional dependency).
 
-        Save the figure to a file (Plotly backend).
-
-        :param file: the destination file/path
-        :param facecolor: the `facecolor`
-        :param opts: extra options
+        Accept the common Graphics.savefig arguments without forwarding Matplotlib
+        layout keywords to Plotly. Interactive HTML uses the native frame export.
         """
-        return self.to_plotly().savefig(file, facecolor=facecolor, **opts)
+        if format is None and isinstance(file, (str, os.PathLike)):
+            format = os.path.splitext(os.fspath(file))[1].lstrip('.')
+        if not format:
+            raise ValueError("format is required when exporting to a file object")
+        if format.lower() in ('html', 'htm'):
+            html = self.to_html()
+            if isinstance(file, (str, os.PathLike)):
+                with open(file, 'w', encoding='utf-8') as stream:
+                    stream.write(html)
+            else:
+                try:
+                    file.write(html)
+                except TypeError:
+                    file.write(html.encode())
+            return file
+        for key in ('bbox_inches', 'pad_inches', 'transparent'):
+            opts.pop(key, None)
+        if dpi is not None:
+            opts['scale'] = opts.get('scale', 1) * dpi / DPI_SCALING
+        figure = self.to_plotly()
+        if facecolor is not None:
+            figure.update_layout(paper_bgcolor='rgba(0,0,0,0)' if facecolor == 'transparent' else facecolor)
+        return figure.write_image(file, format=format, **opts)
 
     @classmethod
     def _prep_layout_props(cls, layout):
@@ -6418,14 +6445,11 @@ class PlotlyFigure(GraphicsFigure):
                     margin['r'] = margin.get('r', 0) + dw/2
                 layout['margin'] = margin
         layout = self._prep_layout_props(layout)
-        fig_dict = {
-            'data':elems,
-            'annotations':annotations,
-            'layout':layout
-        }
-        # import pprint
-        # pprint.pprint(fig_dict)
-        # raise Exception(...)
+        if annotations:
+            layout['annotations'] = list(layout.get('annotations', [])) + annotations
+        fig_dict = {'data': elems, 'layout': layout}
+        if self.frames:
+            fig_dict['frames'] = self.frames
         return fig_dict
     def to_plotly(self):
         """
@@ -6436,7 +6460,11 @@ class PlotlyFigure(GraphicsFigure):
         :return: the Plotly figure
         """
         import plotly.graph_objects as go
-        return go.Figure(self.prep_dict())
+        # Keep animation arrays as ordinary JSON lists, including with Plotly
+        # versions whose numpy serializer otherwise emits binary array objects.
+        from plotly.utils import PlotlyJSONEncoder
+        spec = json.loads(json.dumps(self.prep_dict(), cls=PlotlyJSONEncoder))
+        return go.Figure(spec)
 
     split_plot_fragment = True
     embed_mathjax = True
@@ -6556,16 +6584,21 @@ class PlotlyFigure(GraphicsFigure):
         The runtime de-duplicates Plotly loading and disposes removed figures.
         """
         from ..Jupyter.JHTML import HTML, JSState
-        spec = self.prep_dict()
-        annotations = spec.pop('annotations', None)
-        if annotations:
-            spec['layout']['annotations'] = annotations
-        # Plot data may contain NaN gaps; unlike state values, Plotly encodes
-        # those as null. Use its existing serializer before the finite manifest.
-        import json
-        from plotly.utils import PlotlyJSONEncoder
-        encoded = json.dumps(spec, cls=PlotlyJSONEncoder)
+        # Normalize aliases and omit unset nested styles with Plotly's schema.
+        # Raw prep_dict traces can contain marker=None/line=None: valid Python
+        # inputs that Plotly.js cannot consume as JSON style objects.
+        encoded = self.to_plotly().to_json()
         spec = json.loads(encoded)
+        # Keep native Plotly controls, dispatching owned animation commands
+        # through the shared adapter so intentional interruptions are handled.
+        for menu in spec['layout'].get('updatemenus', []):
+            if menu.get('name') == 'mcutils-animation':
+                for button in menu.get('buttons', []):
+                    button['execute'] = False
+        for slider in spec['layout'].get('sliders', []):
+            if slider.get('name') == 'mcutils-animation':
+                for step in slider.get('steps', []):
+                    step['execute'] = False
         spec['layout'].pop('width', None)
         # A percentage width inside Readouts' inline-block figure has no
         # independent intrinsic width. Plotly alternates its paper div between
@@ -6586,6 +6619,9 @@ class PlotlyFigure(GraphicsFigure):
 
         :return: the result
         """
+        if self.frames:
+            from ..Jupyter.JHTML import JSState
+            return JSState.render_html(self.to_jhtml())
         # print(fig)
         buf = io.StringIO()
         self.to_plotly().write_html(buf, div_id=self.id,
@@ -6595,18 +6631,10 @@ class PlotlyFigure(GraphicsFigure):
         html = buf.read()
         return self.postprocess_plotly_html(html)
     def to_svg(self):
-        """
-        **LLM Docstring**
-
-        Render the figure to an SVG string.
-
-        :return: the SVG markup
-        :rtype: str
-        """
-        buf = io.StringIO()
-        self.to_plotly().savefig(buf, format='svg')
-        buf.seek(0)
-        return buf.read()
+        """Export SVG using the same native savefig/image path."""
+        buf = io.BytesIO()
+        self.savefig(buf, format='svg')
+        return buf.getvalue().decode('utf-8')
 
     @classmethod
     def get_export_script(self, id, format='svg'):
@@ -6755,16 +6783,72 @@ class PlotlyFigure(GraphicsFigure):
                             oninput=self.set_export_format_script(self.id))
             ])
         return widg
-    def animate_frames(self, frames, **animation_opts):
-        """
-        **LLM Docstring**
+    def animate_frames(self, frames, animation_duration=2, frame_duration=None, frame_labels=None,
+                       traces=None, frame_label="Frame: ", controls=True, redraw=True, **animation_opts):
+        """Animate native Plotly graphics/axes or explicit Plotly frame dictionaries.
 
-        Animate a sequence of frames (Plotly backend).
-
-        :param frames: the animation frames
-        :param animation_opts: animation options
+        Native graphics contribute trace data while preserving the base figure's
+        axes and camera. Explicit frame dictionaries may also update layout. Use
+        ``traces`` to animate selected traces over a static surface or background.
+        Durations are seconds for the full animation, or milliseconds per frame.
+        The returned native figure is directly usable in a ReadoutPlot.
         """
-        raise NotImplementedError(...)
+        frames = list(frames)
+        if not frames:
+            raise ValueError("animation needs at least one frame")
+        if frame_labels is not None and len(frame_labels) != len(frames):
+            raise ValueError("frame_labels must have one label per frame")
+        prepared = []
+        for i, frame in enumerate(frames):
+            if not isinstance(frame, PlotlyAxes) and hasattr(frame, 'figure'):
+                frame = frame.figure
+            if isinstance(frame, PlotlyFigure):
+                spec = {'data': frame.prep_dict()['data']}
+            elif isinstance(frame, PlotlyAxes):
+                spec = {'data': frame.prep_elems()}
+            elif isinstance(frame, dict):
+                spec = dict(frame)
+            elif isinstance(frame, (list, tuple)) and all(isinstance(ax, PlotlyAxes) for ax in frame):
+                spec = {'data': [trace for ax in frame for trace in ax.prep_elems()]}
+            else:
+                raise TypeError("frames must be Plotly graphics, axes, or frame dictionaries")
+            spec.pop('frames', None)
+            annotations = spec.pop('annotations', None)
+            if annotations:
+                spec['layout'] = dict(spec.get('layout', {}), annotations=annotations)
+            spec['name'] = str(spec.get('name', i))
+            if traces is not None:
+                spec.setdefault('traces', list(traces))
+            if spec.get('traces') is not None and len(spec['traces']) != len(spec.get('data', [])):
+                raise ValueError("traces must identify each updated trace")
+            prepared.append(spec)
+        names = [spec['name'] for spec in prepared]
+        if len(set(names)) != len(names):
+            raise ValueError("animation frame names must be unique")
+        from plotly.utils import PlotlyJSONEncoder
+        self.frames = json.loads(json.dumps(prepared, cls=PlotlyJSONEncoder))
+        if not any(ax.prep_elems() for ax in self.axes):
+            axis = self.axes[0] if self.axes else self.create_axes()
+            axis.elements.extend(self.frames[0].get('data', []))
+        self.layout.setdefault('uirevision', 'mcutils')
+        # Replace only controls installed by this method; preserve caller menus.
+        for key, control in getattr(self, '_animation_controls', {}).items():
+            self.layout[key] = [entry for entry in self.layout.get(key, []) if entry is not control]
+        self._animation_controls = {}
+        if controls:
+            duration = frame_duration if frame_duration is not None else 1000 * animation_duration / len(frames)
+            options = dict(mode='immediate', frame=dict(duration=duration, redraw=redraw), transition=dict(duration=0))
+            options.update(animation_opts)
+            menu = dict(name='mcutils-animation', type='buttons', buttons=[
+                dict(label='Play', method='animate', args=[None, dict(options, fromcurrent=True)]),
+                dict(label='Pause', method='animate', args=[[None], dict(mode='immediate', frame=dict(duration=0, redraw=False), transition=dict(duration=0))])])
+            labels = names if frame_labels is None else [str(label) for label in frame_labels]
+            slider = dict(name='mcutils-animation', currentvalue=dict(prefix=frame_label), steps=[
+                dict(label=label, method='animate', args=[[name], options]) for name, label in zip(names, labels)])
+            self._animation_controls = {'updatemenus': menu, 'sliders': slider}
+            for key, control in self._animation_controls.items():
+                self.layout[key] = list(self.layout.get(key, [])) + [control]
+        return self
 class PlotlyBackend(GraphicsBackend):
     Figure = PlotlyFigure
     def create_raw_figure(self, *args, **kwargs):

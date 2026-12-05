@@ -245,7 +245,7 @@ class OptimizationReadout(ReadoutAdapter):
         return ok, "paths are drawn for 2D problems with a function"
 
     @readout_section("paths", title="Paths", available="_has_2d")
-    def readout_paths(self, ctx, padding=.25, resolution=120, levels=25):
+    def readout_paths(self, ctx, padding=.25, resolution=120, levels=25, **plot_options):
         """Optimization paths (or the chain) over contours of the function."""
         r = self.run
         if r.kind == "chain":
@@ -262,23 +262,16 @@ class OptimizationReadout(ReadoutAdapter):
         Z = r.evaluate(np.stack([X, Y], -1).reshape(-1, 2)).reshape(X.shape)
 
         def build():
-            from matplotlib.figure import Figure
-            from matplotlib.backends.backend_agg import FigureCanvasAgg
-            fig = Figure(figsize=(5.2, 4.0), dpi=100)
-            FigureCanvasAgg(fig)
-            ax = fig.add_subplot(111)
+            from ...Plots import ContourPlot, Plot, ScatterPlot, ColorPalette
             zz = np.log10(Z - np.nanmin(Z) + 1e-3) if np.nanmax(Z) - np.nanmin(Z) > 50 else Z
-            ax.contourf(X, Y, zz, levels=levels, cmap="Greys_r", alpha=.55)
-            ax.contour(X, Y, zz, levels=levels, colors="white", linewidths=.3, alpha=.6)
-            palette = ["#1F4E79", "#C55A11", "#2E7D32", "#6A1B9A", "#00838F"]  # same order as line_chart
+            options = dict(plot_options)
+            palette = options.pop("palette", None)
+            colors = ColorPalette("default" if palette is None else palette, cycle=True)
+            fig = ContourPlot(X, Y, zz, levels=levels, axes_labels=["x0", "x1"], **options)
             for k, (p, lab) in enumerate(zip(lines, labels)):
-                c = palette[k % len(palette)]
-                ax.plot(p[:, 0], p[:, 1], "-o", color=c, ms=3, lw=1.2, label=lab)
-                ax.plot(p[-1:, 0], p[-1:, 1], "*", color=c, ms=11, mec="white", mew=.6)
-            ax.set_xlabel("x0")
-            ax.set_ylabel("x1")
-            ax.legend(fontsize=8, loc="best")
-            fig.tight_layout()
+                fig = Plot(p[:, 0], p[:, 1], figure=fig, marker="o", color=colors[k], label=lab)
+                fig = ScatterPlot(p[-1:, 0], p[-1:, 1], figure=fig, marker="*", color=colors[k])
+            fig.plot_legend = True
             return fig
 
         return ReadoutPlot(build, caption="Paths over the function (log scale when the range is large)", id="plot",
@@ -313,21 +306,15 @@ class OptimizationReadout(ReadoutAdapter):
         return r.kind == "critical_points" and getattr(r, "samples", None) is not None, "no fitted samples"
 
     @readout_section("fit", title="Fit", available="_has_samples")
-    def readout_fit(self, ctx):
+    def readout_fit(self, ctx, **plot_options):
         """The sampled values with the fitted critical points marked."""
         r = self.run
         x, y = r.samples
 
         def build():
-            from matplotlib.figure import Figure
-            from matplotlib.backends.backend_agg import FigureCanvasAgg
-            fig = Figure(figsize=(4.6, 3.2), dpi=100)
-            FigureCanvasAgg(fig)
-            ax = fig.add_subplot(111)
-            ax.plot(x, y, "o", color="#1F4E79", ms=4, label="samples")
-            ax.plot(r.points[:, 0], np.asarray(r.values).reshape(-1), "*", color="#C55A11", ms=12, label="fit")
-            ax.legend(fontsize=8)
-            fig.tight_layout()
-            return fig
+            from ...Plots import ScatterPlot
+            fig = ScatterPlot(x, y, label="samples", axes_labels=["x", "f"], **plot_options)
+            return ScatterPlot(r.points[:, 0], np.asarray(r.values).reshape(-1), figure=fig,
+                               marker="*", label="fit", plot_legend=True)
 
         return ReadoutPlot(build, id="plot", data=TabularData([Column("x", x), Column("y", y)], name="samples"))

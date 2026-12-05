@@ -377,8 +377,8 @@ class PlaceholderRasterizer(ReadoutRasterizer):
 
 class SoftwareRasterizer(ReadoutRasterizer):
     """
-    Painter's-algorithm, flat-shaded render of the first frame's triangles with matplotlib's
-    Agg backend (no display, browser or GPU needed). Lights are placed relative to the camera.
+    Painter's-algorithm, flat-shaded render of the first frame's triangles through
+    McUtils.Plots Graphics/Polygon (no display, browser or GPU needed). Lights are placed relative to the camera.
     """
     name = "software"
 
@@ -393,22 +393,14 @@ class SoftwareRasterizer(ReadoutRasterizer):
         return importlib.util.find_spec("matplotlib") is not None
 
     def render(self, request):
-        from matplotlib.figure import Figure
-        from matplotlib.backends.backend_agg import FigureCanvasAgg
-        from matplotlib.collections import PolyCollection
+        from ..Plots import Graphics, Polygon
 
         view = request.view
         W, H = int(request.width), int(request.height)
         aspect = W / H
-        fig = Figure(figsize=(W / self.dpi, H / self.dpi), dpi=self.dpi)
-        FigureCanvasAgg(fig)
         bg = np.array(_rgb(request.background)) / 255
-        fig.patch.set_facecolor(bg)
-        ax = fig.add_axes([0, 0, 1, 1])
-        ax.set_axis_off()
-        ax.set_xlim(-aspect, aspect)
-        ax.set_ylim(-1, 1)
-        ax.set_facecolor(bg)
+        graphic = Graphics(image_size=(W, H), padding=0, frame=False, ticks=[[], []],
+                           plot_range=[(-aspect, aspect), (-1, 1)], background=bg)
 
         to_light = [(-view.forward + .55 * view.up - .45 * view.right, 1.0),
                     (-view.forward - .35 * view.up + .6 * view.right, .35)]
@@ -456,11 +448,12 @@ class SoftwareRasterizer(ReadoutRasterizer):
             polys = np.concatenate(polys)
             colors = np.concatenate(colors)
             order = np.argsort(-np.concatenate(depths), kind="stable")
-            pc = PolyCollection(polys[order], facecolors=colors[order], edgecolors=colors[order],
-                                linewidths=self.edge_width, antialiased=True)
-            ax.add_collection(pc)
+            Polygon(polys[order], facecolors=colors[order], edgecolors=colors[order],
+                    linewidths=self.edge_width, antialiased=True).plot(graphic)
         buf = io.BytesIO()
-        fig.savefig(buf, format="png", dpi=self.dpi, facecolor=bg)
+        graphic.prep_show()
+        graphic.figure.set_size_inches(W / self.dpi, H / self.dpi)
+        graphic.figure.savefig(buf, format="png", dpi=self.dpi, facecolor=bg)
         return buf.getvalue()
 
 

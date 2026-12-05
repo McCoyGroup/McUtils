@@ -52,9 +52,10 @@ def _resolve(obj):
 
 class ReadoutPlot(ReadoutNode):
     """
-    A 2D (or matplotlib 3D) figure: a McUtils `Graphics`/`GraphicsGrid`, a matplotlib `Figure`, or a
-    zero-argument factory returning one. HTML embeds it as inline SVG (or PNG), PowerPoint as a
-    picture. ``data`` (a `TabularData`, `ArrayData`, `FieldSet` or dict of arrays) is what gets
+    A native McUtils figure or a zero-argument factory returning one. HTML keeps
+    Plotly figures interactive (including animation frames); other backends export SVG
+    or PNG, and PowerPoint uses a picture. Existing caller-supplied figures with
+    ``savefig`` remain supported. ``data`` (a `TabularData`, `ArrayData`, `FieldSet` or dict of arrays) is what gets
     exported; the figure itself is never mined for values.
     """
     kind = "plot"
@@ -80,19 +81,14 @@ class ReadoutPlot(ReadoutNode):
             return self._cache[fmt]
         g = self.get_graphics()
         buf = io.BytesIO()
-        if hasattr(g, "savefig") and hasattr(g, "figure") and not hasattr(g, "canvas"):
-            if fmt == "svg":
-                import matplotlib
-                with matplotlib.rc_context({"svg.hashsalt": uuid.uuid4().hex}):  # unique ids per inline svg
-                    g.savefig(buf, format="svg", bbox_inches="tight")
-            else:
-                g.savefig(buf, format=fmt, bbox_inches="tight", dpi=self.dpi)
-        elif hasattr(g, "savefig"):  # a matplotlib Figure
-            import matplotlib
-            with matplotlib.rc_context({"svg.hashsalt": uuid.uuid4().hex}):
-                g.savefig(buf, format=fmt, dpi=self.dpi, bbox_inches="tight")
-        else:
+        if not hasattr(g, "savefig"):
             raise TypeError(f"don't know how to render {type(g).__name__} as {fmt}")
+        options = dict(format=fmt, bbox_inches="tight", dpi=self.dpi)
+        from ..Plots.Backends import MPLFigure
+        figure = getattr(g, "figure", g)
+        if fmt == "svg" and isinstance(figure, MPLFigure):
+            options["svg_hashsalt"] = uuid.uuid4().hex
+        g.savefig(buf, **options)
         self._cache[fmt] = buf.getvalue()
         return self._cache[fmt]
 
@@ -109,8 +105,8 @@ class ReadoutPlot(ReadoutNode):
 
 class ReadoutEquation(ReadoutNode):
     """
-    An equation: a LaTeX string or a McUtils `TeX` object. Rendered offline with matplotlib
-    mathtext (SVG in HTML, PNG in PowerPoint); the LaTeX source travels with it.
+    An equation: a LaTeX string or a McUtils `TeX` object. Rendered offline through McUtils.Plots Text and its backend
+    math rendering (SVG in HTML, PNG in PowerPoint); the LaTeX source travels with it.
     """
     kind = "equation"
 
@@ -134,15 +130,13 @@ class ReadoutEquation(ReadoutNode):
     def _render(self, fmt, dpi=200, color="black"):
         key = (fmt, dpi, color)
         if key not in self._cache:
-            from matplotlib.figure import Figure
-            from matplotlib.backends.backend_agg import FigureCanvasAgg
-            import matplotlib
-            fig = Figure(figsize=(0.01, 0.01))
-            FigureCanvasAgg(fig)
-            fig.text(0, 0, "$" + self.latex() + "$", fontsize=self.fontsize, color=color)
+            from ..Plots import Graphics, Text
+            graphic = Graphics(image_size=(1, 1), padding=0, frame=False, ticks=[[], []],
+                               plot_range=[(0, 1), (0, 1)], background="transparent")
+            Text("$" + self.latex() + "$", (0, 0), font_size=self.fontsize, color=color).plot(graphic)
             buf = io.BytesIO()
-            with matplotlib.rc_context({"svg.hashsalt": uuid.uuid4().hex, "svg.fonttype": "path"}):
-                fig.savefig(buf, format=fmt, dpi=dpi, transparent=True, bbox_inches="tight", pad_inches=0.04)
+            graphic.savefig(buf, format=fmt, dpi=dpi, transparent=True, bbox_inches="tight", pad_inches=.04,
+                            svg_hashsalt=uuid.uuid4().hex, svg_fonttype="path")
             self._cache[key] = buf.getvalue()
         return self._cache[key]
 
