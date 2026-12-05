@@ -123,7 +123,7 @@ class DemoTests(unittest.TestCase):
         custom.write_text("#!/bin/sh\n# custom @PYTHON@\n")
         root = self.build(launcher_scripts={"launch.sh": custom})
         self.assertIn("# custom 3.11", (root / "launch.sh").read_text())
-        resource = Path(implementation.__file__).with_name("DemoLaunch.ps1")
+        resource = Path(implementation.__file__).with_name("resources") / "DemoLaunch.ps1"
         self.assertEqual((root / "launch.ps1").read_text(),
                          resource.read_text().replace("@PYTHON@", "3.11"))
         self.assertIn("launch.ps1", (root / "launch.cmd").read_text())
