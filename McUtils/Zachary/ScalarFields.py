@@ -72,6 +72,102 @@ class ScalarField:
 
     __call__ = evaluate
 
+    def integrate(self, axis=None, *, method="trapezoid"):
+        """Integrate a sampled field, returning a lower-dimensional ScalarField.
+
+        ``axis=None`` integrates all grid axes and returns a scalar. An integer
+        or tuple selects grid directions to integrate out. ``trapezoid`` treats
+        samples as nodes of the bounded grid; ``sum`` treats them as equal-volume
+        voxel samples (the usual cube-density sum). Signed values stay signed.
+
+        A partial integral uses physical line/area measure along the integrated
+        directions. The remaining grid is expressed in an orthonormal basis of
+        their perpendicular complement. This coarea geometry preserves total
+        integrals even for oblique grids; multiplying independent axis lengths
+        would generally be wrong. ``result.integration_metadata`` records the
+        basis mapping physical coordinates to these reduced coordinates, the
+        source grid, quadrature, and measure units. ``integration_source`` retains
+        the source field, including cube metadata when available.
+
+        Only existing grid-axis directions can be integrated. Oblique affine
+        grids are supported, but a new unaligned physical direction requires
+        resampling and is deliberately not accepted here. No interpolation or
+        regridding occurs: work is array quadrature plus a few small matrices
+        whose dimension is the grid dimension, not its number of samples.
+        Each integrated dimension contributes one power of ``coordinate_units``
+        to the field values. Reduced coordinates are obtained from original
+        physical coordinates by ``x @ coordinate_basis.T``.
+        """
+        import operator
+        if method not in ("trapezoid", "sum"):
+            raise ValueError("method must be 'trapezoid' or 'sum'")
+        dimension = self.values.ndim
+        if (np.iscomplexobj(self.values) or not np.all(np.isfinite(self.values))
+                or np.shape(self.axes) != (dimension, dimension)
+                or np.shape(self.origin) != (dimension,)
+                or not np.all(np.isfinite(self.axes)) or not np.all(np.isfinite(self.origin))
+                or np.linalg.matrix_rank(self.axes) != dimension):
+            raise ValueError("integration requires a finite real field on a nonsingular affine grid")
+        if isinstance(axis, (bool, np.bool_)):
+            raise ValueError("integration axes must be integer grid-axis indices")
+        if axis is None:
+            integrated = tuple(range(dimension))
+        else:
+            try:
+                requested = (operator.index(axis),)
+            except TypeError:
+                try:
+                    requested = tuple(axis)
+                except TypeError as error:
+                    raise ValueError("integration axes must be integer grid-axis indices") from error
+            integrated = []
+            for item in requested:
+                if isinstance(item, (bool, np.bool_)):
+                    raise ValueError("integration axes must be integer grid-axis indices")
+                try:
+                    item = operator.index(item)
+                except TypeError as error:
+                    raise ValueError("integration axes must be integer grid-axis indices") from error
+                if not -dimension <= item < dimension:
+                    raise ValueError("integration axis is out of range")
+                integrated.append(item % dimension)
+            if len(set(integrated)) != len(integrated):
+                raise ValueError("integration axes must be unique")
+            integrated = tuple(sorted(integrated))
+        grid = self
+        if not integrated:
+            return grid
+        values = np.asarray(grid.values, dtype=float)
+        if method == "sum":
+            values = np.sum(values, axis=integrated)
+        else:
+            trapezoid = getattr(np, 'trapezoid', None)
+            if trapezoid is None:
+                trapezoid = np.trapz
+            for index in reversed(integrated):
+                values = trapezoid(values, dx=1., axis=index)
+        if len(integrated) == dimension:
+            return float(values * grid.element_volume)
+        directions = grid.axes[list(integrated)]
+        measure = float(np.sqrt(np.linalg.det(directions @ directions.T)))
+        remaining = [i for i in range(dimension) if i not in integrated]
+        integrated_basis, _ = np.linalg.qr(directions.T, mode='reduced')
+        perpendicular = grid.axes[remaining] - (grid.axes[remaining] @ integrated_basis) @ integrated_basis.T
+        basis, triangular = np.linalg.qr(perpendicular.T, mode='reduced')
+        signs = np.where(np.diag(triangular) < 0, -1., 1.)
+        basis = (basis * signs).T
+        result = ScalarField(values * measure, origin=grid.origin @ basis.T,
+                             axes=grid.axes[remaining] @ basis.T,
+                             coordinate_units=self.coordinate_units, **grid.interpolation_opts)
+        result.integration_source = self
+        result.integration_metadata = dict(
+            axis=integrated, remaining_axis=tuple(remaining), method=method,
+            coordinate_basis=basis.tolist(), coordinate_units=self.coordinate_units,
+            measure_dimension=len(integrated), element_measure=measure,
+            source_origin=grid.origin.tolist(), source_axes=grid.axes.tolist(),
+            source_steps=list(grid.values.shape))
+        return result
+
     def require_compatible(self, other, *, atol=0., rtol=0.):
         if not isinstance(other, ScalarField):
             raise TypeError("field interpolation requires another ScalarField")
