@@ -20,6 +20,8 @@ import zipfile
 
 __all__ = ["Demo", "DemoPortfolio"]
 
+_RESOURCE_DIRECTORY = Path(__file__).with_name("resources")
+
 
 class Demo:
     """Build a notebook, script, or REPL demo with portable launchers.
@@ -31,7 +33,7 @@ class Demo:
     an argv sequence with optional ``{python}`` and ``{target}`` placeholders.
     ``launcher_scripts`` maps output names (``launch.sh``, ``launch.ps1``,
     ``launch.cmd``) to replacement template paths. Omitted scripts use templates
-    alongside this module; ``@PYTHON@`` expands to the Python version preference.
+    in Docs/resources; ``@PYTHON@`` expands to the Python version preference.
     ``files`` maps demo-relative destinations to source files or directories to
     copy. Installable local packages must also appear in ``environment``'s pip
     dependencies, using their copied paths relative to the demo directory.
@@ -336,7 +338,7 @@ class Demo:
         for name in scripts:
             template = self.launcher_scripts.get(name)
             if template is None:
-                template = Path(__file__).with_name(self.default_launcher_scripts[name])
+                template = _RESOURCE_DIRECTORY / self.default_launcher_scripts[name]
             files[name] = template.read_text(encoding="utf-8").replace("@PYTHON@", self.python)
         copies = self._file_copies(directory, files)
         conflicts = [directory / name for name in files if (directory / name).exists()]
@@ -413,7 +415,7 @@ class DemoPortfolio:
         if isinstance(custom, ResourceLocator):locator = custom
         else:
             custom = [] if custom is None else [custom] if isinstance(custom, (str, os.PathLike)) else list(custom)
-            locator = ResourceLocator([[*(os.fspath(path) for path in custom), str(Path(__file__).with_name("templates"))]])
+            locator = ResourceLocator([[*(os.fspath(path) for path in custom), str(_RESOURCE_DIRECTORY / "templates")]])
         return TemplateEngine(locator)
 
     @staticmethod

@@ -24,7 +24,7 @@ class DocBuilder:
               .DocWalker.FunctionWriter, .DocWalker.MethodWriter, .DocWalker.ObjectWriter, .DocWalker.IndexWriter
     """
 
-    defaults_root = os.path.dirname(__file__)
+    defaults_root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources")
     default_config_file="_config.yml"
 
     def __init__(self,
@@ -87,7 +87,7 @@ class DocBuilder:
 
         Builds the resource search path used to locate documentation templates.
 
-        Bundled paths are rooted beside this module. When repository templates are enabled, `repo_templates` is searched before `templates`.
+        Bundled paths are rooted in Docs/resources. When repository templates are enabled, `repo_templates` is searched before `templates`.
 
         :param template_directory: an optional custom template directory or existing locator
         :type template_directory: None | str | Iterable[str] | ResourceLocator
@@ -101,7 +101,7 @@ class DocBuilder:
             template_extension = [self.default_template_extension]
             if use_repo_templates:
                 template_extension = [self.default_repo_extension] + template_extension
-            tdirs = [os.path.dirname(os.path.abspath(__file__))]
+            tdirs = [self.defaults_root]
             if template_directory is not None:
                 if isinstance(template_directory, str):
                     template_directory = [template_directory]

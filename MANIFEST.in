@@ -14,11 +14,7 @@ graft McUtils/Jupyter/JHTML/ActiveHTMLWidget
 # prune docs/build
 # prune docs/gh-pages
 # prune docs/dist
-recursive-include McUtils/Docs *.html
-recursive-include McUtils/Docs *.md
-recursive-include McUtils/Docs *.yml
-recursive-include McUtils/Docs Gemfile
-recursive-include McUtils/Docs/resources *.css *.js
+graft McUtils/Docs/resources
 
 # FFI libs
 recursive-include McUtils/Extensions/FFI *.hpp
@@ -64,6 +60,8 @@ global-exclude *.pyo
 global-exclude *.so
 global-exclude .git
 global-exclude .ipynb_checkpoints
+global-exclude .DS_Store
+global-exclude Icon?
 
 # Optional native Apps presentation backend
 recursive-include McUtils/Jupyter/Apps/resources *.css *.js
@@ -71,12 +69,3 @@ recursive-include McUtils/Jupyter/Apps/resources *.css *.js
 # Shared standalone JavaScript interaction runtime
 recursive-include McUtils/Jupyter/JHTML/resources *.js *.json
 
-# Portable demo launcher templates
-include McUtils/Docs/DemoLaunch.sh
-include McUtils/Docs/DemoLaunch.ps1
-include McUtils/Docs/DemoLaunch.cmd
-include McUtils/Docs/DEMO_INSTRUCTIONS.md
-
-# File-backed demo portfolio templates
-include McUtils/Docs/templates/demo_index.html
-include McUtils/Docs/templates/demo_card.html

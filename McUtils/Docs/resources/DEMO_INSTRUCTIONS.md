@@ -28,15 +28,14 @@ Apply these priorities when deciding what to expose, move into helpers, or omit.
 
 ## Notebook structure
 
-Start with a title, the scientific question, and a short statement of what the
-reader will calculate and see. Use Markdown headings as section markers. A useful
+Start with a title and a concise description of the calculation and model.
+Use Markdown headings as section markers. A useful
 sequence is:
 
 1. **Inputs and assumptions:** the system, parameters, units, and approximation.
 2. **Model:** the essential relationship or equations behind the calculation.
 3. **Calculation:** a short sequence of cells showing the package workflow.
 4. **Results:** targeted Readouts and the explanation needed to read them.
-5. **Interpretation:** what the results show and, when useful, one parameter to vary.
 
 Combine sections when that improves the flow. Place explanations next to the
 calculation or visual they support; avoid a long introductory theory chapter.
@@ -87,7 +86,7 @@ same Readout interface.
   related results together without making the output too wide to read normally.
 - Keep the underlying numerical data attached to plots and tables. Preserve
   semantic field/column names, quantities, and canonical units; follow the
-  [Readout guidelines](../Readouts/resources/READOUT_GUIDELINES.md) when adding
+  [Readout guidelines](../../Readouts/resources/READOUT_GUIDELINES.md) when adding
   Readout content or adapters.
 - Use existing McUtils plotting and layout components. For molecular visuals,
   prefer Psience's public plotting/animation APIs with the X3D backend, preserving
@@ -110,7 +109,7 @@ derivation only when it is needed to explain the requested behavior.
 Use Markdown headings, inline mathematics, displayed equations, short lists, and
 selective emphasis. Use the package's existing alert/card components or Readout
 panels for a key assumption, limitation, observation, or takeaway. Plain Markdown
-blockquotes with labels such as **Assumption**, **Observation**, or **Try this**
+blockquotes with labels such as **Assumption** or **Observation**
 also work. Choose formatting supported by the target notebook renderer.
 
 Keep callouts selective and concise. Give a card one clear message or coherent
@@ -118,6 +117,25 @@ group of results. Put an interpretation beside its visual and support it with
 the calculated data. Do not hard-code changing numerical conclusions into prose.
 
 ## Package the demo
+
+Keep shared presentation/export helpers in the `McUtils.Docs.DemoHelpers`
+package. Import the package as a module and qualify its functions:
+
+```python
+from McUtils.Docs import DemoHelpers
+from McUtils.Readouts import line_chart
+
+report = DemoHelpers.publish(
+    "result", "Calculation results", "Model and result details.",
+    DemoHelpers.fields("Parameters", {"temperature": 298.15}),
+)
+```
+
+Use the public Readouts/Plots functions directly for functionality already
+provided there. Do not copy `demo_readouts.py` or `readout_export.py` into bundles.
+Helpers specific to one scientific calculation may stay with that demo.
+Keep the calculation, model assumptions, numerical results, and factual captions
+visible. Do not add question, exercise, or next-experiment framing sections.
 
 Prefer a notebook built from explicit `("markdown", text)` and `("code", source)`
 cells through `Demo(cells=...)`, or supply a predefined notebook through
@@ -212,7 +230,7 @@ portfolio folder and adjusts its links. Absolute output paths are also accepted.
 
 ### File-backed templates
 
-The default index and card are separate files alongside the Docs templates:
+The default index and card are separate files in `Docs/resources/templates`:
 
 - `templates/demo_index.html`: the complete page, styles, and launch instructions.
 - `templates/demo_card.html`: the layout of a single demo entry.
