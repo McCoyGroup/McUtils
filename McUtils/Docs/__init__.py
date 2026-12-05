@@ -15,3 +15,6 @@ from .Examples import *; from .Examples import __all__ as exposed
 __all__ += exposed
 from .Docstrings import *; from .Docstrings import __all__ as exposed
 __all__ += exposed
+
+from .Demos import *; from .Demos import __all__ as exposed
+__all__ += exposed

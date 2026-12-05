@@ -72,7 +72,11 @@ recursive-include McUtils/Jupyter/Apps/resources *.css *.js
 recursive-include McUtils/Jupyter/JHTML/resources *.js *.json
 
 # Portable demo launcher templates
-include McUtils/Scaffolding/DemoLaunch.sh
-include McUtils/Scaffolding/DemoLaunch.ps1
-include McUtils/Scaffolding/DemoLaunch.cmd
-include McUtils/Scaffolding/DEMO_INSTRUCTIONS.md
+include McUtils/Docs/DemoLaunch.sh
+include McUtils/Docs/DemoLaunch.ps1
+include McUtils/Docs/DemoLaunch.cmd
+include McUtils/Docs/DEMO_INSTRUCTIONS.md
+
+# File-backed demo portfolio templates
+include McUtils/Docs/templates/demo_index.html
+include McUtils/Docs/templates/demo_card.html

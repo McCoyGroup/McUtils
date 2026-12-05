@@ -5,6 +5,7 @@ distributed demo using the standard library, before either package is installed.
 """
 
 import hashlib
+import html
 import importlib
 import json
 import os
@@ -15,8 +16,9 @@ import subprocess
 import sys
 import urllib.parse
 import urllib.request
+import zipfile
 
-__all__ = ["Demo"]
+__all__ = ["Demo", "DemoPortfolio"]
 
 
 class Demo:
@@ -42,7 +44,9 @@ class Demo:
         "launch.cmd": "DemoLaunch.cmd"
     }
 
-    def __init__(self, name, *, cells=None, notebook=None, script=None,
+    readme_names = ("README.md", "README.rst", "README.txt", "README")
+
+    def __init__(self, name, *, description=None, readout=None, cells=None, notebook=None, script=None,
                  environment=None, packages=("mcutils", "psience"),
                  python="3.12", launcher=None, launcher_scripts=None, files=None):
         if sum(x is not None for x in (cells, notebook, script)) > 1:
@@ -50,6 +54,10 @@ class Demo:
         if not re.fullmatch(r"3\.\d+", python) or tuple(map(int, python.split('.'))) < (3, 11):
             raise ValueError("python must be a minor version >=3.11, such as '3.12'")
         self.name = str(name)
+        self.description = description
+        self.directory = None
+        self._readout = os.fspath(readout) if readout is not None else None
+        self._archive_file = None
         self.cells = cells
         self.notebook = notebook
         self.script = script
@@ -64,6 +72,125 @@ class Demo:
             raise ValueError("launcher_scripts keys must be launch.sh, launch.ps1, or launch.cmd")
         self.launcher_scripts = {name: Path(path).expanduser().absolute() for name, path in scripts.items()}
         self.files = {} if files is None else dict(files)
+
+    @staticmethod
+    def _first_paragraph(path):
+        """Read prose after Markdown/RST headings, retaining the paragraph's text."""
+        text = Path(path).read_text(encoding="utf-8-sig")
+        text = re.sub(r"\A---\s*\n.*?\n(?:---|\.\.\.)\s*(?:\n|$)", "", text, count=1, flags=re.S)
+        lines = text.splitlines()
+        paragraph = []
+        i = 0
+        while i < len(lines):
+            line = lines[i].strip()
+            if paragraph:
+                if not line or re.match(r"#{1,6}(?:\s|$)", line):break
+                paragraph.append(line)
+            elif not line or re.match(r"#{1,6}(?:\s|$)", line) or re.fullmatch(r"[=\-~^]{3,}",line):
+                pass
+            elif line.startswith("<!--"):
+                while "-->" not in lines[i] and i + 1 < len(lines):i += 1
+            elif i + 1 < len(lines) and re.fullmatch(r"[=\-~^]{3,}\s*", lines[i+1]):
+                i += 1
+            else:
+                paragraph.append(line)
+            i += 1
+        return " ".join(paragraph)
+
+    def _find_readme(self):
+        if self.directory is None:
+            companions = {str(name).casefold(): Path(path) for name, path in self.files.items()}
+            for name in self.readme_names:
+                path = companions.get(name.casefold())
+                if path is not None and path.is_file():return path
+        roots = [self.directory] if self.directory is not None else [
+            Path(path).parent for path in (self.notebook, self.script) if path is not None]
+        for directory in roots:
+            if not directory.is_dir():continue
+            names = {path.name.casefold(): path for path in directory.iterdir() if path.is_file()}
+            for name in self.readme_names:
+                if name.casefold() in names:return names[name.casefold()]
+        return None
+
+    @property
+    def description(self):
+        """Explicit text, or the first prose paragraph of the demo's README."""
+        if self._description is not None:return self._description
+        readme = self._find_readme()
+        return "" if readme is None else self._first_paragraph(readme)
+
+    @description.setter
+    def description(self, value):
+        if value is not None and not isinstance(value, str):raise TypeError("description must be text or None")
+        self._description = value
+
+    @property
+    def readout(self):
+        """The explicit readout, or a sibling readouts/<demo folder>.html file."""
+        if self._readout is not None:
+            if urllib.parse.urlparse(self._readout).scheme in {"http", "https"}:return self._readout
+            path = Path(self._readout)
+            return path if path.is_absolute() or self.directory is None else self.directory / path
+        if self.directory is not None:
+            for path in [self.directory.parent / "readouts" / (self.directory.name + ".html"),
+                         self.directory / "readout.html"]:
+                if path.is_file():return path
+        return None
+
+    @classmethod
+    def from_directory(cls, directory, **overrides):
+        """Load an authored demo without importing or executing its notebook/script."""
+        directory = Path(directory).resolve()
+        config = json.loads((directory / "demo.json").read_text(encoding="utf-8"))
+        if config.get("format") != 1:raise ValueError("Unsupported demo format in " + str(directory / "demo.json"))
+        target = config.get("target")
+        source = None
+        if target is not None:
+            relative = PurePosixPath(str(target).replace("\\", "/"))
+            if relative.is_absolute() or PureWindowsPath(str(target)).drive or ".." in relative.parts:
+                raise ValueError("Demo targets must remain inside their folder")
+            source = directory.joinpath(*relative.parts)
+            if not source.resolve().is_relative_to(directory) or not source.is_file():
+                raise ValueError("Missing or external demo target: " + str(source))
+        generated = {"demo.json", "environment.yml", ".demo.py", "demo.zip", *cls.default_launcher_scripts}
+        if target is not None:generated.add(PurePosixPath(str(target)).parts[0])
+        files = {path.name:path for path in directory.iterdir()
+                 if path.name not in generated | {".demo", ".git", "__pycache__", ".ipynb_checkpoints", ".DS_Store"}}
+        options = dict(description=config.get("description"), readout=config.get("readout"),
+                       notebook=source if config.get("notebook") else None,
+                       script=source if source is not None and not config.get("notebook") else None,
+                       environment=directory / "environment.yml", packages=(),
+                       python=config.get("python", "3.12"), launcher=config.get("launcher"),
+                       launcher_scripts={name:directory/name for name in cls.default_launcher_scripts if (directory/name).is_file()},
+                       files=files)
+        options.update(overrides)
+        demo = cls(config.get("name", directory.name), **options)
+        demo.directory = directory
+        return demo
+
+    def archive(self, target=None, *, overwrite=False):
+        """ZIP a written/loaded demo, including its hidden bootstrap but excluding environments."""
+        if self.directory is None:raise ValueError("Write or load the demo before archiving it")
+        directory = self.directory.resolve()
+        target = directory / "demo.zip" if target is None else Path(target).absolute()
+        if target.exists() and not overwrite:raise FileExistsError(target)
+        if target.is_symlink():raise ValueError("Archive output must not be a symbolic link")
+        excluded = {".demo", ".git", "__pycache__", ".ipynb_checkpoints", ".DS_Store"}
+        files = []
+        excluded_outputs = {target.resolve(), (directory / "demo.zip").resolve()}
+        for root, dirs, names in os.walk(directory):
+            root = Path(root)
+            dirs[:] = sorted(name for name in dirs if name not in excluded)
+            for name in [*dirs, *sorted(names)]:
+                path = root / name
+                if name in excluded or path.suffix == ".pyc" or path.resolve() in excluded_outputs:continue
+                if path.is_symlink():raise ValueError("Demo archives must contain real files: " + str(path))
+                if path.is_file():files.append(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+            for path in files:archive.write(path, directory.name + "/" + path.relative_to(directory).as_posix())
+        self._archive_file = target
+        return target
 
     def _file_copies(self, directory, generated):
         """Validate the complete copy plan before writing any authored files."""
@@ -123,7 +250,7 @@ class Demo:
                 data = json.loads(text)
             except ValueError:
                 # Existing optional YAML backend; no handwritten YAML parser.
-                from .Serializers import YAMLSerializer
+                from ..Scaffolding import YAMLSerializer
                 data = YAMLSerializer().api.safe_load(text)
         data = json.loads(json.dumps(data))  # copy caller-owned nested containers
         if not isinstance(data, dict):
@@ -190,10 +317,13 @@ class Demo:
         if launch is None:
             launch = (["{python}", "-m", "jupyterlab", "{target}"] if notebook else
                       ["{python}", "-i", "{target}"] if target else ["{python}", "-i"])
-        files["demo.json"] = json.dumps({
+        config = {
             "format": 1, "name": self.name, "python": self.python,
             "target": target, "notebook": notebook, "kernel": kernel, "launcher": launch
-        }, indent=2) + "\n"
+        }
+        if self._description is not None:config["description"] = self._description
+        if self._readout is not None:config["readout"] = self._readout
+        files["demo.json"] = json.dumps(config, indent=2) + "\n"
         # JSON is valid YAML. This keeps generated demos independent of a YAML
         # installation until a user chooses to edit this as conventional YAML.
         files["environment.yml"] = json.dumps(self._environment(notebook), indent=2) + "\n"
@@ -230,7 +360,125 @@ class Demo:
                 shutil.copytree(source, target, dirs_exist_ok=overwrite)
             else:
                 shutil.copy2(source, target)
+        self.directory = directory
         return directory
+
+
+class DemoPortfolio:
+    """Build a static index and ZIP downloads from a folder of authored demos.
+
+    Uses the same ResourceLocator/TemplateEngine conventions as Docs. Custom
+    template directories take precedence over the bundled demo_index.html and
+    demo_card.html files; either template can also be supplied as a file path.
+    No notebook/script is executed and no environment is prepared.
+    """
+
+    def __init__(self, directory, demos=None, *, title=None, description="", recursive=False,
+                 templates_directory=None, index_template="demo_index.html", card_template="demo_card.html",
+                 downloads_directory="downloads", **template_parameters):
+        self.directory = Path(directory).absolute()
+        self._demos = None if demos is None else [d if isinstance(d, Demo) else Demo.from_directory(d) for d in demos]
+        self.title = self.directory.name if title is None else str(title)
+        self.description = description
+        self.recursive = recursive
+        self.templates_directory = templates_directory
+        self.index_template = index_template
+        self.card_template = card_template
+        self.downloads_directory = downloads_directory
+        self.template_parameters = template_parameters
+
+    def discover(self):
+        """Find demo.json markers, stopping at demo roots and skipping generated environments."""
+        if not self.directory.is_dir():raise NotADirectoryError(self.directory)
+        found = []
+        for root, dirs, files in os.walk(self.directory):
+            root = Path(root)
+            dirs[:] = sorted(d for d in dirs if d not in {".demo", ".git", "__pycache__", ".ipynb_checkpoints", "downloads"}
+                             and not (root/d).is_symlink())
+            if "demo.json" in files:
+                found.append(Demo.from_directory(root))
+                dirs[:] = []
+            elif not self.recursive and root != self.directory:
+                dirs[:] = []
+        return found
+
+    @property
+    def demos(self):
+        if self._demos is None:self._demos = self.discover()
+        return self._demos
+
+    def get_template_engine(self):
+        from ..Formatters import ResourceLocator, TemplateEngine
+        custom = self.templates_directory
+        if isinstance(custom, ResourceLocator):locator = custom
+        else:
+            custom = [] if custom is None else [custom] if isinstance(custom, (str, os.PathLike)) else list(custom)
+            locator = ResourceLocator([[*(os.fspath(path) for path in custom), str(Path(__file__).with_name("templates"))]])
+        return TemplateEngine(locator)
+
+    @staticmethod
+    def _url(path, directory):
+        if isinstance(path, str) and urllib.parse.urlparse(path).scheme in {"http", "https"}:return path
+        return urllib.parse.quote(Path(os.path.relpath(Path(path).resolve(), Path(directory).resolve())).as_posix(), safe="/.-_~")
+
+    def _archive_target(self, demo):
+        if self.downloads_directory is None:return demo._archive_file or demo.directory / "demo.zip"
+        directory = Path(self.downloads_directory)
+        if not directory.is_absolute():directory = self.directory / directory
+        try:relative = demo.directory.resolve().relative_to(self.directory.resolve())
+        except ValueError:relative = Path(demo.directory.name)
+        return directory / relative / "demo.zip"
+
+    def get_demo_parameters(self, demo, target, index):
+        from ..Jupyter import JHTML
+        directory = target.parent
+        readout = demo.readout
+        if isinstance(readout, Path) and not readout.is_file():readout = None
+        source = demo.notebook or demo.script
+        url = self._url(readout, directory) if readout is not None else self._url(source, directory) if source else ""
+        archive = demo._archive_file or self._archive_target(demo)
+        download_url = self._url(archive, directory) if archive.is_file() else ""
+        primary = JHTML.Anchor("View readout" if readout is not None else "Notebook file" if demo.notebook else "Script file",
+                              href=url, cls="button primary").tostring() if url else ""
+        download = JHTML.Anchor("Download demo.zip", href=download_url, download="demo.zip", cls="button secondary").tostring() if download_url else ""
+        return dict(id="demo-"+str(index), name=html.escape(demo.name), description=html.escape(demo.description),
+                    name_link=JHTML.Anchor(demo.name, href=url).tostring() if url else html.escape(demo.name),
+                    url=html.escape(url, quote=True), readout_url=html.escape(self._url(readout,directory),quote=True) if readout is not None else "",
+                    download_url=html.escape(download_url,quote=True), primary_link=primary, download_link=download,
+                    python=demo.python, kind="Notebook" if demo.notebook else "Script" if demo.script else "Interactive Python",
+                    demo=demo)
+
+    def _render(self, engine, template, parameters):
+        path = Path(template)
+        if path.is_file():template = path.read_text(encoding="utf-8")
+        elif path.is_absolute():raise FileNotFoundError(path)
+        elif engine.locator.locate(os.fspath(template)) is None:raise FileNotFoundError(template)
+        return engine.format(os.fspath(template), **parameters)
+
+    def build(self, target=None, *, create_archives=True, overwrite=True):
+        """Write an index; relative targets are resolved inside the portfolio directory."""
+        target = self.directory / "index.html" if target is None else Path(target)
+        if not target.is_absolute():target = self.directory / target
+        if target.exists() and not overwrite:raise FileExistsError(target)
+        demos = self.demos
+        if any(demo.directory is None for demo in demos):raise ValueError("Portfolio demos must be written or loaded first")
+        archive_targets = [self._archive_target(demo).resolve() for demo in demos]
+        if len(set(archive_targets)) != len(archive_targets):raise ValueError("Demo download paths collide")
+        engine = self.get_template_engine()
+        # Validate templates before creating output archives.
+        for template in [self.index_template, self.card_template]:
+            if not Path(template).is_file() and engine.locator.locate(os.fspath(template)) is None:raise FileNotFoundError(template)
+        if create_archives:
+            for demo, archive in zip(demos,archive_targets):demo.archive(archive,overwrite=overwrite)
+        rows = [self.get_demo_parameters(demo,target,index) for index,demo in enumerate(demos)]
+        cards = "\n".join(self._render(engine,self.card_template,row) for row in rows)
+        parameters = dict(self.template_parameters, title=html.escape(self.title),
+                          description=html.escape(self.description or ""), demo_count=len(demos), demos=rows, cards=cards,
+                          empty_message="No demos found in this folder." if not demos else "")
+        text = self._render(engine,self.index_template,parameters)
+        target.parent.mkdir(parents=True,exist_ok=True)
+        target.write_text(text,encoding="utf-8")
+        return target
 
 
 def _requirement_name(requirement):

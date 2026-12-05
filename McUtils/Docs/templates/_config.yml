@@ -7,6 +7,9 @@ footer_text: >-
 sitemap_depth: 2
 icon: assets/favicon.png
 
+links:
+{demo_link}
+
 # Build settings
 markdown: kramdown
 remote_theme: McCoyGroup/finx
