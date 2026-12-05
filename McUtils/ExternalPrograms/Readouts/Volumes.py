@@ -57,6 +57,14 @@ class CubeReadout(ReadoutAdapter):
         v = d.values if hasattr(d, "values") else d.values
         return np.asarray(v, dtype=float).reshape(tuple(steps))
 
+    @property
+    def field(self):
+        from ..CubeProp import CubePropEvaluator
+        if isinstance(self.obj, CubePropEvaluator):
+            return self.obj
+        origin, axes, steps = self.grid
+        return CubePropEvaluator(origin, axes, steps, self.values, base_data=self.obj)
+
     def atoms(self):
         d = self.obj
         a = getattr(d, "atoms", None)
@@ -99,8 +107,9 @@ class CubeReadout(ReadoutAdapter):
     def readout_grid(self, ctx):
         """Grid geometry and value statistics; the full volume is exported."""
         origin, axes, steps = self.grid
-        v = self.values
-        dv = abs(np.linalg.det(axes))
+        from ...Zachary import ScalarField
+        v = np.asarray(self.values, dtype=float)
+        squared = ScalarField(v ** 2, origin=origin, axes=axes, coordinate_units="BohrRadius")
         lengths = np.linalg.norm(axes, axis=1) * (steps - 1)
         f = []
         if self.source:
@@ -117,8 +126,8 @@ class CubeReadout(ReadoutAdapter):
                         label=f"Extent ({ctx.units.target_unit('length', 'BohrRadius')})"),
               ctx.field("min", float(v.min()), label="Min value"),
               ctx.field("max", float(v.max()), label="Max value"),
-              ctx.field("integral", float(v.sum() * dv), label="∑ value × dV (a₀³)"),
-              ctx.field("integral_sq", float((v ** 2).sum() * dv), label="∑ value² × dV (a₀³)")]
+              ctx.field("integral", self.field.integrate(method="sum"), label="∑ value × dV (a₀³)"),
+              ctx.field("integral_sq", squared.integrate(method="sum"), label="∑ value² × dV (a₀³)")]
         o, ou = ctx.convert(origin, "length", "BohrRadius")
         f.append(Field("origin", ", ".join(f"{x:.4f}" for x in o), label=f"Origin ({ou})"))
         return [ReadoutFields(FieldSet(f, name="grid")),
@@ -194,3 +203,32 @@ class CubeReadout(ReadoutAdapter):
             plots.append(ReadoutPlot(build, caption=f"{names[ax]} = {idx} (grid plane)", id=f"slice_{names[ax]}",
                                      data=ArrayData(f"slice_{names[ax]}", sl, axes=tuple(names[o] for o in others))))
         return ReadoutGallery(*plots, id="planes", per_slide=3, shared_view=False)
+
+    @readout_section("projections", title="Integrated projections", default=False)
+    def readout_projections(self, ctx, axes=(0, 1, 2), method="trapezoid", cmap=None,
+                            label="Integrated field (input value × a₀)", **plot_options):
+        """Native scalar-field marginals; values include one power of the cube length unit."""
+        plots = []
+        field = self.field
+        for axis in axes:
+            projected = field.integrate(axis=axis, method=method)
+            coordinates, display_unit = ctx.convert(projected.grid_coords, "length", "BohrRadius")
+            def build(field=projected, grid=coordinates, unit=display_unit):
+                from ...Plots import ContourPlot
+                from ...Data import UnitsData
+                unit_label = UnitsData.unit_label(unit)
+                options = dict(axes_labels=[f"u₁ ({unit_label})", f"u₂ ({unit_label})"])
+                if cmap is not None:
+                    options['cmap'] = cmap
+                options.update(plot_options)
+                graphic = ContourPlot(grid[..., 0], grid[..., 1], field.values, **options)
+                graphic.add_colorbar(label=label)
+                return graphic
+            plots.append(ReadoutPlot(build, id=f"projection_{axis}",
+                caption=f"Integrated grid axis {axis}; {method} quadrature, field values × a₀. "
+                        "u₁/u₂ are orthonormal projection coordinates; their basis is exported.",
+                data=FieldSet([Field(f"projection_{axis}", projected.values),
+                               Field(f"basis_{axis}", np.asarray(projected.integration_metadata['coordinate_basis'])),
+                               Field(f"origin_{axis}", projected.origin, unit="BohrRadius"),
+                               Field(f"axes_{axis}", projected.axes, unit="BohrRadius")])))
+        return ReadoutGallery(*plots, id="integrated_planes", per_slide=3, shared_view=False)
