@@ -1,0 +1,397 @@
+{
+  "id": "readout",
+  "title": "A molecular conformer archive with selective native access",
+  "data": {
+    "ensemble_calculation": {
+      "molecules": 63,
+      "conformers": 1512,
+      "embedding_failures": 1,
+      "generation_workers": 1,
+      "generation_seconds": 24.256740333978087
+    },
+    "open_time": {
+      "x": [
+        4,
+        16,
+        63
+      ],
+      "NPZ": [
+        0.003949624951928854,
+        0.006816249806433916,
+        0.020129707641899586
+      ],
+      ".nptar": [
+        0.01566979195922613,
+        0.033946665935218334,
+        0.03629679186269641
+      ]
+    },
+    "allocation": {
+      "x": [
+        4,
+        16,
+        63
+      ],
+      "NPZ": [
+        0.128907,
+        0.812446,
+        2.028726
+      ],
+      ".nptar": [
+        0.090419,
+        0.21739,
+        0.78887
+      ]
+    },
+    "largest_archive_measured_access": {
+      "backend": [
+        "npz",
+        "nptar"
+      ],
+      "file_MB": [
+        1.253053,
+        1.26976
+      ],
+      "write_seconds": [
+        0.0033147078938782215,
+        0.0035204580053687096
+      ],
+      "open_seconds": [
+        0.020129707641899586,
+        0.03629679186269641
+      ],
+      "median_query_us": [
+        35.33298149704933,
+        40.60380160808563
+      ],
+      "p95_query_us": [
+        37.7078540623188,
+        44.18729804456234
+      ],
+      "memory_mapped_coordinates": [
+        false,
+        true
+      ]
+    },
+    "content_addressed_restart": {
+      "molecular_records": 63,
+      "filesystem_files": 253,
+      "stored_MB": 3.320943,
+      "initial_copy_seconds": 0.11211504088714719,
+      "repeat_copy_seconds": 0.021591209340840578,
+      "repeat_created_no_new_files": true,
+      "coordinate_roundtrip": "exact"
+    },
+    "molecular_records_behind_the_benchmark": {
+      "rank": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "conformer": [
+        11,
+        22,
+        17,
+        2,
+        18,
+        21,
+        12,
+        5,
+        6,
+        0,
+        4,
+        15,
+        8,
+        7,
+        9,
+        14,
+        20,
+        19,
+        23,
+        16,
+        10,
+        3,
+        13,
+        1
+      ],
+      "relative_energy": [
+        0.0,
+        1.6041881657516448,
+        4.453005452999617,
+        4.784197531422009,
+        4.973807364996303,
+        5.046524488802134,
+        5.134941552336385,
+        6.148912263557487,
+        6.574455224476623,
+        8.277323020684854,
+        8.380265510088833,
+        9.193590678042849,
+        9.743802655348102,
+        9.754393204762874,
+        10.279065266770298,
+        10.614069776263472,
+        10.614410216670347,
+        10.693181269702988,
+        11.50598308551256,
+        11.913932171907739,
+        12.342214951654697,
+        17.142529364432377,
+        25.513796568423974,
+        36.87227344099746
+      ]
+    },
+    "conformer_energies": {
+      "x": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "y": [
+        0.0,
+        1.6041881657516448,
+        4.453005452999617,
+        4.784197531422009,
+        4.973807364996303,
+        5.046524488802134,
+        5.134941552336385,
+        6.148912263557487,
+        6.574455224476623,
+        8.277323020684854,
+        8.380265510088833,
+        9.193590678042849,
+        9.743802655348102,
+        9.754393204762874,
+        10.279065266770298,
+        10.614069776263472,
+        10.614410216670347,
+        10.693181269702988,
+        11.50598308551256,
+        11.913932171907739,
+        12.342214951654697,
+        17.142529364432377,
+        25.513796568423974,
+        36.87227344099746
+      ]
+    },
+    "conformer_library": {
+      "summary": {
+        "entries": 63,
+        "backend": "NumpyTreeArchiveBackend"
+      },
+      "entries": {
+        "key": [
+          "row_35027",
+          "row_9770",
+          "row_17507",
+          "row_1100",
+          "row_4439",
+          "row_27036",
+          "row_520",
+          "row_30884"
+        ],
+        "smiles": [
+          "C=C(C(=O)O)O",
+          "C1C=CC(=O)O1",
+          "C(=CC(=O)C(=O)O)C=CO",
+          "C1=C(NC=N1)C=CC(=O)O",
+          "C1C=C2C(=CC(=O)O2)C(O1)O",
+          "CC1=CC(=O)C2CC1C2(C)C",
+          "C(C(C=CC(=O)C(=O)O)C(=O)O)C(=O)O",
+          "C1=C(C(=O)OC1=CC=CCO)C=CCO"
+        ],
+        "conformers": [
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24
+        ],
+        "lowest_energy": [
+          -0.006753026007691451,
+          -0.019278627835690433,
+          0.07149039619921506,
+          -0.04501827756686237,
+          -0.07587681651646623,
+          0.061819488459210925,
+          0.004908041561805007,
+          0.016019040801942514
+        ],
+        "window": [
+          9.206218967712422,
+          2.3295284020665267e-08,
+          8.02904005146732,
+          10.548346031426195,
+          2.020882044186704,
+          5.5384828724551607e-08,
+          7.852780623359642,
+          6.592028017700877
+        ]
+      }
+    }
+  },
+  "meta": {
+    "ensemble_calculation/molecules": {
+      "label": "molecules"
+    },
+    "ensemble_calculation/conformers": {
+      "label": "conformers"
+    },
+    "ensemble_calculation/embedding_failures": {
+      "label": "embedding failures"
+    },
+    "ensemble_calculation/generation_workers": {
+      "label": "generation workers"
+    },
+    "ensemble_calculation/generation_seconds": {
+      "label": "generation seconds"
+    },
+    "open_time/x": {
+      "label": "Molecular records"
+    },
+    "open_time/NPZ": {
+      "label": "NPZ"
+    },
+    "open_time/.nptar": {
+      "label": ".nptar"
+    },
+    "allocation/x": {
+      "label": "Molecular records"
+    },
+    "allocation/NPZ": {
+      "label": "NPZ"
+    },
+    "allocation/.nptar": {
+      "label": ".nptar"
+    },
+    "largest_archive_measured_access/backend": {
+      "label": "backend"
+    },
+    "largest_archive_measured_access/file_MB": {
+      "label": "file MB"
+    },
+    "largest_archive_measured_access/write_seconds": {
+      "label": "write seconds"
+    },
+    "largest_archive_measured_access/open_seconds": {
+      "label": "open seconds"
+    },
+    "largest_archive_measured_access/median_query_us": {
+      "label": "median query us"
+    },
+    "largest_archive_measured_access/p95_query_us": {
+      "label": "p95 query us"
+    },
+    "largest_archive_measured_access/memory_mapped_coordinates": {
+      "label": "memory mapped coordinates"
+    },
+    "content_addressed_restart/molecular_records": {
+      "label": "molecular records"
+    },
+    "content_addressed_restart/filesystem_files": {
+      "label": "filesystem files"
+    },
+    "content_addressed_restart/stored_MB": {
+      "label": "stored MB"
+    },
+    "content_addressed_restart/initial_copy_seconds": {
+      "label": "initial copy seconds"
+    },
+    "content_addressed_restart/repeat_copy_seconds": {
+      "label": "repeat copy seconds"
+    },
+    "content_addressed_restart/repeat_created_no_new_files": {
+      "label": "repeat created no new files"
+    },
+    "content_addressed_restart/coordinate_roundtrip": {
+      "label": "coordinate roundtrip"
+    },
+    "molecular_records_behind_the_benchmark/rank": {
+      "label": "Rank"
+    },
+    "molecular_records_behind_the_benchmark/conformer": {
+      "label": "Generated conformer"
+    },
+    "molecular_records_behind_the_benchmark/relative_energy": {
+      "label": "Relative energy",
+      "unit": "Kilocalories/Mole"
+    },
+    "conformer_energies/x": {
+      "label": "Conformer rank"
+    },
+    "conformer_energies/y": {
+      "label": "Relative MMFF energy (kcal/mol)"
+    },
+    "conformer_library/summary/entries": {
+      "label": "Entries",
+      "quantity": "int"
+    },
+    "conformer_library/summary/backend": {
+      "label": "Backend"
+    },
+    "conformer_library/entries/key": {
+      "label": "Key"
+    },
+    "conformer_library/entries/smiles": {
+      "label": "SMILES"
+    },
+    "conformer_library/entries/conformers": {
+      "label": "Conformers"
+    },
+    "conformer_library/entries/lowest_energy": {
+      "label": "Lowest E (Eₕ)"
+    },
+    "conformer_library/entries/window": {
+      "label": "Window (kcal/mol)"
+    },
+    "": {
+      "title": "A molecular conformer archive with selective native access",
+      "units": {}
+    }
+  }
+}

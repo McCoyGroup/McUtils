@@ -1,0 +1,3 @@
+{
+  "model": "The original PubChem-derived test corpus contains a header and 50,000 entries, including invalid structures and disconnected species. Candidates require one connected neutral C/H/N/O/S structure, 6\u201330 heavy atoms, and a nonaromatic C=C\u2013C(=O) motif. This is a structural screen; reaction feasibility and rates are not predicted. Source row indices include the header and are zero-based. Original PubChem identifiers are absent."
+}

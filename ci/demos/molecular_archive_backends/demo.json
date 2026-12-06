@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "name": "Store and query a molecular conformer archive",
+  "python": "3.11",
+  "target": "demo.ipynb",
+  "notebook": true,
+  "kernel": "python3",
+  "launcher": [
+    "{python}",
+    "-m",
+    "jupyterlab",
+    "{target}"
+  ],
+  "description": "Generate conformer ensembles for real activated-alkene candidates, compare native NPZ and memory-mapped .nptar storage, and inspect selective reads, allocation, timings and record integrity.",
+  "readout": "../readouts/molecular_archive_backends.html"
+}

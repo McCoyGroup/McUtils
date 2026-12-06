@@ -1,8 +1,11 @@
 # Use symmetry to classify water vibrations
 
-Classify water’s vibrations with symmetry operations, character tables, and molecular mode views.
+Classify water vibrations with rendered symmetry elements, character tables, and normal-mode animations.
 
-Run launch.sh (macOS/Linux) or launch.cmd (Windows), then run all notebook cells.
-Inputs are relative to this folder; bundled data: 84,690 bytes (<10 MB).
-The final cell saves ../readouts/water_symmetry.html and numerical NPZ/JSON outside the bundle.
-Package versions use full Git commit SHAs in environment.yml. First launch needs Git/internet.
+Run `sh launch.sh` (macOS/Linux) or `launch.cmd` (Windows), then run all cells of `demo.ipynb`.
+
+The HTML readout and numerical exports are written to the sibling `readouts` directory. Generated calculations and archives are written to the sibling `results` directory.
+
+Bundled input data: 84,690 bytes. Package versions are pinned by full Git commit SHA.
+
+Expected runtime: about 7 seconds on one CPU core (Linux x86-64), including imports and readout generation. Environment setup and model downloads are excluded.
