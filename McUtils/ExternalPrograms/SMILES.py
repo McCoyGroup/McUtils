@@ -313,10 +313,11 @@ def consume_smiles_supplier(supplier:SMILESSupplier, consumer, pool=None, start_
     :return: the collected results
     :rtype: list
     """
-    if pool is True:
-        pool = multiprocessing.Pool(initializer=initializer)
-    elif dev.is_int(pool):
-        pool = multiprocessing.Pool(pool, initializer=initializer)
+    if pool is True or dev.is_int(pool):
+        processes = None if pool is True else pool
+        with multiprocessing.Pool(processes, initializer=initializer) as workers:
+            return consume_smiles_supplier(supplier, consumer, pool=workers,
+                                           start_at=start_at, upto=upto)
 
     if pool is None:
         res = []
@@ -328,14 +329,17 @@ def consume_smiles_supplier(supplier:SMILESSupplier, consumer, pool=None, start_
         return res
     else:
         with supplier:
-            max_size = len(supplier) if upto is None else upto
-            offsets = supplier._offsets # TODO: gross
+            size = len(supplier)
+            start = supplier._cur if start_at is None else start_at
+            stop = size if upto is None else min(upto, size)
+            if start >= stop:
+                return []
+            offsets = supplier._offsets
             nproc = pool._processes
-            block_size = max_size // nproc
-            num_blocks = int(np.ceil(max_size / block_size))
+            block_size = max(1, (stop - start + nproc - 1) // nproc)
             block_starts_sizes = [
-                (offsets[block_size*i], min([block_size, max_size - (block_size*i+1) + 1]))
-                for i in range(num_blocks)
+                (offsets[index], min(block_size, stop - index))
+                for index in range(start, stop, block_size)
             ]
             #TODO: don't access the `_input` argument directly...
             state = supplier.to_mp_state()

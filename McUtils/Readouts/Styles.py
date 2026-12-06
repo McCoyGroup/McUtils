@@ -163,6 +163,7 @@ class ReadoutTheme:
         "scene": {
             "fov": 45, "padding": 1.15, "metres_per_unit": 0.03, "background": "white",
             "poster_scale": 2, "lighting": _STUDIO_LIGHTING,
+            "visibility_loading": True,
         },
         "html": {
             "font_scale": 1.0, "max_width": 1100, "scene_size": (460, 340),

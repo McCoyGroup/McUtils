@@ -51,6 +51,29 @@ class DemoHelpersTests(unittest.TestCase):
         self.assertIn('Energies', html)
         self.assertIn('Parameters', html)
 
+    def test_conformer_selector_preserves_geometry_and_energy_identity(self):
+        class Geometry:
+            def __init__(self, coords):self.coords=np.asarray(coords)
+            def modify(self, *, coords):return Geometry(coords)
+        molecule=Geometry(np.zeros((2,3)))
+        geometries=np.arange(18,dtype=float).reshape(3,2,3)
+        section=DemoHelpers.conformer_selector(molecule,geometries,[1.,3.,0.],
+            energy_units='Kilocalories/Mole',align=False)
+        table=section.children[0]
+        np.testing.assert_array_equal(table.data['conformer'].values,[2,0,1])
+        np.testing.assert_allclose(table.data['relative_energy'].values,[0.,1.,3.])
+        np.testing.assert_array_equal(molecule.coords,np.zeros((2,3)))
+        self.assertEqual(len(section.children),4)
+        self.assertIsNotNone(section.state)
+
+    def test_conformer_selector_rejects_missing_or_nonfinite_records(self):
+        molecule=types.SimpleNamespace(coords=np.zeros((2,3)))
+        for coords,energies in [(np.zeros((0,2,3)),[]), (np.zeros((2,2,3)),[0.]),
+                               (np.zeros((1,2,3)),[np.nan])]:
+            with self.subTest(shape=coords.shape):
+                with self.assertRaises(ValueError):
+                    DemoHelpers.conformer_selector(molecule,coords,energies)
+
     def test_publish_uses_model_context_and_exports_all_formats(self):
         bundle = self.root / 'bundle';bundle.mkdir()
         (bundle / 'demo_context.json').write_text(json.dumps({'question': 'OLD_QUESTION', 'model': 'Fixed potential and mass.', 'interpretation': 'OLD_EXERCISE'}))

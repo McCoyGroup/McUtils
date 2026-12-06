@@ -450,11 +450,15 @@ class HTMLReadoutRenderer(ReadoutRenderer):
         else:
             x3d.opts["width"] = w
             x3d.opts["height"] = h
+        # A report can contain many static and animated molecular scenes. The
+        # native viewer owns mounting, teardown and context release for each.
+        x3d.visibility_loading = bool(self.theme.get("scene.visibility_loading", True))
         self._has_scenes = True
         if self.mode == "widget":
             elem = x3d.to_widget()
-        elif getattr(x3d, 'components', ()) or x3d.has_playback():
-            # Keep component controls and their lifecycle in standalone reports.
+        elif (getattr(x3d, 'components', ()) or x3d.has_playback()
+              or getattr(x3d, 'visibility_loading', False)):
+            # Keep controls and optional visibility loading in standalone reports.
             # render_document supplies the shared X3DOM runtime in the head.
             elem = x3d.to_widget(dynamic_loading=False, include_resources=False)
         else:

@@ -14645,6 +14645,7 @@ class X3DFigure(GraphicsFigure):
                  include_view_settings_button=None,
                  recording_options=None,
                  id=None,
+                 visibility_loading=False,
                  **opts):
         """
         **LLM Docstring**
@@ -14663,6 +14664,7 @@ class X3DFigure(GraphicsFigure):
         :param version: the X3D version
         :type version: str
         :param dynamic_loading: enable dynamic scene loading
+        :param visibility_loading: load scenes while visible and unload them offscreen
         :param include_export_button: include the image-export button
         :param include_record_button: include the screen-record button
         :param include_view_settings_button: include the view-settings button
@@ -14684,6 +14686,7 @@ class X3DFigure(GraphicsFigure):
         self.shown = False
         self.recording_options = recording_options
         self.dynamic_loading = dynamic_loading
+        self.visibility_loading = visibility_loading
         self.include_export_button = include_export_button
         self.include_record_button = include_record_button
         self.include_view_settings_button = include_view_settings_button
@@ -14896,6 +14899,7 @@ class X3DFigure(GraphicsFigure):
             background=self.background,
             recording_options=self.recording_options,
             dynamic_loading=self.dynamic_loading,
+            visibility_loading=self.visibility_loading,
             include_export_button=self.include_export_button,
             include_record_button=self.include_record_button,
             include_view_settings_button=self.include_view_settings_button
@@ -16690,6 +16694,7 @@ class Mesh3DAxes(GraphicsAxes3D):
                   glow=None,
                   emit=True, **styles):
         if color is None: color='black'
+        if line_thickness is None: line_thickness=0.02
         points = np.asanyarray(points, dtype=float).reshape(-1, 3)
         if tessellate:
             if glow is None:
@@ -16785,7 +16790,7 @@ class Mesh3DAxes(GraphicsAxes3D):
 
         centers = np.atleast_2d(np.asanyarray(points, dtype=float))
         radius = np.broadcast_to(np.asanyarray(radius, dtype=float), (len(centers),))
-        angle = span_angle
+        angle = 2 * np.pi if span_angle is None else span_angle
         bits = []
         if offset_angle is None:
             offset_angle = 0

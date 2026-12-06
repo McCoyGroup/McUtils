@@ -11,7 +11,7 @@ from unittest import mock
 
 import numpy as np
 
-from McUtils.Plots import GraphicsBase, Graphics3D, Plot, Plot3D, ScatterPlot3D, Polygon, ArrayPlot
+from McUtils.Plots import GraphicsGrid, GraphicsBase, Graphics3D, Plot, Plot3D, ScatterPlot3D, Polygon, ArrayPlot
 from McUtils.Readouts import (Readout, ReadoutPlot, ReadoutEquation, line_chart, stick_chart,
     bar_chart, level_chart, matrix_chart, SoftwareRasterizer, SceneView, PosterRequest, MeshSceneSource)
 from McUtils.ExternalPrograms import CubePropEvaluator
@@ -20,6 +20,68 @@ from McUtils.Numputils.Readouts import OptimizationRun
 
 @unittest.skipUnless(os.environ.get("MCUTILS_TEST_EXTRAS") == "1", "optional plotting dependencies; set MCUTILS_TEST_EXTRAS=1")
 class ReadoutPlotBackendTests(unittest.TestCase):
+    def test_standalone_scenes_load_only_while_visible_by_default(self):
+        from McUtils.Readouts import ReadoutScene
+        report=Readout(ReadoutScene(html=lambda view=None:Graphics3D(backend='x3d').figure.to_x3d()))
+        html=report.to_html(offline=True,javascript_path='inline')
+        self.assertIn('<mcutils-x3d-visibility',html)
+        eager=report.to_html(offline=True,javascript_path='inline',style={'scene':{'visibility_loading':False}})
+        self.assertNotIn('<mcutils-x3d-visibility',eager)
+
+    def test_grid_spacing_stays_in_panel_pixels_across_exports(self):
+        grid = GraphicsGrid(nrows=1, ncols=2, subimage_size=(420, 320))
+        self.addCleanup(grid.close)
+        Plot([0, 1], [0, 1], figure=grid[0, 0])
+        Plot([0, 1], [1, 0], figure=grid[0, 1])
+        expected = None
+        for _ in range(4):
+            grid.prep_show()
+            positions = np.array([axis.get_position().bounds for axis in grid.figure.obj.axes])
+            if expected is None:
+                expected = positions.copy()
+            else:
+                np.testing.assert_allclose(positions, expected, atol=1e-12, rtol=0)
+            width, height = grid.image_size
+            self.assertAlmostEqual((positions[1, 0] - positions[0, 0] - positions[0, 2]) * width, 50.)
+            np.testing.assert_allclose(positions[:, 2:] * [width, height], [[420, 320], [420, 320]])
+        chart = ReadoutPlot(grid)
+        self.assertTrue(chart.to_png().startswith(b'\x89PNG'))
+        self.assertIn('<svg', chart.to_svg())
+        np.testing.assert_allclose([axis.get_position().bounds for axis in grid.figure.obj.axes], expected)
+
+    def test_grid_fractional_spacing_uses_declared_panel_size(self):
+        grid = GraphicsGrid(nrows=2, ncols=2, subimage_size=(300, 240), spacings=(.15, .2))
+        self.addCleanup(grid.close)
+        grid.prep_show()
+        self.assertEqual(grid.spacings, (45, 48))
+        positions = np.array([axis.get_position().bounds for axis in grid.figure.obj.axes])
+        width, height = grid.image_size
+        self.assertAlmostEqual((positions[1, 0] - positions[0, 0] - positions[0, 2]) * width, 45.)
+        self.assertAlmostEqual((positions[0, 1] - positions[2, 1] - positions[2, 3]) * height, 48.)
+
+    def test_grid_uneven_panel_sizes_keep_pixel_gutters(self):
+        grid = GraphicsGrid(nrows=2, ncols=2, subimage_size=(300, 260), spacings=(50, 40))
+        self.addCleanup(grid.close)
+        grid[0, 0].image_size = (400, 350)
+        grid[0, 1].image_size = (300, 200)
+        for _ in range(2):
+            grid.prep_show()
+            positions = np.array([axis.get_position().bounds for axis in grid.figure.obj.axes])
+            width, height = grid.image_size
+            self.assertAlmostEqual((positions[1, 0]-positions[0, 0]-positions[0, 2])*width, 50.)
+            self.assertAlmostEqual((positions[0, 1]-positions[2, 1]-positions[2, 3])*height, 40.)
+
+    def test_point_group_default_disks_render_as_mesh_geometry(self):
+        from McUtils.Symmetry import PointGroup
+        group = PointGroup.from_name('Cv', 2)
+        graphics = Graphics3D(backend='mesh3D')
+        self.addCleanup(graphics.close)
+        group.plot(figure=graphics, radius=1.2)
+        source = MeshSceneSource(graphics.figure)
+        geometry = source.vertices()
+        self.assertGreater(len(geometry), 30)
+        self.assertTrue(np.all(np.isfinite(geometry)))
+
     def test_all_chart_builders_return_native_graphics(self):
         charts = [line_chart([0, 1], [2, 3]), stick_chart([1, 2], [3, 4]),
             bar_chart(['first', 'second'], [2, 1]), bar_chart(['first', 'second'], [2, 1], horizontal=False),

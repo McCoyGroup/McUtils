@@ -321,10 +321,15 @@
   adapters.set('x3d', ctx => {
     common(ctx);
     const el = ctx.element, pending = new Map();
-    let controller = null, active = true, timer = null;
+    let controller = null, controllerRoot = null, active = true, timer = null, disconnect = () => {};
     const setters = {mode: 'selectMode', sample: 'selectSample', fraction: 'seek', running: 'setRunning', speed: 'setSpeed', loop: 'setLoop', scale: 'setScale'};
+    function release() {
+      disconnect(); disconnect = () => {};
+      controller = controllerRoot = null;
+    }
     function apply(prop, value) {
-      if (!controller) { pending.set(prop, value); return; }
+      pending.set(prop, value);
+      if (!controller || !controllerRoot.isConnected || controller.disposed) return;
       const method = setters[prop];
       if (typeof controller[method] !== 'function') throw new Error('X3D controller does not support ' + prop);
       controller[method](value);
@@ -336,23 +341,40 @@
       const candidate = ctx.options.controllerId ? candidates.find(node => node.id === ctx.options.controllerId) :
         candidates.find(node => node.controller && (node.controller.selectMode || node.controller.selectSample || node.controller.seek));
       if (!candidate?.controller) {
+        // A visibility-managed scene can remain unloaded indefinitely. Its
+        // component-ready event restarts discovery after each fresh mount.
+        if (el.matches('mcutils-x3d-visibility') || el.querySelector('mcutils-x3d-visibility') ||
+            el.closest('mcutils-x3d-visibility')) return;
         if (performance.now() - started > (ctx.options.timeout || 10000)) { ctx.fail(new Error('Timed out waiting for X3D controller')); return; }
         timer = setTimeout(find, 25); return;
       }
+      if (candidate === controllerRoot && candidate.controller === controller) return;
+      clearTimeout(timer);
+      disconnect();
       controller = candidate.controller;
-      try { for (const [prop, value] of pending) apply(prop, value); pending.clear(); }
+      controllerRoot = candidate;
+      try { for (const prop of pending.keys()) apply(prop, ctx.get(prop)); }
       catch (error) { ctx.fail(error); return; }
       const publish = snapshot => {
         if (snapshot.modeIndex !== undefined) ctx.publish('mode', snapshot.modeIndex);
         if (snapshot.sample !== undefined) ctx.publish('sample', snapshot.sample);
         for (const prop of ['fraction', 'running', 'speed', 'loop', 'scale']) if (snapshot[prop] !== undefined) ctx.publish(prop, snapshot[prop]);
       };
-      ctx.listen(candidate, 'scanchange', event => publish(event.detail));
-      if (typeof controller.onChange === 'function') ctx.cleanup(controller.onChange(publish));
+      const scanchange = event => publish(event.detail);
+      candidate.addEventListener('scanchange', scanchange);
+      const unsubscribe = typeof controller.onChange === 'function' ? controller.onChange(publish) : null;
+      disconnect = () => {
+        candidate.removeEventListener('scanchange', scanchange);
+        if (typeof unsubscribe === 'function') unsubscribe();
+      };
     }
     const started = performance.now();
+    ctx.listen(el, 'mcutils-x3d-ready', find, true);
+    ctx.listen(el, 'mcutils-x3d-unload', event => {
+      if (controllerRoot && event.target.contains(controllerRoot)) release();
+    }, true);
     timer = setTimeout(find, 0);
-    ctx.cleanup(() => { active = false; clearTimeout(timer); });
+    ctx.cleanup(() => { active = false; clearTimeout(timer); release(); });
   });
   const scripts = new Map();
   const stylesheets = new Map();
