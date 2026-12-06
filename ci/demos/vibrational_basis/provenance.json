@@ -1,0 +1,20 @@
+{
+  "topic": "M13",
+  "package_commits": {
+    "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
+    "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+  },
+  "bundled_data_bytes": 187696,
+  "data_limit_bytes": 10000000,
+  "readout_objects": [
+    "SymmetricGroupGenerator",
+    "Basis state space"
+  ],
+  "input_sha256": {
+    "data/OCHH_freq.fchk": "5b2b11b36f8fb4ad88394046a46eec0cdbb7fb1db03fcf2a88ff34c137a542d7"
+  },
+  "authoring_framework": {
+    "McUtils_commit": "8a8278302179d06bab7a91b788ffacd937b68e83",
+    "bundled_bootstrap_sha256": "15058d0e4b1147b9392ab0f7efaebb75bb67fadc7f4f70cee5aca0e96de5061b"
+  }
+}

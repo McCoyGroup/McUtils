@@ -1,0 +1,86 @@
+{
+  "id": "readout",
+  "title": "Ethane rotation: geometry and torsional energy",
+  "data": {
+    "torsion_profile": {
+      "x": [
+        0.0,
+        15.0,
+        30.0,
+        45.0,
+        60.0,
+        75.0,
+        90.0,
+        105.0,
+        120.0,
+        135.0,
+        150.0,
+        165.0,
+        180.0,
+        195.0,
+        210.0,
+        225.0,
+        240.0,
+        255.0,
+        270.0,
+        285.0,
+        300.0,
+        315.0,
+        330.0,
+        345.0,
+        360.0
+      ],
+      "y": [
+        0.8788395472254382,
+        0.2979439874221643,
+        3.5220979144928415,
+        8.70730077533427,
+        12.825540504321657,
+        13.422609755319488,
+        10.120132829181445,
+        4.8593874101841665,
+        0.6991164906420135,
+        0.0,
+        3.1022440731458505,
+        8.160751726016256,
+        12.19216456094512,
+        12.807774570089084,
+        9.6481853939617,
+        4.5940942059221115,
+        0.6145667958096925,
+        0.023864448822742277,
+        3.1817302477368976,
+        8.296430035906937,
+        12.41387799869134,
+        13.114984953135922,
+        9.985338071356033,
+        4.898703760071933,
+        0.8788395472252891
+      ]
+    },
+    "rigid_torsional_barrier": {
+      "barrier_kJ_per_mol": 13.422609755319488,
+      "sampled_frames": 25
+    }
+  },
+  "meta": {
+    "torsion_profile/x": {
+      "label": "H–C–C–H torsion change",
+      "unit": "Degrees"
+    },
+    "torsion_profile/y": {
+      "label": "Relative MMFF energy",
+      "unit": "KilojoulesPerMole"
+    },
+    "rigid_torsional_barrier/barrier_kJ_per_mol": {
+      "label": "barrier kJ per mol"
+    },
+    "rigid_torsional_barrier/sampled_frames": {
+      "label": "sampled frames"
+    },
+    "": {
+      "title": "Ethane rotation: geometry and torsional energy",
+      "units": {}
+    }
+  }
+}

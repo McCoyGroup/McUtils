@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "name": "Recovering forces from a sparse bond scan",
+  "python": "3.11",
+  "target": "demo.ipynb",
+  "notebook": true,
+  "kernel": "python3",
+  "launcher": [
+    "{python}",
+    "-m",
+    "jupyterlab",
+    "{target}"
+  ]
+}

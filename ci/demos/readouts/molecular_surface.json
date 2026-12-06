@@ -1,0 +1,66 @@
+{
+  "id": "readout",
+  "title": "Probe-defined molecular surface",
+  "data": {
+    "area_convergence": {
+      "x": [
+        32,
+        48,
+        64
+      ],
+      "y": [
+        192.05161663895998,
+        190.5227587614306,
+        190.6214968237483
+      ]
+    },
+    "probe_dependence": {
+      "x": [
+        1.0,
+        1.4,
+        1.8
+      ],
+      "y": [
+        190.73383033466595,
+        190.5227587614306,
+        191.08280861059433
+      ]
+    },
+    "mesh_convergence": {
+      "grid_samples": [
+        32,
+        48,
+        64
+      ],
+      "area_angstrom_squared": [
+        192.05161663895998,
+        190.5227587614306,
+        190.6214968237483
+      ]
+    }
+  },
+  "meta": {
+    "area_convergence/x": {
+      "label": "Grid samples per axis"
+    },
+    "area_convergence/y": {
+      "label": "Surface area (Å²)"
+    },
+    "probe_dependence/x": {
+      "label": "Probe radius (Å)"
+    },
+    "probe_dependence/y": {
+      "label": "Solvent-excluded area (Å²)"
+    },
+    "mesh_convergence/grid_samples": {
+      "label": "grid samples"
+    },
+    "mesh_convergence/area_angstrom_squared": {
+      "label": "area angstrom squared"
+    },
+    "": {
+      "title": "Probe-defined molecular surface",
+      "units": {}
+    }
+  }
+}

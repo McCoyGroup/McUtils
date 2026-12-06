@@ -1,0 +1,73 @@
+{
+  "id": "readout",
+  "title": "Water displacement symmetry",
+  "data": {
+    "coordinate_mode_multiplicities": {
+      "irrep": [
+        "A1",
+        "A2",
+        "B1",
+        "B2"
+      ],
+      "multiplicity": [
+        2,
+        0,
+        1,
+        0
+      ]
+    },
+    "characters": [
+      [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      [
+        1.0,
+        1.0,
+        -1.0,
+        -1.0
+      ],
+      [
+        1.0,
+        -1.0,
+        1.0,
+        -1.0
+      ],
+      [
+        1.0,
+        -1.0,
+        -1.0,
+        1.0
+      ]
+    ],
+    "spectroscopic_use": "The two totally symmetric modes can mix under anharmonic coupling. The antisymmetric stretch has a different symmetry and dipole direction."
+  },
+  "meta": {
+    "coordinate_mode_multiplicities/irrep": {
+      "label": "irrep"
+    },
+    "coordinate_mode_multiplicities/multiplicity": {
+      "label": "multiplicity"
+    },
+    "characters": {
+      "label": "Character table",
+      "axes": [
+        "row",
+        "column"
+      ],
+      "shape": [
+        4,
+        4
+      ]
+    },
+    "spectroscopic_use": {
+      "label": "interpretation"
+    },
+    "": {
+      "title": "Water displacement symmetry",
+      "units": {}
+    }
+  }
+}

@@ -1,0 +1,3 @@
+{
+  "model": "Rotate the actual water dipole over uniform Euler orientations. The normalized squared laboratory-z projection has exact isotropic average 1/3. Random, Halton and Sobol orientation samples provide a concrete check of angular averaging used in molecular response calculations."
+}

@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "name": "Export an isotope-assignment result as a report and slides",
+  "python": "3.11",
+  "target": "demo.ipynb",
+  "notebook": true,
+  "kernel": "python3",
+  "launcher": [
+    "{python}",
+    "-m",
+    "jupyterlab",
+    "{target}"
+  ]
+}

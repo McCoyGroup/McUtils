@@ -1,0 +1,3 @@
+{
+  "model": "A native RDKit/MMFF ethane model is scanned through a full H\u2013C\u2013C\u2013H torsion. Other coordinates are held fixed, so the result is a rigid force-field torsional profile rather than an ab initio free-energy barrier."
+}

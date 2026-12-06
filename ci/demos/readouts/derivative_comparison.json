@@ -1,0 +1,79 @@
+{
+  "id": "readout",
+  "title": "Derivative accuracy depends on step size",
+  "data": {
+    "errors": {
+      "step": [
+        1e-05,
+        3.1622776601683795e-05,
+        0.0001,
+        0.00031622776601683794,
+        0.001,
+        0.0031622776601683794,
+        0.01,
+        0.03162277660168379,
+        0.1
+      ],
+      "gradient_error": [
+        3.9078374075890886e-13,
+        1.5664891937460068e-13,
+        7.965188591777959e-14,
+        1.431296697892245e-14,
+        1.2876009043484126e-14,
+        2.394390999492757e-15,
+        5.213057310911506e-13,
+        5.212099737476785e-10,
+        5.263939191373244e-07
+      ],
+      "hessian_error": [
+        1.3695029080033855e-07,
+        1.6022954351170095e-08,
+        2.0911436609986e-09,
+        2.47293089944698e-10,
+        1.0072618737703846e-11,
+        8.192511333618456e-13,
+        3.2495479840035254e-13,
+        3.10521595299213e-10,
+        3.1299254052655104e-07
+      ]
+    },
+    "force_accuracy_decision": {
+      "best_gradient_spacing_bohr": 0.0031622776601683794,
+      "best_Hessian_spacing_bohr": 0.01,
+      "interpretation": "The most accurate gradient and Hessian need not use the same finite-difference step."
+    }
+  },
+  "meta": {
+    "errors/x": {
+      "label": "log10 step"
+    },
+    "errors/Gradient": {
+      "label": "Gradient"
+    },
+    "errors/Hessian": {
+      "label": "Hessian"
+    },
+    "errors/step": {
+      "label": "step"
+    },
+    "errors/gradient_error": {
+      "label": "gradient error"
+    },
+    "errors/hessian_error": {
+      "label": "hessian error"
+    },
+    "force_accuracy_decision/best_gradient_spacing_bohr": {
+      "label": "best gradient spacing bohr"
+    },
+    "force_accuracy_decision/best_Hessian_spacing_bohr": {
+      "label": "best Hessian spacing bohr"
+    },
+    "force_accuracy_decision/interpretation": {
+      "label": "interpretation"
+    },
+    "": {
+      "title": "Derivative accuracy depends on step size",
+      "units": {}
+    }
+  }
+}

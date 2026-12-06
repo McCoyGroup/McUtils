@@ -1,0 +1,20 @@
+{
+  "topic": "M03",
+  "package_commits": {
+    "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
+    "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+  },
+  "bundled_data_bytes": 2675574,
+  "data_limit_bytes": 10000000,
+  "readout_objects": [
+    "Gaussian scan record",
+    "Molecule"
+  ],
+  "input_sha256": {
+    "data/water_OH_scan.log": "8416029e0a3556b906ec2979fef3fcf33dc2d6068e5f490a2752c8056da4ff70"
+  },
+  "authoring_framework": {
+    "McUtils_commit": "8a8278302179d06bab7a91b788ffacd937b68e83",
+    "bundled_bootstrap_sha256": "15058d0e4b1147b9392ab0f7efaebb75bb67fadc7f4f70cee5aca0e96de5061b"
+  }
+}
