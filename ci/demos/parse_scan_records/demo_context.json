@@ -1,0 +1,3 @@
+{
+  "model": "The archived water_OH_scan.log contains a real MP2/aug-cc-pVDZ Gaussian scan with 251 geometries. Native named parsers extract the scan coordinate, SCF and MP2 energies and molecular geometries; each energy curve is referenced to its own sampled minimum."
+}

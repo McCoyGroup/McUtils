@@ -1,0 +1,35 @@
+{
+  "id": "readout",
+  "title": "Rigid frames preserve molecular geometry",
+  "data": {
+    "frame_quality": 2.7769756307985813e-16,
+    "pair_distance_residual": {
+      "representation": [
+        "original",
+        "moved",
+        "local"
+      ],
+      "maximum_error": [
+        0.0,
+        4.440892098500626e-16,
+        1.1102230246251565e-16
+      ]
+    }
+  },
+  "meta": {
+    "frame_quality": {
+      "label": "orthogonality error"
+    },
+    "pair_distance_residual/representation": {
+      "label": "representation"
+    },
+    "pair_distance_residual/maximum_error": {
+      "label": "maximum error",
+      "unit": "Angstroms"
+    },
+    "": {
+      "title": "Rigid frames preserve molecular geometry",
+      "units": {}
+    }
+  }
+}

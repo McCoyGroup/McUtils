@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "name": "Differentiate a coupled two-mode potential",
+  "python": "3.11",
+  "target": "demo.ipynb",
+  "notebook": true,
+  "kernel": "python3",
+  "launcher": [
+    "{python}",
+    "-m",
+    "jupyterlab",
+    "{target}"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "name": "Recover an O\u2013H potential curve from a Gaussian scan",
+  "python": "3.11",
+  "target": "demo.ipynb",
+  "notebook": true,
+  "kernel": "python3",
+  "launcher": [
+    "{python}",
+    "-m",
+    "jupyterlab",
+    "{target}"
+  ]
+}

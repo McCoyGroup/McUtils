@@ -1,0 +1,93 @@
+{
+  "id": "readout",
+  "title": "Opening a six-membered ring",
+  "data": {
+    "paths": {
+      "ring_path": "(0, 1)",
+      "opened_path": "(0, 5, 4, 3, 2, 1)"
+    },
+    "distance_from_atom_0": {
+      "atom": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "ring": [
+        0.0,
+        1.0,
+        2.0,
+        3.0,
+        2.0,
+        1.0,
+        1.0,
+        1.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        4.0,
+        4.0,
+        3.0,
+        3.0,
+        2.0,
+        2.0
+      ],
+      "opened": [
+        0.0,
+        5.0,
+        4.0,
+        3.0,
+        2.0,
+        1.0,
+        1.0,
+        1.0,
+        6.0,
+        6.0,
+        5.0,
+        5.0,
+        4.0,
+        4.0,
+        3.0,
+        3.0,
+        2.0,
+        2.0
+      ]
+    }
+  },
+  "meta": {
+    "paths/ring_path": {
+      "label": "ring path"
+    },
+    "paths/opened_path": {
+      "label": "opened path"
+    },
+    "distance_from_atom_0/atom": {
+      "label": "atom"
+    },
+    "distance_from_atom_0/ring": {
+      "label": "ring"
+    },
+    "distance_from_atom_0/opened": {
+      "label": "opened"
+    },
+    "": {
+      "title": "Opening a six-membered ring",
+      "units": {}
+    }
+  }
+}

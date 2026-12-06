@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "name": "Run the same parameter study serially and in parallel",
+  "python": "3.11",
+  "target": "demo.ipynb",
+  "notebook": true,
+  "kernel": "python3",
+  "launcher": [
+    "{python}",
+    "-m",
+    "jupyterlab",
+    "{target}"
+  ]
+}

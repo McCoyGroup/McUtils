@@ -1,0 +1,80 @@
+{
+  "id": "readout",
+  "title": "Isotope editing separates the water stretch bands",
+  "data": {
+    "isotope_spectrum": {
+      "H2O_frequencies": [
+        1622.303033456664,
+        3803.2995742231087,
+        3937.524633535315
+      ],
+      "HOD_frequencies": [
+        1421.9464565490762,
+        2810.0302463210846,
+        3873.845148960782
+      ],
+      "H2O_intensities": [
+        67.45626070172315,
+        4.142827163810994,
+        67.02051265912273
+      ],
+      "HOD_intensities": [
+        57.65678507748684,
+        17.23526967622589,
+        40.024298703098545
+      ]
+    },
+    "mode_by_energy_isotope_comparison": {
+      "mode": [
+        1,
+        2,
+        3
+      ],
+      "H2O_cm-1": [
+        1622.303033456664,
+        3803.2995742231087,
+        3937.524633535315
+      ],
+      "HOD_cm-1": [
+        1421.9464565490762,
+        2810.0302463210846,
+        3873.845148960782
+      ],
+      "shift_cm-1": [
+        -200.35657690758785,
+        -993.2693279020241,
+        -63.679484574533035
+      ]
+    }
+  },
+  "meta": {
+    "isotope_spectrum/H2O_frequencies": {
+      "label": "H2o frequencies"
+    },
+    "isotope_spectrum/HOD_frequencies": {
+      "label": "Hod frequencies"
+    },
+    "isotope_spectrum/H2O_intensities": {
+      "label": "H2o intensities"
+    },
+    "isotope_spectrum/HOD_intensities": {
+      "label": "Hod intensities"
+    },
+    "mode_by_energy_isotope_comparison/mode": {
+      "label": "mode"
+    },
+    "mode_by_energy_isotope_comparison/H2O_cm-1": {
+      "label": "H2O cm-1"
+    },
+    "mode_by_energy_isotope_comparison/HOD_cm-1": {
+      "label": "HOD cm-1"
+    },
+    "mode_by_energy_isotope_comparison/shift_cm-1": {
+      "label": "shift cm-1"
+    },
+    "": {
+      "title": "Isotope editing separates the water stretch bands",
+      "units": {}
+    }
+  }
+}

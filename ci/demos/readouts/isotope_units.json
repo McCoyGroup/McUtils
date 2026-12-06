@@ -1,0 +1,89 @@
+{
+  "id": "readout",
+  "title": "Mass controls the stretch frequency",
+  "data": {
+    "isotope_comparison": {
+      "isotope": [
+        "H",
+        "D"
+      ],
+      "mass": [
+        1.00782503223,
+        2.01410177812
+      ],
+      "reduced_mass": [
+        0.9480869361119505,
+        1.7888476119265324
+      ],
+      "frequency": [
+        3600.0,
+        2620.8363836251115
+      ],
+      "energy": [
+        43.06556362993093,
+        31.35216556740147
+      ]
+    },
+    "actual_harmonic_isotope_shifts": {
+      "mode": [
+        1,
+        2,
+        3
+      ],
+      "H2O": [
+        1622.303033456664,
+        3803.2995742231087,
+        3937.524633535315
+      ],
+      "HOD": [
+        1421.9464565490762,
+        2810.0302463210846,
+        3873.845148960782
+      ],
+      "ratio": [
+        0.8764986733208004,
+        0.7388401022538654,
+        0.9838275336661556
+      ]
+    }
+  },
+  "meta": {
+    "isotope_comparison/isotope": {
+      "label": "isotope"
+    },
+    "isotope_comparison/mass": {
+      "label": "mass",
+      "unit": "AtomicMassUnits"
+    },
+    "isotope_comparison/reduced_mass": {
+      "label": "reduced mass",
+      "unit": "AtomicMassUnits"
+    },
+    "isotope_comparison/frequency": {
+      "label": "frequency",
+      "unit": "Wavenumbers"
+    },
+    "isotope_comparison/energy": {
+      "label": "energy",
+      "unit": "KilojoulesPerMole"
+    },
+    "actual_harmonic_isotope_shifts/mode": {
+      "label": "mode"
+    },
+    "actual_harmonic_isotope_shifts/H2O": {
+      "label": "H2O",
+      "unit": "Wavenumbers"
+    },
+    "actual_harmonic_isotope_shifts/HOD": {
+      "label": "HOD",
+      "unit": "Wavenumbers"
+    },
+    "actual_harmonic_isotope_shifts/ratio": {
+      "label": "ratio"
+    },
+    "": {
+      "title": "Mass controls the stretch frequency",
+      "units": {}
+    }
+  }
+}
