@@ -1,6 +1,7 @@
 /* Contract tests against Python-rendered interfaces; jsdom does not replace browser QA. */
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
+const {EventEmitter} = require('node:events');
 const fs = require('node:fs');
 const {JSDOM,ResourceLoader,VirtualConsole} = require('jsdom');
 const fixtures = JSON.parse(fs.readFileSync(process.env.MCUTILS_JS_FIXTURES, 'utf8'));
@@ -62,10 +63,15 @@ test('custom component adapters register before their initial bindings mount',as
 });
 
 test('table and Plotly adapter coordinate stable keys and release their resources',async()=>{
-  let purges=0,click;
+  let purges=0;
+  const events=new EventEmitter();
   const dom=load(fixtures.plot,w=>{
     w.Plotly={
-      async newPlot(el,data,layout){el.data=data;el.layout=layout;el.on=(event,fn)=>{click=fn;};el.removeListener=()=>{click=null;};},
+      async newPlot(el,data,layout){
+        el.data=data;el.layout=layout;
+        // Plotly keeps listeners separate by event name.
+        el.on=events.on.bind(events);el.removeListener=events.removeListener.bind(events);
+      },
       async react(el,data,layout){el.data=data;el.layout=layout;},
       purge(){purges++;}
     };
@@ -73,16 +79,16 @@ test('table and Plotly adapter coordinate stable keys and release their resource
   try{
     const root=w.document.querySelector('[data-mcjs-state]');
     const graph=[...root.querySelectorAll('[data-mcjs-bind]')].find(el=>JSON.parse(el.getAttribute('data-mcjs-bind')).adapter==='plotly');
-    await until(()=>typeof click==='function');
+    await until(()=>events.listenerCount('plotly_click')===1);
     root.querySelector('tr[data-mcjs-key="2"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
     await until(()=>graph.data[0].selectedpoints[0]===2);
     assert.equal(root.controller.get('sample'),2);
-    click({points:[{curveNumber:0,pointNumber:0,customdata:0}]});
+    events.emit('plotly_click',{points:[{curveNumber:0,pointNumber:0,customdata:0}]});
     await until(()=>root.querySelector('tr[aria-selected=true]')?.getAttribute('data-mcjs-key')==='0');
     await until(()=>graph.data[0].selectedpoints[0]===0);
     assert.equal(graph.layout.uirevision,'mcutils');
     root.controller.set('sample',null);await until(()=>graph.data[0].selectedpoints===null);
-    root.controller.dispose();assert.equal(purges,1);assert.equal(click,null);
+    root.controller.dispose();assert.equal(purges,1);assert.deepEqual(events.eventNames(),[]);
   }finally{dom.window.close();}
 });
 
