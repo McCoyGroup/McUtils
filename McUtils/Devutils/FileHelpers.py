@@ -698,7 +698,7 @@ class StreamInterface:
         :type file_backed: bool
         :param file_opts: options for opening/creating the stream
         """
-        self._input = stream
+        self._input = os.fspath(stream) if isinstance(stream, os.PathLike) else stream
         self._io_wrapper = None
         self._stream = None
         self.file_backed = file_backed

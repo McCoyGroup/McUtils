@@ -434,6 +434,7 @@ class X3D(X3DObject):
                  playback=None,
                  bind=None,
                  state=None,
+                 visibility_loading=False,
                  **opts):
         """
         **LLM Docstring**
@@ -445,6 +446,9 @@ class X3D(X3DObject):
         :param id: the DOM id (auto-generated if omitted)
         :param dynamic_loading: load the X3DOM runtime dynamically
         :type dynamic_loading: bool
+        :param visibility_loading: load only while visible in the viewport and unload
+            on exit; X3DOM only. Reloading resets camera, controls and animation state.
+        :type visibility_loading: bool
         :param x3dom_path: an override path/URL for the X3DOM JS
         :param x3dom_css_path: an override path/URL for the X3DOM CSS
         :param include_mathjax: include MathJax for text rendering
@@ -474,6 +478,7 @@ class X3D(X3DObject):
             id = self.get_new_id()
         self.id = id
         self.dynamic_loading = dynamic_loading
+        self.visibility_loading = visibility_loading
         if recording_options is None:
             recording_options = {}
         self.recording_options = recording_options
@@ -1045,12 +1050,199 @@ document.head.append(frag{i});
             elems.extend(JHTML.Script(s) if isinstance(s, str) else s for s in self.preload_scripts)
         return elems
 
+    def _visibility_widget(self, widget, include_resources):
+        """Keep the complete widget inert until its reserved viewport is visible."""
+        resources = [element.tostring() for element in self.get_resource_elements()] if include_resources else []
+        script = r"""
+(function(image) {
+  const root = image.parentElement;
+  image.remove();
+  if (!root) return;
+  function initialize(root) {
+  if (root.__mcutilsX3DVisibility) return;
+  root.__mcutilsX3DVisibility = true;
+  const template = root.querySelector('template');
+  const content = root.querySelector('[data-x3d-content]');
+  const resources = JSON.parse(root.getAttribute('data-x3d-resources'));
+  const loads = window.__mcutilsX3DVisibilityLoads ||= new Map();
+  let intersecting = false, active = false, disposed = false;
+  let generation = 0, timer = null, dependencies = null;
+  function state(value) { root.setAttribute('data-x3d-visibility', value); }
+  function loadResource(markup) {
+    const node = document.createRange().createContextualFragment(markup).firstElementChild;
+    const url = node.src || node.href;
+    if (!url) { document.head.append(node); return Promise.resolve(); }
+    const key = node.tagName + ':' + url;
+    if (loads.has(key)) return loads.get(key);
+    const existing = Array.from(document.querySelectorAll('script[src],link[href]'))
+      .find(other => other.tagName === node.tagName && (other.src || other.href) === url);
+    if (existing) return Promise.resolve();
+    const promise = new Promise((resolve, reject) => {
+      node.onload = resolve;
+      node.onerror = () => {
+        loads.delete(key); node.remove();
+        reject(new Error('Could not load X3D resource: ' + url));
+      };
+      if (node.tagName === 'SCRIPT') node.async = false;
+      document.head.append(node);
+    });
+    loads.set(key, promise);
+    return promise;
+  }
+  function fail(error, version) {
+    if (disposed || version !== generation) return;
+    state('error');
+    root.dispatchEvent(new CustomEvent('mcutils-x3d-error', {detail: error}));
+    console.error('X3D visibility loading failed:', error);
+  }
+  function mount(version, started) {
+    if (disposed || version !== generation || !active || !root.isConnected) return;
+    if (!window.x3dom || typeof window.x3dom.reload !== 'function') {
+      if (Date.now() - started >= 10000) {
+        fail(new Error('Timed out waiting for X3DOM'), version);
+      } else {
+        timer = setTimeout(() => mount(version, started), 25);
+      }
+      return;
+    }
+    try {
+      content.append(template.content.cloneNode(true));
+      window.x3dom.reload();
+      state('loaded');
+    } catch (error) {
+      unload();
+      fail(error, generation);
+    }
+  }
+  function load() {
+    active = true;
+    const version = ++generation;
+    state('loading');
+    if (!dependencies) {
+      dependencies = resources.reduce((ready, markup) => ready.then(() => loadResource(markup)), Promise.resolve())
+        .catch(error => { dependencies = null; throw error; });
+    }
+    dependencies.then(() => mount(version, Date.now()), error => fail(error, version));
+  }
+  function unload() {
+    active = false;
+    ++generation;
+    clearTimeout(timer);
+    timer = null;
+    root.dispatchEvent(new CustomEvent('mcutils-x3d-unload', {bubbles: true}));
+    const height = root.getBoundingClientRect().height;
+    if (height > 0) root.style.minHeight = height + 'px';
+    for (const scene of content.querySelectorAll('x3d')) {
+      const canvas = scene.runtime && scene.runtime.canvas;
+      const doc = canvas && canvas.doc;
+      const gl = scene.context;
+      // X3DOM's DOM-removal path shuts down this scene and its RAF loop.
+      // Disconnect its document observers as well, so repeated mounts do
+      // not retain old scenes, and explicitly release the WebGL context.
+      if (doc) {
+        // Keep captured references: shutdown can clear scene.runtime.canvas.
+        // X3DOM's DOM-removal helper dereferences that value after shutdown.
+        if (doc.mutationObserver) doc.mutationObserver.disconnect();
+        if (doc.X3DMutationObserver) doc.X3DMutationObserver.disconnect();
+        // Shutdown needs the registered background/environment bindables.
+        // Removing the graph first can invalidate their namespace mid-cleanup.
+        doc.shutdown(canvas.gl);
+        if (doc._scene && typeof doc.removeX3DOMBackendGraph === 'function') {
+          doc.removeX3DOMBackendGraph(doc._scene._xmlNode);
+        }
+        const index = window.x3dom.canvases.indexOf(canvas);
+        if (index >= 0) window.x3dom.canvases.splice(index, 1);
+        doc._scene = doc._viewarea = null;
+        canvas.doc = null;
+        scene.runtime = null;
+        scene.context = null;
+      }
+      if (gl) {
+        const extension = gl.getExtension('WEBGL_lose_context');
+        if (extension) extension.loseContext();
+      }
+    }
+    content.replaceChildren();
+    state('unloaded');
+  }
+  function sync() {
+    if (disposed) return;
+    if (!root.isConnected) { dispose(); return; }
+    const style = getComputedStyle(root);
+    const visible = intersecting && !document.hidden && !root.hidden && root.getClientRects().length > 0 &&
+      style.visibility !== 'hidden' && style.visibility !== 'collapse';
+    if (visible && !active) load();
+    else if (!visible && active) unload();
+  }
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    if (intersection) intersection.disconnect();
+    observer.disconnect();
+    document.removeEventListener('visibilitychange', sync);
+    unload();
+    root.__mcutilsX3DVisibility = false;
+    root.__mcutilsX3DDispose = null;
+  }
+  const intersection = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
+    intersecting = entries[entries.length - 1].isIntersecting;
+    sync();
+  }, {rootMargin: '0px', threshold: 0}) : null;
+  const observer = new MutationObserver(records => {
+    if (records.some(record => record.target.contains(root))) sync();
+  });
+  observer.observe(document.documentElement, {
+    subtree: true, attributes: true,
+    attributeFilter: ['style', 'class', 'hidden', 'open']
+  });
+  document.addEventListener('visibilitychange', sync);
+  root.__mcutilsX3DDispose = dispose;
+  if (intersection) intersection.observe(root);
+  else { intersecting = true; sync(); }
+  }
+  const tag = 'mcutils-x3d-visibility';
+  if (!customElements.get(tag)) {
+    customElements.define(tag, class extends HTMLElement {
+      static get observedAttributes() { return ['hidden']; }
+      attributeChangedCallback() { this.style.display = this.hidden ? 'none' : 'block'; }
+      connectedCallback() { this.start(); }
+      start() {
+        if (!this.isConnected || this.__mcutilsX3DVisibility) return;
+        if (!this.querySelector('template') || !this.querySelector('[data-x3d-content]')) {
+          this.__mcutilsX3DStart = setTimeout(() => this.start(), 0);
+        } else initialize(this);
+      }
+      disconnectedCallback() {
+        clearTimeout(this.__mcutilsX3DStart);
+        if (this.__mcutilsX3DDispose) this.__mcutilsX3DDispose();
+      }
+    });
+  }
+  root.start();
+})(this);
+"""
+        dimensions = dict(self.defaults, **self.opts)
+        width, height = (dimensions[key] for key in ('width', 'height'))
+        width = f'{width:.0f}px' if nput.is_numeric(width) else width
+        height = f'{height:.0f}px' if nput.is_numeric(height) else height
+        return JHTML.HTML.XMLElement(
+            'mcutils-x3d-visibility',
+            JHTML.Template(widget),
+            JHTML.Div(**{'data-x3d-content': ''}),
+            JHTML.Image(src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+                        onload=script, style='display:none;', alt=''),
+            cls='mcutils-x3d-visibility', style={'display': 'block', 'width': width, 'min-height': height},
+            can_be_dynamic=False,
+            **{'data-x3d-visibility': 'unloaded', 'data-x3d-resources': json.dumps(resources)}
+        )
+
     def to_widget(self,
                   dynamic_loading=None,
                   include_export_button=None,
                   include_record_button=None,
                   include_view_settings_button=None,
-                  include_resources=True
+                  include_resources=True,
+                  visibility_loading=None
                   ):
         """
         **LLM Docstring**
@@ -1068,6 +1260,8 @@ document.head.append(frag{i});
         :type include_view_settings_button: bool | None
         :param include_resources: emit dependencies (false when a document supplies them)
         :type include_resources: bool
+        :param visibility_loading: override visibility-based scene loading for this widget
+        :type visibility_loading: bool | None
         :return: the widget
         """
         from ..Jupyter.JHTML import JSState
@@ -1075,6 +1269,10 @@ document.head.append(frag{i});
             dynamic_loading, include_resources = False, False
         if dynamic_loading is None:
             dynamic_loading = self.dynamic_loading
+        if visibility_loading is None:
+            visibility_loading = self.visibility_loading
+        if visibility_loading and self.use_xite:
+            raise NotImplementedError('visibility_loading currently requires X3DOM (use_xite=False)')
         if include_export_button is None:
             include_export_button = self.include_export_button
         if include_record_button is None:
@@ -1082,7 +1280,7 @@ document.head.append(frag{i});
         if include_view_settings_button is None:
             include_view_settings_button = self.include_view_settings_button
         cache_key = (bool(dynamic_loading), bool(include_export_button), bool(include_record_button),
-                     bool(include_view_settings_button), bool(include_resources))
+                     bool(include_view_settings_button), bool(include_resources), bool(visibility_loading))
         if cache_key in self._widget_cache:
             self._widg = self._widget_cache[cache_key]
             return self._widg
@@ -1090,8 +1288,8 @@ document.head.append(frag{i});
         x3d_embed = self.to_x3d()
         components = self.components + tuple(self._mesh_components(x3d_embed)) + tuple(self._playback_components(x3d_embed))
 
-        if not dynamic_loading or not include_resources:
-            elems = self.get_resource_elements() if include_resources else []
+        if not dynamic_loading or not include_resources or visibility_loading:
+            elems = self.get_resource_elements() if include_resources and not visibility_loading else []
             base_fig = JHTML.Div(
                 *elems,
                 x3d_embed,
@@ -1188,9 +1386,14 @@ document.head.append(frag{i});
         else:
             self._widg = elems[0]
 
-        if self.js_bind:
-            from ..Jupyter.JHTML import JSState
-            self._widg = JSState.bind_element(self._widg, self.js_bind, adapter='x3d')
+        bindings = dict(self.js_bind or {})
+        visible = bindings.pop('visible', None) if visibility_loading else None
+        if bindings:
+            self._widg = JSState.bind_element(self._widg, bindings, adapter='x3d')
+        if visibility_loading:
+            self._widg = self._visibility_widget(self._widg, include_resources)
+            if visible is not None:
+                self._widg = JSState.bind_element(self._widg, {'visible': visible}, adapter='dom')
         if self.js_state is not None:
             self._widg = self.js_state.to_widget(self._widg)
         self._widget_cache[cache_key] = self._widg
@@ -1200,6 +1403,7 @@ document.head.append(frag{i});
                 dynamic_loading=False,
                 include_export_button=None,
                 include_record_button=None,
+                visibility_loading=None,
                 **header_info):
         """
         **LLM Docstring**
@@ -1215,6 +1419,8 @@ document.head.append(frag{i});
         :type include_export_button: bool | None
         :param include_record_button: include the record button
         :type include_record_button: bool | None
+        :param visibility_loading: override visibility-based scene loading
+        :type visibility_loading: bool | None
         :param header_info: extra head attributes
         :return: the HTML document
         """
@@ -1223,6 +1429,7 @@ document.head.append(frag{i});
             dynamic_loading=dynamic_loading,
             include_export_button=include_export_button,
             include_record_button=include_record_button,
+            visibility_loading=visibility_loading,
             include_resources=False
         )  # .tostring()
 

@@ -10,7 +10,7 @@ import json
 __all__ = [
     "table", "fields", "export_readout", "publish", "molecular_scene",
     "geometry_gallery", "mode_gallery", "contour_chart", "spectrum_overlay",
-    "trajectory_surface_animation", "load_molecule"
+    "trajectory_surface_animation", "load_molecule", "conformer_selector"
 ]
 
 
@@ -91,6 +91,52 @@ def geometry_gallery(molecule, geometries, labels, columns=3):
     from ...Readouts import ReadoutGallery
     return ReadoutGallery(*(molecular_scene(molecule.modify(coords=np.asarray(coords)), label)
                            for coords, label in zip(geometries, labels)), shared_view=True, columns=columns)
+
+
+def conformer_selector(molecule, geometries, energies, *, energy_units="Hartrees",
+                       title="Conformer ensemble", align=True):
+    """Link an energy-ranked table to native molecular views.
+
+    Geometries follow the molecule's coordinate convention (Cartesian Bohr for
+    Psience Molecules); energies use ``energy_units``. The lowest-energy entry
+    is selected initially. Proper Eckart rotations preserve stereochemistry.
+    The existing native X3D visibility loader releases unselected viewers.
+    """
+    import numpy as np
+    from ...Data import UnitsData
+    from ...Jupyter import JHTML
+    from ...Readouts import ReadoutSection, ReadoutTable, TabularData, Column
+    geometries = np.asarray(geometries, dtype=float)
+    energies = np.asarray(energies, dtype=float)
+    if (geometries.ndim != 3 or geometries.shape[1:] != np.shape(molecule.coords)
+            or energies.shape != (len(geometries),) or not len(energies)):
+        raise ValueError("one finite energy and molecular geometry are required per conformer")
+    if not (np.all(np.isfinite(geometries)) and np.all(np.isfinite(energies))):
+        raise ValueError("conformer geometries and energies must be finite")
+    order = np.argsort(energies, kind="stable")
+    relative = (energies - energies.min()) * UnitsData.convert(energy_units, "Kilocalories/Mole")
+    selected = JHTML.JSVar("conformer", 1, kind="integer", min=1, max=len(order), nullable=False)
+    visible = [JHTML.JSVar("show_" + str(i + 1), i == 0, kind="boolean", nullable=False)
+               for i in range(len(order))]
+    assignments = ",".join("show_" + str(i + 1) + ":rank===" + str(i + 1) for i in range(len(order)))
+    state = JHTML.JSState(selected, *visible, script=(
+        'return state.subscribe(()=>{const rank=state.get("conformer");state.patch({' + assignments + '});});'))
+    table = ReadoutTable(TabularData([
+        Column("rank", np.arange(1, len(order) + 1), label="Rank"),
+        Column("conformer", order, label="Generated conformer"),
+        Column("relative_energy", relative[order], label="Relative energy", unit="Kilocalories/Mole")
+    ]), row_key="rank", bind={"selection": selected})
+    reference = molecule.modify(coords=geometries[order[0]])
+    views = []
+    for rank, index in enumerate(order):
+        conformer = molecule.modify(coords=geometries[index])
+        if align:
+            conformer = conformer.get_embedded_molecule(ref=reference, proper_rotation=True, embed_properties=False)
+        scene = molecular_scene(conformer, "Conformer " + str(index),
+                                subplot_kw={"visibility_loading": True})
+        views.append(ReadoutSection(scene, title=f"Rank {rank + 1}: ΔE = {relative[index]:.4f} kcal/mol",
+                                    bind={"visible": visible[rank]}))
+    return ReadoutSection(table, *views, state=state, title=title)
 
 
 def mode_gallery(molecule, indices, labels, extent=.5):

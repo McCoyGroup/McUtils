@@ -1232,15 +1232,19 @@ class GraphicsPropertyManager:
             """
             The width of the padding between subplots, as a fraction of the average Axes width.
             """
-            if hasattr(self.axes, 'get_bboxes'):
-                bboxes = self.axes.get_bboxes()
+            if hasattr(self.axes, 'stack'):
+                # Grid panel sizes and spacings use the same logical pixels.
+                # Backend bboxes may be normalized figure coordinates and also
+                # shrink when spacing is applied; using them here repeatedly
+                # increases the gap each time a figure is prepared or exported.
+                sizes = np.array([[panel.image_size for panel in row] for row in self.axes.stack])
+                # Match GraphicsGrid.calc_image_size's row widths and heights.
+                W = np.max(np.sum(sizes[..., 0], axis=1)) / sizes.shape[1]
+                H = np.sum(np.max(sizes[..., 1], axis=1)) / sizes.shape[0]
             else:
                 bboxes = self.figure.get_bboxes()
-            # bboxes = [a.get_bbox() for a in self.axes]
-            # W = bbox[1][0] - bbox[0][0]
-            # H = bbox[1][1] - bbox[0][1]
-            W = sum(b[1][0] - b[0][0] for b in bboxes) / len(bboxes)
-            H = sum(b[1][1] - b[0][1] for b in bboxes) / len(bboxes)
+                W = sum(b[1][0] - b[0][0] for b in bboxes) / len(bboxes)
+                H = sum(b[1][1] - b[0][1] for b in bboxes) / len(bboxes)
 
             # W, H = self.image_size
             if w < 1:

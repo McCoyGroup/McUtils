@@ -6,7 +6,7 @@ in a slightly more convenient way
 import abc, gc, os, numpy as np, typing, weakref, mmap
 from dataclasses import dataclass
 
-from multiprocessing import Manager, shared_memory
+from multiprocessing import Manager
 from multiprocessing.managers import DictProxy, ListProxy
 
 from ..Scaffolding import NDarrayMarshaller
@@ -596,6 +596,8 @@ class SharedMemoryArrayTree:
     ordinary NumPy views.
     """
 
+    _allocator = SharedArrayAllocator()
+
     def __init__(self, descriptor, handle, tree, arrays, owner=False):
         self.descriptor = descriptor
         self._handle = handle
@@ -675,7 +677,7 @@ class SharedMemoryArrayTree:
             offset += array.nbytes
 
         size = max(offset, 1)
-        handle = shared_memory.SharedMemory(create=True, size=size)
+        handle = cls._allocator.api.SharedMemory(create=True, size=size)
         descriptor = SharedArrayTreeDescriptor(
             name=handle.name,
             size=size,
@@ -715,7 +717,7 @@ class SharedMemoryArrayTree:
 
     @classmethod
     def attach(cls, descriptor):
-        handle = shared_memory.SharedMemory(
+        handle = cls._allocator.api.SharedMemory(
             name=descriptor.name,
             create=False,
             size=descriptor.size
