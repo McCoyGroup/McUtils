@@ -2,7 +2,71 @@
   "id": "readout",
   "title": "Water displacement symmetry",
   "data": {
-    "coordinate_mode_multiplicities": {
+    "action_on_the_atoms": {
+      "operation": [
+        "E",
+        "C₂(z)",
+        "σᵥ(xz)",
+        "σᵥ′(yz)"
+      ],
+      "O maps to": [
+        "O",
+        "O",
+        "O",
+        "O"
+      ],
+      "H₁ maps to": [
+        "H₁",
+        "H₂",
+        "H₁",
+        "H₂"
+      ],
+      "H₂ maps to": [
+        "H₂",
+        "H₁",
+        "H₂",
+        "H₁"
+      ],
+      "maximum matching residual": [
+        0.0,
+        1.1428218665726078e-15,
+        3.3230183434554074e-16,
+        1.1487038145459258e-15
+      ]
+    },
+    "c_v_character_table": {
+      "irrep": [
+        "A1",
+        "A2",
+        "B1",
+        "B2"
+      ],
+      "E": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "C₂(z)": [
+        1,
+        1,
+        -1,
+        -1
+      ],
+      "σᵥ(xz)": [
+        1,
+        -1,
+        1,
+        -1
+      ],
+      "σᵥ′(yz)": [
+        1,
+        -1,
+        -1,
+        1
+      ]
+    },
+    "vibrational_representation_2a_b": {
       "irrep": [
         "A1",
         "A2",
@@ -15,55 +79,45 @@
         1,
         0
       ]
-    },
-    "characters": [
-      [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      [
-        1.0,
-        1.0,
-        -1.0,
-        -1.0
-      ],
-      [
-        1.0,
-        -1.0,
-        1.0,
-        -1.0
-      ],
-      [
-        1.0,
-        -1.0,
-        -1.0,
-        1.0
-      ]
-    ],
-    "spectroscopic_use": "The two totally symmetric modes can mix under anharmonic coupling. The antisymmetric stretch has a different symmetry and dipole direction."
+    }
   },
   "meta": {
-    "coordinate_mode_multiplicities/irrep": {
+    "action_on_the_atoms/operation": {
+      "label": "operation"
+    },
+    "action_on_the_atoms/O maps to": {
+      "label": "O maps to"
+    },
+    "action_on_the_atoms/H₁ maps to": {
+      "label": "H₁ maps to"
+    },
+    "action_on_the_atoms/H₂ maps to": {
+      "label": "H₂ maps to"
+    },
+    "action_on_the_atoms/maximum matching residual": {
+      "label": "maximum matching residual",
+      "unit": "BohrRadius"
+    },
+    "c_v_character_table/irrep": {
       "label": "irrep"
     },
-    "coordinate_mode_multiplicities/multiplicity": {
+    "c_v_character_table/E": {
+      "label": "E"
+    },
+    "c_v_character_table/C₂(z)": {
+      "label": "C₂(z)"
+    },
+    "c_v_character_table/σᵥ(xz)": {
+      "label": "σᵥ(xz)"
+    },
+    "c_v_character_table/σᵥ′(yz)": {
+      "label": "σᵥ′(yz)"
+    },
+    "vibrational_representation_2a_b/irrep": {
+      "label": "irrep"
+    },
+    "vibrational_representation_2a_b/multiplicity": {
       "label": "multiplicity"
-    },
-    "characters": {
-      "label": "Character table",
-      "axes": [
-        "row",
-        "column"
-      ],
-      "shape": [
-        4,
-        4
-      ]
-    },
-    "spectroscopic_use": {
-      "label": "interpretation"
     },
     "": {
       "title": "Water displacement symmetry",

@@ -1,3 +1,3 @@
 {
-  "model": "The water geometry lies in the xz plane with its C2 axis along z. Character-table coordinate reduction follows this explicit axis convention."
+  "model": "Imported RMP2/aug-cc-pVDZ water geometry and force constants, embedded with a proper Eckart rotation into the xz molecular plane. The C\u2082 axis is z; the vibrational representation is 2A\u2081 + B\u2081."
 }

@@ -1,0 +1,343 @@
+{
+  "id": "readout",
+  "title": "Activated alkene candidates in a molecular library",
+  "data": {
+    "corpus_and_selection": {
+      "physical_rows": 50001,
+      "parsed_structures": 49994,
+      "SMARTS": "[C;X3;!a]=[C;X3;!a]-[C;X3](=[O;X1])",
+      "activated_alkene_candidates": 1492,
+      "candidate_panel": 31,
+      "embedding_failures": 1,
+      "index_build_seconds": 0.012165999971330166,
+      "128_indexed_lookups_seconds": 0.0038840416818857193
+    },
+    "selection_funnel": {
+      "label": [
+        "Parsed structures",
+        "Single component",
+        "Neutral",
+        "C/H/N/O/S only",
+        "6–30 heavy atoms",
+        "Activated alkene"
+      ],
+      "value": [
+        49994.0,
+        40730.0,
+        38682.0,
+        27053.0,
+        24464.0,
+        1492.0
+      ]
+    },
+    "sizes": {
+      "x": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30
+      ],
+      "y": [
+        15,
+        35,
+        39,
+        56,
+        67,
+        64,
+        68,
+        65,
+        77,
+        68,
+        78,
+        58,
+        66,
+        58,
+        55,
+        62,
+        71,
+        53,
+        79,
+        77,
+        63,
+        61,
+        63,
+        49,
+        45
+      ]
+    },
+    "rings": {
+      "label": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "value": [
+        298.0,
+        386.0,
+        281.0,
+        203.0,
+        251.0,
+        67.0,
+        5.0,
+        1.0,
+        0.0
+      ]
+    },
+    "measured_supplier_throughput": {
+      "workers": [
+        1
+      ],
+      "seconds": [
+        3.096255250275135
+      ],
+      "structures_per_second": [
+        16148.862402593224
+      ]
+    },
+    "selected_source_records": {
+      "source_row": [
+        35027,
+        9770,
+        17507,
+        1100,
+        4439,
+        27036,
+        520,
+        30884,
+        40043,
+        9391,
+        7586,
+        1588,
+        2327,
+        17046,
+        40212,
+        1346,
+        3916,
+        8191,
+        4250,
+        26638,
+        12433,
+        12844,
+        17904,
+        116,
+        31561,
+        33224,
+        39,
+        1923,
+        40044,
+        9381,
+        7368,
+        1803
+      ],
+      "heavy_atoms": [
+        6,
+        6,
+        10,
+        10,
+        11,
+        11,
+        15,
+        15,
+        15,
+        15,
+        20,
+        20,
+        20,
+        20,
+        28,
+        25,
+        25,
+        25,
+        30,
+        30,
+        6,
+        6,
+        10,
+        10,
+        11,
+        12,
+        15,
+        15,
+        15,
+        15,
+        20,
+        20
+      ],
+      "rings": [
+        0,
+        1,
+        0,
+        1,
+        2,
+        3,
+        0,
+        1,
+        2,
+        3,
+        0,
+        1,
+        2,
+        3,
+        0,
+        1,
+        2,
+        3,
+        2,
+        4,
+        0,
+        1,
+        0,
+        1,
+        2,
+        3,
+        0,
+        1,
+        2,
+        3,
+        0,
+        1
+      ],
+      "SMILES": [
+        "C=C(C(=O)O)O",
+        "C1C=CC(=O)O1",
+        "C(=CC(=O)C(=O)O)C=CO",
+        "C1=C(NC=N1)C=CC(=O)O",
+        "C1C=C2C(=CC(=O)O2)C(O1)O",
+        "CC1=CC(=O)C2CC1C2(C)C",
+        "C(C(C=CC(=O)C(=O)O)C(=O)O)C(=O)O",
+        "C1=C(C(=O)OC1=CC=CCO)C=CCO",
+        "C1=CC(=C[C@H]2[C@@H]1C(=O)C=C(O2)C(=O)O)O",
+        "C1CCC2=C(C1)C(=O)C=C(C2=O)N3CC3",
+        "CC(=C)C(=O)OCCOCCOCCOC(=O)C(=C)C",
+        "CC(=O)NC1C(C=C(OC1C(C(CN)O)O)C(=O)O)N",
+        "C1=CC(=C(C=C1C=CC(=O)C2=C(C=C(C=C2)O)O)O)O",
+        "C1=CC(=CC(=C1)N2C(=O)C=CC2=O)N3C(=O)C=CC3=O",
+        "CC(=C(C(=O)OCC(C(C(C(COC(=O)C(=C(C)C)[N+]#[C-])O)O)O)O)[N+]#[C-])C",
+        "CCCCCC(=O)C=CC1C(CC(=O)C1CC=CCCCC(=O)O)O",
+        "C1=CC=C(C=C1)C2=CC=C(C=C2)C(=O)CCCC=CC=CC(=O)NO",
+        "C1=CC=C(C=C1)C(=O)OC2=C(C(=O)OC2=O)OC(=O)C3=CC=CC=C3",
+        "CC1=C(C(C(=C(N1)C)C(=O)OC(C)C)C2=CC(=CC=C2)[N+](=O)[O-])C(=O)OCCOC",
+        "C1CCN(C1)CCOC2=CC=C(C=C2)C(=O)C(=CC3=CC=CC=C3)C4=CC=CC=C4",
+        "CC(=C)C(=O)C",
+        "C1CC(=O)C=C1",
+        "C(=CC(=O)NN)C(=O)NN",
+        "C1=CC(=O)OC1=CC(=O)O",
+        "C1CCC2=C(C1)C(=O)NC2=O",
+        "COC(=O)C1=CN2CCC1CC2",
+        "C(CC(=O)O)C(=O)C=CC=C(C(=O)O)O",
+        "C1=CC(=C(C=C1C=C(C#N)C(=O)N)O)O",
+        "C1=CC(=C[C@H]2[C@H]1C(=O)C=C(O2)C(=O)O)O",
+        "C1CN1C2=CC(=O)C(=O)C3=CC=CC=C32",
+        "CC(C)CC(C)OC(=O)C=CC(=O)OC(C)CC(C)C",
+        "CC(=O)NC1C(C=C(OC1C(C(CN)O)O)C(=O)O)O"
+      ]
+    },
+    "conformer_library": {
+      "entries": 31,
+      "backend": "NumpyTreeArchiveBackend"
+    }
+  },
+  "meta": {
+    "corpus_and_selection/physical_rows": {
+      "label": "physical rows"
+    },
+    "corpus_and_selection/parsed_structures": {
+      "label": "parsed structures"
+    },
+    "corpus_and_selection/SMARTS": {
+      "label": "SMARTS"
+    },
+    "corpus_and_selection/activated_alkene_candidates": {
+      "label": "activated alkene candidates"
+    },
+    "corpus_and_selection/candidate_panel": {
+      "label": "candidate panel"
+    },
+    "corpus_and_selection/embedding_failures": {
+      "label": "embedding failures"
+    },
+    "corpus_and_selection/index_build_seconds": {
+      "label": "index build seconds"
+    },
+    "corpus_and_selection/128_indexed_lookups_seconds": {
+      "label": "128 indexed lookups seconds"
+    },
+    "selection_funnel/label": {
+      "label": "Label"
+    },
+    "selection_funnel/value": {
+      "label": "Remaining structures"
+    },
+    "sizes/x": {
+      "label": "Heavy atoms"
+    },
+    "sizes/y": {
+      "label": "Candidates"
+    },
+    "rings/label": {
+      "label": "Label"
+    },
+    "rings/value": {
+      "label": "Candidates"
+    },
+    "measured_supplier_throughput/workers": {
+      "label": "workers"
+    },
+    "measured_supplier_throughput/seconds": {
+      "label": "seconds"
+    },
+    "measured_supplier_throughput/structures_per_second": {
+      "label": "structures per second"
+    },
+    "selected_source_records/source_row": {
+      "label": "source row"
+    },
+    "selected_source_records/heavy_atoms": {
+      "label": "heavy atoms"
+    },
+    "selected_source_records/rings": {
+      "label": "rings"
+    },
+    "selected_source_records/SMILES": {
+      "label": "SMILES"
+    },
+    "conformer_library/entries": {
+      "label": "Entries",
+      "quantity": "int"
+    },
+    "conformer_library/backend": {
+      "label": "Backend"
+    },
+    "": {
+      "title": "Activated alkene candidates in a molecular library",
+      "units": {}
+    }
+  }
+}

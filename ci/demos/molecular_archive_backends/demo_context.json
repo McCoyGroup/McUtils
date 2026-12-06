@@ -1,0 +1,3 @@
+{
+  "model": "The 64 selected source records come from the activated-alkene library screen. Each successful molecule receives 24 ETKDG conformers and MMFF relaxation. Coordinates use angstroms and energies are stored in hartree. The benchmark measures native archive writing, opening and repeated selective coordinate reads. Traced allocation excludes memory-mapped file pages and is not resident memory. Opening timings use the operating system cache; they are not cold-disk measurements."
+}

@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "name": "Screen a molecular library for activated alkene partners",
+  "python": "3.11",
+  "target": "demo.ipynb",
+  "notebook": true,
+  "kernel": "python3",
+  "launcher": [
+    "{python}",
+    "-m",
+    "jupyterlab",
+    "{target}"
+  ],
+  "description": "Use an indexed 50,000-entry molecular corpus to identify activated alkenes, quantify chemical selection and parallel throughput, and inspect a reproducible panel of three-dimensional candidates.",
+  "readout": "../readouts/dienophile_library.html"
+}

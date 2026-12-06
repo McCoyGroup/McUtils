@@ -10,5 +10,7 @@
     "-m",
     "jupyterlab",
     "{target}"
-  ]
+  ],
+  "description": "Classify water vibrations with rendered symmetry elements, character tables, and normal-mode animations.",
+  "readout": "../readouts/water_symmetry.html"
 }
