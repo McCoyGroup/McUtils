@@ -1106,6 +1106,25 @@ document.head.append(frag{i});
       return;
     }
     try {
+      // X3DOM's capability probe creates an unattached WebGL context for every
+      // canvas. Cache the capability and release the probe immediately instead
+      // of making a gallery depend on the browser's garbage-collection timing.
+      const utils = window.x3dom.Utils;
+      if (utils && !utils.isWebGL2Enabled.__mcutilsContextSafe) {
+        let supported;
+        const probe = function() {
+          if (supported === undefined) {
+            const canvas = document.createElement('canvas');
+            const gl = canvas.getContext('webgl2') || canvas.getContext('experimental-webgl2');
+            supported = Boolean(gl);
+            const lose = gl && gl.getExtension('WEBGL_lose_context');
+            if (lose) lose.loseContext();
+          }
+          return supported;
+        };
+        probe.__mcutilsContextSafe = true;
+        utils.isWebGL2Enabled = probe;
+      }
       content.append(template.content.cloneNode(true));
       window.x3dom.reload();
       state('loaded');
@@ -1146,7 +1165,21 @@ document.head.append(frag{i});
         if (doc.X3DMutationObserver) doc.X3DMutationObserver.disconnect();
         // Shutdown needs the registered background/environment bindables.
         // Removing the graph first can invalidate their namespace mid-cleanup.
-        doc.shutdown(canvas.gl);
+        // A browser may already have reclaimed a context. X3DOM's shader-cache
+        // cleanup assumes getAttachedShaders returns an array, which is false
+        // for a lost context; the GPU resources are already gone in that case.
+        if (!gl || !gl.isContextLost()) {
+          // X3DOM can cache one program under several shader keys. Its cache
+          // release visits every key and assumes each program is still valid.
+          // Keep one live reference so that the native release deletes it once.
+          const cache = canvas.gl && canvas.gl.cache, programs = new Set();
+          if (gl && cache && cache.shaders) for (const key of Object.keys(cache.shaders)) {
+            const program = cache.shaders[key].program;
+            if (!gl.isProgram(program) || programs.has(program)) delete cache.shaders[key];
+            else programs.add(program);
+          }
+          doc.shutdown(canvas.gl);
+        }
         if (doc._scene && typeof doc.removeX3DOMBackendGraph === 'function') {
           doc.removeX3DOMBackendGraph(doc._scene._xmlNode);
         }
@@ -2804,16 +2837,8 @@ class X3DGeometryObject(X3DPrimitive):
         if normal is not None:
             if up_vector is None:
                 up_vector = [0, 0, 1]
-            angs, crosses, cn = nput.vec_angles(up_vector, normal, return_crosses=True, return_norms=False, return_cross_norms=True)
-            if cn < 1e-6:
-                orth = [1, 0, 0]
-                if abs(np.dot(up_vector, orth)) < 1e-6:
-                    orth = [0, 1, 0]
-                crosses = nput.vec_crosses(orth, up_vector, normalize=True)
-                if np.dot(normal, up_vector) > 0:
-                    angs = 0
-                else:
-                    angs = np.pi
+            alignment, _ = self.get_rotation(normal, up_vector=up_vector)
+            crosses, angs = alignment[:3], alignment[3]
             if rotation is not None:
                 if isinstance(rotation, str):
                     rotation = np.array(rotation.split()).astype(float)
@@ -2852,6 +2877,12 @@ class X3DGeometryObject(X3DPrimitive):
             reference = np.eye(3)[np.argmin(np.abs(up), axis=-1)]
             fallback = nput.vec_crosses(up, reference, normalize=True)
             crosses = np.where(np.asarray(antiparallel)[..., np.newaxis], fallback, crosses)
+        # X3D axes are directions: normalize before four-decimal export.
+        # Otherwise short arrows round a valid axis to zero at nonzero angle.
+        cross_norms = np.linalg.norm(crosses, axis=-1, keepdims=True)
+        crosses = np.divide(crosses, cross_norms, out=np.zeros_like(crosses, dtype=float),
+                            where=cross_norms != 0)
+        crosses = np.where(cross_norms == 0, np.array([0., 0., 1.]), crosses)
         if nput.is_numeric(angs):
             return np.concatenate([crosses, [angs]]), norms[1]
         else:

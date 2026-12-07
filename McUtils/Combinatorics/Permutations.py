@@ -458,7 +458,8 @@ class IntegerPartitioner:
             storage = [np.zeros((c, i+1), dtype=dtype) for i,c in enumerate(counts)]
             # raise Exception([s.shape for s in storage], counts, count_totals)
 
-        increments = np.zeros(l, dtype=dtype)
+        # Counters count partitions, not the size of each part.
+        increments = np.zeros(l, dtype=np.intp)
 
         partition = np.ones(n, dtype=dtype)
         partition[0] = n
