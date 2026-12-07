@@ -413,6 +413,8 @@ class JSState:
                 if binding['adapter']=='plotly':
                     plotly = True
                     mathjax = binding['options'].get('mathjax') or mathjax
+                elif binding['adapter']=='mathjax':
+                    mathjax = binding['options']['script'] or mathjax
         native = native if native_styles is None else native_styles
         path = cls.check_javascript_path(javascript_path)
         if needed or native:

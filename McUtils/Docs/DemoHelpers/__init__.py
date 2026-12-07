@@ -32,17 +32,21 @@ def fields(title, values):
     ])), title=title)
 
 
-def export_readout(readout, name, *, directory=None, include_json=False, display=True):
+def export_readout(readout, name, *, directory=None, include_json=False, display=True, html_options=None):
     """Save offline HTML and NPZ outside the bundle; optionally save JSON and display.
 
     The default directory is ``../readouts`` relative to the running demo. Set
     ``display=False`` for batch export without the optional IPython dependency.
     Returns the HTML path.
+    ``html_options`` overrides the standalone export defaults, for example
+    ``{'mathjax': True, 'offline': False}`` for browser MathJax via CDN.
     """
     directory = Path.cwd().parent / "readouts" if directory is None else Path(directory)
     output = directory / (str(name) + ".html")
     output.parent.mkdir(parents=True, exist_ok=True)
-    html = readout.to_html(javascript_path="inline", offline=True)
+    options = dict(javascript_path="inline", offline=True)
+    options.update(html_options or {})
+    html = readout.to_html(**options)
     output.write_text(html, encoding="utf-8")
     readout.to_npz(output.with_suffix(".npz"))
     if include_json:
@@ -53,7 +57,7 @@ def export_readout(readout, name, *, directory=None, include_json=False, display
     return output
 
 
-def publish(slug, title, explanation, *nodes, model=None, directory=None, display=True):
+def publish(slug, title, explanation, *nodes, model=None, directory=None, display=True, html_options=None):
     """Compose, export, and return a native demo Readout.
 
     ``model`` defaults to the model text in a local ``demo_context.json`` when
@@ -69,7 +73,7 @@ def publish(slug, title, explanation, *nodes, model=None, directory=None, displa
     if model:
         introduction = [ReadoutSection(ReadoutText(model), title='Inputs and model')]
     report = Readout(*introduction, ReadoutText(explanation), *nodes, title=title)
-    export_readout(report, slug, directory=directory, include_json=True, display=display)
+    export_readout(report, slug, directory=directory, include_json=True, display=display,html_options=html_options)
     return report
 
 

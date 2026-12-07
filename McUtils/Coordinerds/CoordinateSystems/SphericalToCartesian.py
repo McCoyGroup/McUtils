@@ -51,11 +51,13 @@ class SphericalToCartesianConverter(CoordinateSystemConverter):
         if origin is None:
             origin = [0., 0., 0.]
         origin = np.asanyarray(origin)
+        origin_spec = origin
         for d in range(coords.ndim - origin.ndim):
             origin = np.expand_dims(origin, 0)
         if axes is None:
             axes = [[1., 0., 0.], [0., 0., 1.]]
         axes = np.asanyarray(axes)
+        axes_spec = axes
         for d in range(coords.ndim - axes[0].ndim):
             axes = [np.expand_dims(a, 0) for a in axes]
 
@@ -68,7 +70,7 @@ class SphericalToCartesianConverter(CoordinateSystemConverter):
             d = np.deg2rad(d)
         pts = polar_to_cartesian(origin, axes[0], axes[1], r, a, d)
 
-        return pts, dict(**kw, origin=origin, axes=axes)
+        return pts, dict(**kw, origin=origin_spec, axes=axes_spec)
 
     def convert(self, coords, **kw):
         """dipatches to convert_many but only pulls the first"""

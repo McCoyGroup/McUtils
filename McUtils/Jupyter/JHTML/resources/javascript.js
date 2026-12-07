@@ -13,6 +13,7 @@
     document.addEventListener('DOMContentLoaded', resolve, {once:true})) : Promise.resolve();
   const scopes = new WeakMap();
   const adapters = new Map();
+  let mathjaxQueue = Promise.resolve();
   const clone = value => JSON.parse(JSON.stringify(value));
   const equal = (a, b) => {
     if (a === b) return true;
@@ -227,6 +228,31 @@
     };
     ctx.listen(ctx.element, 'click', select);
     ctx.listen(ctx.element, 'keydown', select);
+  });
+  adapters.set('mathjax', ctx => {
+    common(ctx);
+    const el = ctx.element, tex = el.getAttribute('data-latex');
+    let active = true;
+    const restore = () => {
+      globalThis.MathJax?.typesetClear?.([el]);
+      el.textContent = '\\[' + tex + '\\]';
+    };
+    el.setAttribute('data-mcjs-status', 'loading');
+    ctx.cleanup(() => { active = false; restore(); });
+    api.loadScript(ctx.options.script, 'mathjax', () => typeof globalThis.MathJax?.typesetPromise === 'function')
+      .then(() => {
+        const math = globalThis.MathJax;
+        const task = mathjaxQueue.then(() => math.startup?.promise).then(async () => {
+          if (!active) return;
+          // Startup may already have typeset a static document. Dynamic mounts
+          // use the same serialized queue; disposed equations release MathItems.
+          if (!el.querySelector('mjx-container')) await math.typesetPromise([el]);
+          if (!active) restore();
+          else el.setAttribute('data-mcjs-status', 'ready');
+        });
+        mathjaxQueue = task.catch(() => {});
+        return task;
+      }).catch(error => { if (active) ctx.fail(error); });
   });
   adapters.set('plotly', ctx => {
     common(ctx);

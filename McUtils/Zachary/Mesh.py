@@ -228,9 +228,9 @@ class PointMesh(np.ndarray):
                 :rtype: np.ndarray
                 """
                 flat = g.flatten()
-                _, idx = np.unique(g.flatten(), return_index=True)
+                _, idx = np.unique(np.round(flat, tol), return_index=True)
                 return flat[np.sort(idx),]
-            return [_pull_u(np.round(m, tol)) for m in meshes]
+            return [_pull_u(m) for m in meshes]
 
     @classmethod
     def get_mesh_spacings(cls, grid, tol=None):

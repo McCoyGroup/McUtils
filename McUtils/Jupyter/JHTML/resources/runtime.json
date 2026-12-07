@@ -19,6 +19,7 @@
   "bindings": {
     "dom": {"value": "both", "checked": "both", "text": "in", "visible": "in", "enabled": "in"},
     "table": {"selection": "both", "visible": "in"},
+    "mathjax": {"visible": "in"},
     "plotly": {"selection": "both", "data": "in", "layout": "in", "visible": "in"},
     "x3d": {"mode": "both", "sample": "both", "fraction": "both", "running": "both", "speed": "both", "loop": "both", "scale": "both", "visible": "in"}
   }

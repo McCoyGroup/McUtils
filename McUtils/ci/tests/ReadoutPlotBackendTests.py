@@ -129,6 +129,59 @@ class ReadoutPlotBackendTests(unittest.TestCase):
         png = SoftwareRasterizer(validate=True).rasterize(request)
         self.assertEqual((int.from_bytes(png[16:20], 'big'), int.from_bytes(png[20:24], 'big')), (200, 100))
 
+    def test_mathjax_equations_bypass_svg_and_preserve_tex(self):
+        equation=ReadoutEquation(r'\begin{aligned} \chi&=\sqrt I\,\psi\\ \Phi&=\chi/R \end{aligned}')
+        report=Readout(equation,ReadoutEquation(r'x<y'))
+        with mock.patch.object(equation,'to_svg',side_effect=AssertionError('SVG must not render')):
+            html=report.to_html(mathjax=True,javascript_path='inline')
+        self.assertIn('&quot;adapter&quot;:&quot;mathjax&quot;',html)
+        self.assertIn('data-latex=',html)
+        self.assertIn('\\begin{aligned}',html)
+        self.assertIn('x&lt;y',html)
+        self.assertEqual(html.count('id="mcutils-apps-native-js"'),1)
+
+    def test_mathjax_fragment_declares_the_runtime_and_svg_remains_default(self):
+        report=Readout(ReadoutEquation('x=1'))
+        svg=report.to_html(javascript_path='inline')
+        self.assertNotIn('&quot;adapter&quot;:&quot;mathjax&quot;',svg)
+        fragment=report.to_html_fragment(mathjax='https://example.org/tex-svg.js',javascript_path='inline')
+        self.assertIn('mathjax',fragment.needs)
+        self.assertEqual(fragment.runtime['mathjax'],{'script':'https://example.org/tex-svg.js','inline':False})
+        self.assertIn('mcutils-ui',fragment.needs)
+        for invalid in (1,[],{},''):
+            with self.assertRaises(ValueError):report.to_html(mathjax=invalid,javascript_path='inline')
+
+    def test_offline_mathjax_uses_one_supplied_bundle_without_fetching(self):
+        import tempfile
+        from McUtils.Jupyter import JHTML
+        defining=inspect.getmodule(JHTML.JSState)
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle=Path(tmp)/'mathjax.js';bundle.write_text('window.TEST_MATHJAX_LOCAL_BUNDLE=true;')
+            report=Readout(ReadoutEquation('x=1'),ReadoutEquation('y=2'))
+            with mock.patch.object(defining,'_fetch_asset',side_effect=AssertionError('network disabled')):
+                html=report.to_html(mathjax=True,offline=True,javascript_path='inline',asset_paths={'mathjax':bundle})
+        self.assertEqual(html.count('id="mcutils-mathjax-js"'),1)
+        self.assertEqual(html.count('window.TEST_MATHJAX_LOCAL_BUNDLE=true;'),1)
+
+    def test_mathjax_equation_visibility_keeps_the_math_adapter(self):
+        from McUtils.Jupyter import JHTML
+        shown=JHTML.JSVar('shown',True,kind='boolean',nullable=False)
+        report=Readout(ReadoutEquation('x=1',bind={'visible':shown}),state=JHTML.JSState(shown))
+        html=report.to_html(mathjax=True,javascript_path='inline')
+        self.assertIn('&quot;adapter&quot;:&quot;mathjax&quot;',html)
+        self.assertIn('&quot;visible&quot;:{&quot;variable&quot;:&quot;shown&quot;',html)
+        self.assertNotIn('&quot;adapter&quot;:&quot;dom&quot;',html)
+
+    def test_demo_export_options_reach_the_readout_renderer(self):
+        import tempfile
+        from McUtils.Docs import DemoHelpers
+        report=Readout(ReadoutEquation('x=1'))
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(report,'to_html',return_value='<html></html>') as export:
+            DemoHelpers.export_readout(report,'math',directory=tmp,display=False,
+                html_options={'mathjax':True,'offline':False})
+            export.assert_called_once_with(javascript_path='inline',offline=False,mathjax=True)
+            self.assertEqual((Path(tmp)/'math.html').read_text(),'<html></html>')
+
     def test_cube_slice_selection_uses_array_plots_and_retains_selected_values(self):
         values = np.arange(4 * 5 * 6, dtype=float).reshape(4, 5, 6)
         field = CubePropEvaluator(np.zeros(3), np.eye(3), values.shape, values)

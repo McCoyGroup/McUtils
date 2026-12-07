@@ -107,6 +107,13 @@ class ProductGridInterpolator(BasicInterpolator):
 
         if nput.is_numeric(grids[0]):
             grids = [grids]
+        ndim = len(grids)
+        if isinstance(periodic, (bool, np.bool_)):
+            periodic = (bool(periodic),) * ndim
+        else:
+            periodic = tuple(periodic)
+            if len(periodic) != ndim or not all(isinstance(p, (bool, np.bool_)) for p in periodic):
+                raise ValueError("periodic must be a boolean or one boolean per grid axis")
         self.grids = grids
         self.vals = vals
         self.periodic = periodic
@@ -118,7 +125,7 @@ class ProductGridInterpolator(BasicInterpolator):
                     opts["k"] = order
                 caller = self.get_base_spline(
                     grids[0], vals, order,
-                    periodic=periodic,
+                    periodic=periodic[0],
                     boundary_conditions=boundary_conditions,
                     extrapolate=extrapolate
                 )
@@ -233,7 +240,7 @@ class ProductGridInterpolator(BasicInterpolator):
         :return: the wrapped coordinates
         :rtype: np.ndarray
         """
-        if not self.periodic: return coords
+        if not any(self.periodic): return coords
 
         coords = np.asanyarray(coords)
         ndim = len(self.grids)
@@ -248,7 +255,6 @@ class ProductGridInterpolator(BasicInterpolator):
                 coords = coords[np.newaxis]
 
         periodic = self.periodic
-        if periodic is True: periodic = [periodic] * ndim
         new_coords = coords.copy()
         for i,(g,p) in enumerate(zip(self.grids, periodic)):
             if p:
@@ -477,7 +483,9 @@ class Interpolator:
         if extrapolator is not None:
             if isinstance(extrapolator, ExtrapolatorType):
                 if extrapolator == ExtrapolatorType.Default:
-                    extrapolator = self.get_extrapolator(grid, vals, extrapolation_order=extrapolation_order)
+                    extrapolator = self.get_extrapolator(grid, vals, extrapolation_order=extrapolation_order,
+                                                        periodic=interpolation_opts.get('periodic', False),
+                                                        boundary_conditions=interpolation_opts.get('boundary_conditions'))
                 else:
                     raise ValueError("don't know what do with extrapolator type {}".format(extrapolator))
             elif not isinstance(extrapolator, Extrapolator):
@@ -504,7 +512,8 @@ class Interpolator:
                 grid,
                 vals,
                 order=interpolation_order,
-                extrapolate=allow_extrapolation
+                extrapolate=allow_extrapolation,
+                **opts
             )
         elif (
                 grid.mesh_type == MeshType.Structured
@@ -514,7 +523,8 @@ class Interpolator:
                 grid.subgrids,
                 vals,
                 order=interpolation_order,
-                extrapolate=allow_extrapolation
+                extrapolate=allow_extrapolation,
+                **opts
             )
         elif grid.mesh_type == MeshType.Unstructured:
             # for now we'll only use the RadialBasisFunction interpolator, but this may be extended in the future
@@ -522,7 +532,8 @@ class Interpolator:
                 grid,
                 vals,
                 order=interpolation_order,
-                extrapolate=allow_extrapolation
+                extrapolate=allow_extrapolation,
+                **opts
             )
         elif grid.mesh_type == MeshType.SemiStructured:
             raise NotImplementedError("don't know what I want to do with semistructured meshes anymore")
@@ -536,7 +547,8 @@ class Interpolator:
         return interpolator
 
     @classmethod
-    def get_extrapolator(cls, grid, vals, extrapolation_order=1, **opts):
+    def get_extrapolator(cls, grid, vals, extrapolation_order=1,
+                         periodic=False, boundary_conditions=None, **opts):
         """
         Returns an Extrapolator that can be called on grid points to extrapolate them
 
@@ -562,7 +574,8 @@ class Interpolator:
                 grid,
                 vals,
                 order=extrapolation_order,
-                extrapolate=True
+                extrapolate=True,
+                periodic=periodic, boundary_conditions=boundary_conditions
             )
         elif (
                 grid.mesh_type == MeshType.Structured
@@ -572,7 +585,8 @@ class Interpolator:
                 grid.subgrids,
                 vals,
                 order=extrapolation_order,
-                extrapolate=True
+                extrapolate=True,
+                periodic=periodic, boundary_conditions=boundary_conditions
             )
         elif grid.mesh_type == MeshType.Unstructured:
             # for now we'll only use the RadialBasisFunction interpolator, but this may be extended in the future
