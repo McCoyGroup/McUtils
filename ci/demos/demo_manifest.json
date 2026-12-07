@@ -1,16 +1,16 @@
 [
   {
-    "topic": "M01",
-    "slug": "isotope_units",
+    "topic": "M07",
+    "slug": "cartesian_force_field",
     "package": "McUtils",
-    "path": "ci/demos/isotope_units",
-    "data_bytes": 84690,
+    "path": "ci/demos/cartesian_force_field",
+    "data_bytes": 0,
     "objects": [
-      "AtomData",
-      "UnitsData"
+      "CoordinateFunction",
+      "Tensor derivative conversion"
     ],
     "status": "executed and validated on both platforms",
-    "description": "Compare H₂O and HOD vibrational shifts using atomic masses, reduced-mass estimates, and molecular mode animations.",
+    "description": "",
     "package_commits": {
       "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
       "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
@@ -27,227 +27,23 @@
       "Molecule"
     ],
     "status": "executed and validated on both platforms",
-    "description": "Recover a Cartesian Hessian from a Gaussian checkpoint and inspect the molecule and its force constants together.",
+    "description": "",
     "package_commits": {
       "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
       "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
     }
   },
   {
-    "topic": "M03",
-    "slug": "parse_scan_records",
+    "topic": "M20",
+    "slug": "checkpoint_scan",
     "package": "McUtils",
-    "path": "ci/demos/parse_scan_records",
-    "data_bytes": 2675574,
-    "objects": [
-      "Gaussian scan record",
-      "Molecule"
-    ],
-    "status": "executed and validated on both platforms",
-    "description": "Extract an original Gaussian O–H scan, compare electronic-energy curves, and inspect the changing molecular geometry.",
-    "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
-    }
-  },
-  {
-    "topic": "M04",
-    "slug": "graph_connectivity",
-    "package": "McUtils",
-    "path": "ci/demos/graph_connectivity",
+    "path": "ci/demos/checkpoint_scan",
     "data_bytes": 0,
     "objects": [
-      "EdgeGraph",
-      "Molecule"
+      "JSONCheckpointer (existing Archive Readout)"
     ],
     "status": "executed and validated on both platforms",
-    "description": "Break a ring bond and follow the resulting changes in paths, fragments, and molecular connectivity.",
-    "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
-    }
-  },
-  {
-    "topic": "M05",
-    "slug": "coordinate_frames",
-    "package": "McUtils",
-    "path": "ci/demos/coordinate_frames",
-    "data_bytes": 0,
-    "objects": [
-      "Coordinate frame/transformation",
-      "Molecule"
-    ],
-    "status": "executed and validated on both platforms",
-    "description": "Compare translated and rotated geometries while checking which molecular distances and angles remain invariant.",
-    "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
-    }
-  },
-  {
-    "topic": "M06",
-    "slug": "internal_roundtrip",
-    "package": "McUtils",
-    "path": "ci/demos/internal_roundtrip",
-    "data_bytes": 0,
-    "objects": [
-      "CoordinateSet",
-      "Z-matrix conversion result"
-    ],
-    "status": "executed and validated on both platforms",
-    "description": "Convert a molecular trajectory into internal coordinates and reconstruct its Cartesian geometries with a numerical accuracy check.",
-    "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
-    }
-  },
-  {
-    "topic": "M07",
-    "slug": "cartesian_force_field",
-    "package": "McUtils",
-    "path": "ci/demos/cartesian_force_field",
-    "data_bytes": 0,
-    "objects": [
-      "CoordinateFunction",
-      "Tensor derivative conversion"
-    ],
-    "status": "executed and validated on both platforms",
-    "description": "Transform a molecular stretch–bend potential into Cartesian forces and Hessians, keeping coordinate definitions and units explicit.",
-    "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
-    }
-  },
-  {
-    "topic": "M08",
-    "slug": "derivative_comparison",
-    "package": "McUtils",
-    "path": "ci/demos/derivative_comparison",
-    "data_bytes": 0,
-    "objects": [
-      "DifferentiableFunction",
-      "FiniteDifferenceDerivative"
-    ],
-    "status": "executed and validated on both platforms",
-    "description": "Compare analytic and numerical derivatives of a coupled potential and see where finite-difference accuracy breaks down.",
-    "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
-    }
-  },
-  {
-    "topic": "M10",
-    "slug": "two_mode_interpolation",
-    "package": "McUtils",
-    "path": "ci/demos/two_mode_interpolation",
-    "data_bytes": 0,
-    "objects": [
-      "Interpolator",
-      "Mesh"
-    ],
-    "status": "executed and validated on both platforms",
-    "description": "Reconstruct a coupled potential from sparse samples and compare its surface and derivatives with a known reference.",
-    "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
-    }
-  },
-  {
-    "topic": "M11",
-    "slug": "local_expansion",
-    "package": "McUtils",
-    "path": "ci/demos/local_expansion",
-    "data_bytes": 0,
-    "objects": [
-      "FunctionExpansion"
-    ],
-    "status": "executed and validated on both platforms",
-    "description": "Measure how the accuracy of a local force-field expansion changes as the geometry moves away from its expansion center.",
-    "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
-    }
-  },
-  {
-    "topic": "M12",
-    "slug": "smooth_geometry_path",
-    "package": "McUtils",
-    "path": "ci/demos/smooth_geometry_path",
-    "data_bytes": 0,
-    "objects": [
-      "CoordinateInterpolator"
-    ],
-    "status": "executed and validated on both platforms",
-    "description": "Interpolate molecular structures along a smooth path and inspect both the geometries and coordinate histories.",
-    "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
-    }
-  },
-  {
-    "topic": "M13",
-    "slug": "vibrational_basis",
-    "package": "McUtils",
-    "path": "ci/demos/vibrational_basis",
-    "data_bytes": 187696,
-    "objects": [
-      "SymmetricGroupGenerator",
-      "Basis state space"
-    ],
-    "status": "executed and validated on both platforms",
-    "description": "Enumerate vibrational occupations, apply quantum-number cutoffs, and map states to the indices used in calculations.",
-    "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
-    }
-  },
-  {
-    "topic": "M14",
-    "slug": "water_symmetry",
-    "package": "McUtils",
-    "path": "ci/demos/water_symmetry",
-    "data_bytes": 84690,
-    "objects": [
-      "CharacterTable",
-      "PointGroup"
-    ],
-    "status": "executed and validated on both platforms",
-    "title": "Use symmetry to classify water vibrations",
-    "description": "Classify water vibrations with rendered symmetry elements, character tables, and normal-mode animations.",
-    "package_commits": {
-      "McUtils": "5b5b4749a6533601fbe5e556ca37baf5f049938b",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
-    }
-  },
-  {
-    "topic": "M18",
-    "slug": "sparse_operator",
-    "package": "McUtils",
-    "path": "ci/demos/sparse_operator",
-    "data_bytes": 84690,
-    "objects": [
-      "SparseArray",
-      "VPTAnalyzer"
-    ],
-    "status": "executed and validated on both platforms",
-    "description": "Build and apply a sparse resonance Hamiltonian, connecting its matrix structure to a vibrational calculation.",
-    "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
-    }
-  },
-  {
-    "topic": "M19",
-    "slug": "quasirandom_integration",
-    "package": "McUtils",
-    "path": "ci/demos/quasirandom_integration",
-    "data_bytes": 84690,
-    "objects": [
-      "Sampling sequence/integration result",
-      "Molecule"
-    ],
-    "status": "executed and validated on both platforms",
-    "description": "Compare random and low-discrepancy estimates of a known configuration-space integral as the sample count grows.",
+    "description": "",
     "package_commits": {
       "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
       "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
@@ -271,19 +67,163 @@
     }
   },
   {
-    "topic": "M16",
-    "slug": "native_scene_animation",
+    "topic": "M22",
+    "slug": "compiled_torsion",
     "package": "McUtils",
-    "path": "ci/demos/native_scene_animation",
+    "path": "ci/demos/compiled_torsion",
     "data_bytes": 0,
     "objects": [
-      "Molecule",
-      "X3D native molecular animation"
+      "FunctionSignature",
+      "SharedLibraryFunction"
     ],
     "status": "executed and validated on both platforms",
-    "description": "Animate methyl rotation in ethane and connect the molecular motion to its torsional energy barrier.",
+    "description": "",
     "package_commits": {
       "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
+      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+    }
+  },
+  {
+    "topic": "M05",
+    "slug": "coordinate_frames",
+    "package": "McUtils",
+    "path": "ci/demos/coordinate_frames",
+    "data_bytes": 0,
+    "objects": [
+      "Coordinate frame/transformation",
+      "Molecule"
+    ],
+    "status": "executed and validated on both platforms",
+    "description": "",
+    "package_commits": {
+      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
+      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+    }
+  },
+  {
+    "topic": "M08",
+    "slug": "derivative_comparison",
+    "package": "McUtils",
+    "path": "ci/demos/derivative_comparison",
+    "data_bytes": 0,
+    "objects": [
+      "DifferentiableFunction",
+      "FiniteDifferenceDerivative"
+    ],
+    "status": "executed and validated on both platforms",
+    "description": "",
+    "package_commits": {
+      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
+      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+    }
+  },
+  {
+    "package": "McUtils",
+    "slug": "dienophile_library",
+    "title": "Screen a molecular library for activated alkene partners",
+    "description": "Use an indexed 50,000-entry molecular corpus to identify activated alkenes, quantify chemical selection and parallel throughput, and inspect a reproducible panel of three-dimensional candidates.",
+    "path": "ci/demos/dienophile_library",
+    "data_bytes": 2019135,
+    "status": "executed and validated on both platforms",
+    "package_commits": {
+      "McUtils": "5b5b4749a6533601fbe5e556ca37baf5f049938b",
+      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+    }
+  },
+  {
+    "topic": "M25",
+    "slug": "documented_calculation",
+    "package": "McUtils",
+    "path": "ci/demos/documented_calculation",
+    "data_bytes": 0,
+    "objects": [
+      "OptionsSet",
+      "Documentation generation result"
+    ],
+    "status": "executed and validated on both platforms",
+    "description": "",
+    "package_commits": {
+      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
+      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+    }
+  },
+  {
+    "topic": "M04",
+    "slug": "graph_connectivity",
+    "package": "McUtils",
+    "path": "ci/demos/graph_connectivity",
+    "data_bytes": 0,
+    "objects": [
+      "EdgeGraph",
+      "Molecule"
+    ],
+    "status": "executed and validated on both platforms",
+    "description": "",
+    "package_commits": {
+      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
+      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+    }
+  },
+  {
+    "topic": "M06",
+    "slug": "internal_roundtrip",
+    "package": "McUtils",
+    "path": "ci/demos/internal_roundtrip",
+    "data_bytes": 0,
+    "objects": [
+      "CoordinateSet",
+      "Z-matrix conversion result"
+    ],
+    "status": "executed and validated on both platforms",
+    "description": "",
+    "package_commits": {
+      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
+      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+    }
+  },
+  {
+    "topic": "M01",
+    "slug": "isotope_units",
+    "package": "McUtils",
+    "path": "ci/demos/isotope_units",
+    "data_bytes": 84690,
+    "objects": [
+      "AtomData",
+      "UnitsData"
+    ],
+    "status": "executed and validated on both platforms",
+    "description": "",
+    "package_commits": {
+      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
+      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+    }
+  },
+  {
+    "topic": "M11",
+    "slug": "local_expansion",
+    "package": "McUtils",
+    "path": "ci/demos/local_expansion",
+    "data_bytes": 0,
+    "objects": [
+      "FunctionExpansion"
+    ],
+    "status": "executed and validated on both platforms",
+    "description": "",
+    "package_commits": {
+      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
+      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+    }
+  },
+  {
+    "package": "McUtils",
+    "slug": "molecular_archive_backends",
+    "title": "Store and query a molecular conformer archive",
+    "description": "Generate conformer ensembles for real activated-alkene candidates, compare native NPZ and memory-mapped .nptar storage, and inspect selective reads, allocation, timings and record integrity.",
+    "path": "ci/demos/molecular_archive_backends",
+    "data_bytes": 16304,
+    "status": "executed and validated on both platforms",
+    "package_commits": {
+      "McUtils": "5b5b4749a6533601fbe5e556ca37baf5f049938b",
       "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
     }
   },
@@ -299,23 +239,36 @@
       "Molecule"
     ],
     "status": "executed and validated on both platforms",
-    "description": "Inspect caffeine’s solvent-excluded surface and measure how its area depends on probe radius and mesh resolution.",
+    "description": "",
     "package_commits": {
       "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
       "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
     }
   },
   {
-    "topic": "M20",
-    "slug": "checkpoint_scan",
+    "topic": "M09",
+    "slug": "morse_scan",
     "package": "McUtils",
-    "path": "ci/demos/checkpoint_scan",
+    "path": "ci/demos/morse_scan",
+    "data_bytes": 0,
+    "status": "executed and validated on both platforms",
+    "description": "",
+    "package_commits": {
+      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83"
+    }
+  },
+  {
+    "topic": "M16",
+    "slug": "native_scene_animation",
+    "package": "McUtils",
+    "path": "ci/demos/native_scene_animation",
     "data_bytes": 0,
     "objects": [
-      "JSONCheckpointer (existing Archive Readout)"
+      "Molecule",
+      "X3D native molecular animation"
     ],
     "status": "executed and validated on both platforms",
-    "description": "Save intermediate scan results, resume the calculation, and inspect the checkpointed scientific data.",
+    "description": "",
     "package_commits": {
       "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
       "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
@@ -332,24 +285,24 @@
       "DVRResults"
     ],
     "status": "executed and validated on both platforms",
-    "description": "Run a parameter study serially and with worker processes, checking numerical agreement alongside the timing comparison.",
+    "description": "",
     "package_commits": {
       "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
       "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
     }
   },
   {
-    "topic": "M22",
-    "slug": "compiled_torsion",
+    "topic": "M03",
+    "slug": "parse_scan_records",
     "package": "McUtils",
-    "path": "ci/demos/compiled_torsion",
-    "data_bytes": 0,
+    "path": "ci/demos/parse_scan_records",
+    "data_bytes": 2675574,
     "objects": [
-      "FunctionSignature",
-      "SharedLibraryFunction"
+      "Gaussian scan record",
+      "Molecule"
     ],
     "status": "executed and validated on both platforms",
-    "description": "Call a compiled mathematical function through a typed interface and use it in a torsional-energy calculation.",
+    "description": "",
     "package_commits": {
       "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
       "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
@@ -366,7 +319,24 @@
       "ExecutionEngine (check existing JobRun adapter)"
     ],
     "status": "executed and validated on both platforms",
-    "description": "Dispatch a scientific calculation through the native job interface and collect its inputs, logs, and results.",
+    "description": "",
+    "package_commits": {
+      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
+      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+    }
+  },
+  {
+    "topic": "M19",
+    "slug": "quasirandom_integration",
+    "package": "McUtils",
+    "path": "ci/demos/quasirandom_integration",
+    "data_bytes": 84690,
+    "objects": [
+      "Sampling sequence/integration result",
+      "Molecule"
+    ],
+    "status": "executed and validated on both platforms",
+    "description": "",
     "package_commits": {
       "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
       "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
@@ -384,62 +354,92 @@
       "DiscreteSpectrum"
     ],
     "status": "executed and validated on both platforms",
-    "description": "Turn an isotope-assignment result into an HTML report, numerical exports, and presentation slides from one Readout.",
+    "description": "",
     "package_commits": {
       "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
       "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
     }
   },
   {
-    "topic": "M25",
-    "slug": "documented_calculation",
+    "topic": "M12",
+    "slug": "smooth_geometry_path",
     "package": "McUtils",
-    "path": "ci/demos/documented_calculation",
+    "path": "ci/demos/smooth_geometry_path",
     "data_bytes": 0,
     "objects": [
-      "OptionsSet",
-      "Documentation generation result"
+      "CoordinateInterpolator"
     ],
     "status": "executed and validated on both platforms",
-    "description": "Expose a calculation’s parameters through the existing configuration and documentation tools, then inspect its results.",
+    "description": "",
     "package_commits": {
       "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
       "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
     }
   },
   {
-    "topic": "M09",
-    "slug": "morse_scan",
+    "topic": "M18",
+    "slug": "sparse_operator",
     "package": "McUtils",
-    "path": "ci/demos/morse_scan",
-    "data_bytes": 0,
+    "path": "ci/demos/sparse_operator",
+    "data_bytes": 84690,
+    "objects": [
+      "SparseArray",
+      "VPTAnalyzer"
+    ],
     "status": "executed and validated on both platforms",
-    "description": "Recover a bond potential and its forces from sparse samples of a Morse curve.",
+    "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83"
-    }
-  },
-  {
-    "package": "McUtils",
-    "slug": "dienophile_library",
-    "title": "Screen a molecular library for activated alkene partners",
-    "description": "Use an indexed 50,000-entry molecular corpus to identify activated alkenes, quantify chemical selection and parallel throughput, and inspect a reproducible panel of three-dimensional candidates.",
-    "path": "ci/demos/dienophile_library",
-    "data_bytes": 2019135,
-    "status": "executed and validated on both platforms",
-    "package_commits": {
-      "McUtils": "5b5b4749a6533601fbe5e556ca37baf5f049938b",
+      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
       "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
     }
   },
   {
+    "topic": "M10",
+    "slug": "two_mode_interpolation",
     "package": "McUtils",
-    "slug": "molecular_archive_backends",
-    "title": "Store and query a molecular conformer archive",
-    "description": "Generate conformer ensembles for real activated-alkene candidates, compare native NPZ and memory-mapped .nptar storage, and inspect selective reads, allocation, timings and record integrity.",
-    "path": "ci/demos/molecular_archive_backends",
-    "data_bytes": 16304,
+    "path": "ci/demos/two_mode_interpolation",
+    "data_bytes": 0,
+    "objects": [
+      "Interpolator",
+      "Mesh"
+    ],
     "status": "executed and validated on both platforms",
+    "description": "",
+    "package_commits": {
+      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
+      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+    }
+  },
+  {
+    "topic": "M13",
+    "slug": "vibrational_basis",
+    "package": "McUtils",
+    "path": "ci/demos/vibrational_basis",
+    "data_bytes": 187696,
+    "objects": [
+      "SymmetricGroupGenerator",
+      "Basis state space"
+    ],
+    "status": "executed and validated on both platforms",
+    "description": "",
+    "package_commits": {
+      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
+      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+    }
+  },
+  {
+    "topic": "M14",
+    "slug": "water_symmetry",
+    "package": "McUtils",
+    "path": "ci/demos/water_symmetry",
+    "data_bytes": 84690,
+    "objects": [
+      "CharacterTable",
+      "PointGroup"
+    ],
+    "status": "executed and validated on both platforms",
+    "title": "Use symmetry to classify water vibrations",
+    "description": "Classify water vibrations with rendered symmetry elements, character tables, and normal-mode animations.",
     "package_commits": {
       "McUtils": "5b5b4749a6533601fbe5e556ca37baf5f049938b",
       "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
