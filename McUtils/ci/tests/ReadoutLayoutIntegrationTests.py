@@ -82,6 +82,33 @@ class ReadoutLayoutIntegrationTests(unittest.TestCase):
         self.assertIn('@media(max-width:700px)',html)
         self.assertIn('grid-row:auto!important',html)
 
+    def test_narrow_fields_preserve_labels_and_values_without_page_overflow(self):
+        try:
+            from playwright.sync_api import sync_playwright, Error
+        except ImportError:
+            self.skipTest('Optional Playwright browser is not installed')
+        values={
+            'The maximum compact full energy difference in Hartree':'1.011035611',
+            'Archived calculation identifier':'abcdefghijklmnopqrstuv0123456789'
+        }
+        html=Readout(ReadoutFields(values)).to_html(offline=True)
+        with sync_playwright() as playwright:
+            try:
+                browser=playwright.chromium.launch(headless=True,args=['--no-sandbox'])
+            except Error as error:
+                self.skipTest('Optional Chromium browser is unavailable: '+str(error))
+            try:
+                page=browser.new_page()
+                page.set_content(html)
+                for width in [320,390,900]:
+                    page.set_viewport_size({'width':width,'height':700})
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),width+1)
+                    self.assertEqual(page.locator('.mcr-fields dd').all_text_contents(),list(values.values()))
+                    self.assertEqual([label.casefold() for label in page.locator('.mcr-fields dt').all_text_contents()],
+                                     [label.casefold() for label in values])
+            finally:
+                browser.close()
+
 class ReportLayoutIntegrationTests(unittest.TestCase):
     def document(self):
         from McUtils.Readouts.Reports import ReportDocument

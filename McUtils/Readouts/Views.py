@@ -107,6 +107,8 @@ class ReadoutEquation(ReadoutNode):
     """
     An equation: a LaTeX string or a McUtils `TeX` object. Rendered offline through McUtils.Plots Text and its backend
     math rendering (SVG in HTML, PNG in PowerPoint); the LaTeX source travels with it.
+    HTML exports can opt into browser MathJax with ``readout.to_html(mathjax=True)``;
+    this does not change the native SVG/PNG or PowerPoint exports.
     """
     kind = "equation"
 

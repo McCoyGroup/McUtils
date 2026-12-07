@@ -217,6 +217,36 @@ Without a readout, the card links to the notebook or script. Downloads and local
 readouts use relative, URL-encoded links, suitable for GitHub Pages project sites.
 The default index includes instructions for downloading and launching demos.
 
+### Card thumbnails
+
+Supply an optional static image with `Demo(thumbnail="thumbnail.png", ...)` and
+include it through `files={"thumbnail.png": source_image}`. An authored demo also
+discovers `thumbnail.png`, `thumbnail.svg`, `thumbnail.webp`, `thumbnail.jpg`, or
+`thumbnail.jpeg` in its own folder. The standard card places the thumbnail below
+the title and description, above the readout and download links.
+
+Choose the demo's most distinctive scientific figure. Prefer images containing
+molecules: structures with mode displacements, reaction geometries, signed
+densities, or molecular wavefunction isosurfaces are useful examples. A simple
+potential surface is usually a weaker choice when a more unique molecular figure
+is available. Use a static export or capture of the native McUtils/Psience visual,
+with a clear composition that remains legible at card size.
+
+For an X3D molecular figure, use its native `savefig` export:
+
+```python
+figure = molecule.plot(backend="x3d")
+figure.savefig("thumbnail.png")
+```
+
+PNG export may require Playwright and its Chromium browser. Export the scientific
+figure itself rather than capturing the surrounding Readout page.
+
+Use a demo-relative image path so the image travels with the bundle and the
+GitHub Pages build. HTTP(S) image URLs are also accepted. A demo without an image
+keeps its text-only card. Custom templates can use `thumbnail_html` or the escaped
+`thumbnail_url` and `thumbnail_alt` fields to place the image differently.
+
 Use `recursive=True` to discover demos inside grouping folders. Discovery stops
 at each demo root and skips generated environments. Alternatively, pass
 `demos=[demo_a, demo_b]` to control membership and order. Indexing reads metadata
@@ -259,9 +289,10 @@ Index fields are `title`, `description`, `demo_count`, `cards`, `demos`, and
 `empty_message`. `cards` is the already-rendered card HTML; `demos` is an ordered
 list of entry dictionaries for indices that use their own table/list layout.
 Each entry supplies `id`, `name`, `description`, `python`, `kind`, `url`,
-`readout_url`, `download_url`, `name_link`, `primary_link`, `download_link`, and
-the underlying `demo` object. Text and URL fields are HTML-escaped; the three
-link fields and `cards` contain HTML. A custom template that reads raw attributes
+`readout_url`, `download_url`, `name_link`, `primary_link`, `download_link`,
+`thumbnail_url`, `thumbnail_alt`, `thumbnail_html`, and the underlying `demo`
+object. Text and URL fields are HTML-escaped; link fields, `thumbnail_html`,
+and `cards` contain HTML. A custom template that reads raw attributes
 from `demo` is responsible for escaping those values.
 
 For example, a minimal replacement index file is:

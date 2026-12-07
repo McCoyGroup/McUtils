@@ -84,9 +84,9 @@ _CSS = """
 .mcr-subsection{{margin-top:6px}}
 .mcr-block-title{{font-weight:600;color:var(--mcr-muted);margin:8px 0 4px;font-size:{caption}px;
  text-transform:uppercase;letter-spacing:.04em}}
-.mcr-fields{{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 20px;margin:4px 0 8px}}
-.mcr-fields dt{{color:var(--mcr-label)}}
-.mcr-fields dd{{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}}
+.mcr-fields{{display:grid;grid-template-columns:fit-content(55%) minmax(0,1fr);gap:3px 20px;margin:4px 0 8px}}
+.mcr-fields dt{{color:var(--mcr-label);min-width:0;overflow-wrap:anywhere}}
+.mcr-fields dd{{margin:0;min-width:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}}
 .mcr-mono{{font-family:{mono};font-size:.92em}}
 .mcr-table-wrap{{max-height:{table_max_height}px;overflow:auto;border:1px solid var(--mcr-rule);
  border-radius:6px;display:inline-block;max-width:100%;margin:4px 0 8px}}
@@ -158,7 +158,8 @@ class HTMLReadoutRenderer(ReadoutRenderer):
         with JSState.rendering(javascript_path=path):
             result = super().render(node, ctx)
         bindings = getattr(node, 'bind', None)
-        if result is not None and bindings and not isinstance(node, (ReadoutTable, ReadoutPlot, ReadoutScene)):
+        native_binding = isinstance(node,(ReadoutTable,ReadoutPlot,ReadoutScene)) or (isinstance(node,ReadoutEquation) and self.mathjax)
+        if result is not None and bindings and not native_binding:
             items = result if isinstance(result, list) else [result]
             result = JSState.bind_element(self.H.Div(*items), bindings)
         state = getattr(node, 'state', None)
@@ -174,13 +175,17 @@ class HTMLReadoutRenderer(ReadoutRenderer):
 
     def __init__(self, style=None, mode="static", x3dom_path=None, collapsible=None, scene_size=None,
                  gallery_scene_size=None, css="inline", header=True, javascript_path=None,
-                 offline=False, asset_paths=None):
+                 offline=False, asset_paths=None, mathjax=False):
         """
         :param css: ``'inline'`` puts the theme ``<style>`` in the markup (the default);
             ``'stylesheet'`` leaves it out so the host page can load one shared ``mcr.css``
             (the text is `HTMLReadoutRenderer.css()`)
         :param header: show the title block of a `Readout`: ``True``, ``False``, or ``'auto'`` (only if
             the readout has a title/subtitle)
+        :param mathjax: ``False`` keeps native SVG equations. ``True`` or ``'cdn'``
+            uses the installed runtime's pinned MathJax dependency; a string
+            supplies a different script URL/path. Offline export embeds that
+            dependency, with ``asset_paths['mathjax']`` available for local assets.
         """
         super().__init__(style)
         if mode not in ("static", "widget"):
@@ -197,6 +202,16 @@ class HTMLReadoutRenderer(ReadoutRenderer):
         self.javascript_path = JSState.check_javascript_path(javascript_path)
         self.offline = bool(offline)
         self.asset_paths = asset_paths
+        if mathjax is None or mathjax is False:
+            self.mathjax = None
+        elif mathjax is True or mathjax == 'cdn':
+            self.mathjax = JSState.runtime_metadata()['dependencies']['plotly_mathjax']
+        elif isinstance(mathjax,str) and mathjax.strip():
+            self.mathjax = JSState.check_javascript_path(mathjax)
+            if self.mathjax in ('inline','cdn'):
+                raise ValueError('mathjax requires a script URL/path, True, or False')
+        else:
+            raise ValueError('mathjax requires a script URL/path, True, or False')
         if self.offline and mode!='static':
             raise ValueError('offline is an HTML export option; live widgets need a transport')
         self.collapsible = self.theme.get("html.collapsible") if collapsible is None else collapsible
@@ -225,6 +240,7 @@ class HTMLReadoutRenderer(ReadoutRenderer):
         from ...Jupyter.JHTML.JavaScript import JSState
         with JSState.rendering(self.javascript_path,offline=self.offline,asset_paths=self.asset_paths):
             self._has_scenes = False
+            self._has_mathjax = False
             self._head = []
             body = self.render(readout, RenderContext())
             return self._widget_runtime(body)
@@ -233,6 +249,7 @@ class HTMLReadoutRenderer(ReadoutRenderer):
         from ...Jupyter.JHTML.JavaScript import JSState
         with JSState.rendering(self.javascript_path,offline=self.offline,asset_paths=self.asset_paths):
             self._has_scenes = False
+            self._has_mathjax = False
             self._head = []
             body = self.render(node, RenderContext())
             items = body if isinstance(body,list) else [body]
@@ -240,6 +257,10 @@ class HTMLReadoutRenderer(ReadoutRenderer):
             return self._widget_runtime(self.H.Div(*style,*items,cls='mcr-root'))
 
     def _widget_runtime(self, element):
+        if self._has_mathjax:
+            from ...Jupyter.JHTML.JavaScript import JSState
+            element = JSState().to_widget(element,mode='widget' if self.mode=='widget' else 'html',
+                                          javascript_path=self.javascript_path)
         if self.mode=='widget':
             from ...Jupyter.JHTML.JavaScript import JSState
             if any('data-mcjs-state' in getattr(child,'attrs',{}) for child in JSState._walk_elements(element)):
@@ -272,6 +293,9 @@ class HTMLReadoutRenderer(ReadoutRenderer):
         element = self.render_readout(node) if isinstance(node, Readout) else self.render_fragment(node)
         needs = set()
         runtime = {}
+        if self._has_mathjax:
+            needs.add('mathjax')
+            runtime['mathjax'] = {'script':None if self.offline else self.mathjax,'inline':self.offline}
         if self._has_scenes:
             needs.add("x3dom")
             runtime["x3dom"] = {'script':None,'stylesheet':None,'inline':True} if self.offline else self.runtime_info()
@@ -502,6 +526,12 @@ class HTMLReadoutRenderer(ReadoutRenderer):
     @handles(ReadoutEquation)
     def render_equation(self, node, ctx):
         H = self.H
+        if self.mathjax:
+            from ...Jupyter.JHTML.JavaScript import JSState
+            self._has_mathjax = True
+            element = H.Div(r'\['+node.latex()+r'\]',cls='mcr-eq',data_latex=node.latex(),
+                            style={'font-size':str(node.fontsize)+'px'})
+            return JSState.bind_element(element,node.bind,adapter='mathjax',options={'script':self.mathjax})
         color = "#" + self.theme.color("text").lstrip("#")
         return H.Div(H.RawHTML(node.to_svg(color=color)), cls="mcr-eq", title=node.latex(),
                      data_latex=node.latex())

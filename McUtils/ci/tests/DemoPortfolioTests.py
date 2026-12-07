@@ -18,10 +18,11 @@ from McUtils.Docs import Demo, DemoPortfolio, DocBuilder
 
 class _Links(HTMLParser):
     def __init__(self, text):
-        super().__init__();self.links=[];self.tags=[];self.feed(text)
+        super().__init__();self.links=[];self.images=[];self.tags=[];self.feed(text)
     def handle_starttag(self, tag, attributes):
         attributes=dict(attributes);self.tags.append(tag)
         if tag=='a':self.links.append(attributes)
+        if tag=='img':self.images.append(attributes)
 
 
 class DemoPortfolioTests(unittest.TestCase):
@@ -201,6 +202,57 @@ class DemoPortfolioTests(unittest.TestCase):
         self.assertEqual(completed.returncode,0,completed.stdout+completed.stderr)
 
 
+    def test_thumbnail_roundtrip_nested_index_and_archive(self):
+        image=self.root/'input.svg';image.write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
+        demo=Demo('A & B "modes"',cells=[('code','answer = 42')],packages=(),python='3.11',
+                  thumbnail=Path('figures/two modes.svg'),files={'figures/two modes.svg':image})
+        demo.write(self.demos/'modes')
+        loaded=Demo.from_directory(demo.directory)
+        self.assertEqual(loaded.thumbnail,(demo.directory/'figures/two modes.svg').resolve())
+        self.assertEqual(json.loads((demo.directory/'demo.json').read_text())['thumbnail'],'figures/two modes.svg')
+        target=DemoPortfolio(self.demos).build('pages/index.html')
+        parsed=_Links(target.read_text());self.assertEqual(len(parsed.images),1)
+        text=target.read_text()
+        self.assertLess(text.index('class="description"'),text.index('<img'))
+        self.assertLess(text.index('<img'),text.index('View readout') if 'View readout' in text else text.index('Notebook file'))
+        attrs=parsed.images[0]
+        self.assertEqual(attrs['alt'],demo.name)
+        self.assertEqual(attrs['loading'],'lazy');self.assertEqual(attrs['decoding'],'async')
+        self.assertEqual(attrs['src'],'../modes/figures/two%20modes.svg')
+        self.assertEqual((target.parent/unquote(attrs['src'])).read_bytes(),image.read_bytes())
+        with zipfile.ZipFile(self.demos/'downloads/modes/demo.zip') as archive:
+            self.assertEqual(archive.read('modes/figures/two modes.svg'),image.read_bytes())
+
+    def test_thumbnail_discovery_and_optional_cards(self):
+        demo=self.demo()
+        self.assertIsNone(demo.thumbnail)
+        self.assertEqual(_Links(DemoPortfolio(self.demos).build().read_text()).images,[])
+        (demo.directory/'thumbnail.svg').write_text('<svg/>')
+        self.assertEqual(Demo.from_directory(demo.directory).thumbnail,(demo.directory/'thumbnail.svg').resolve())
+        (demo.directory/'thumbnail.png').write_bytes(b'fixture')
+        self.assertEqual(Demo.from_directory(demo.directory).thumbnail,(demo.directory/'thumbnail.png').resolve())
+        self.assertEqual(len(_Links(DemoPortfolio(self.demos).build().read_text()).images),1)
+
+    def test_remote_thumbnail_and_custom_template_parameters(self):
+        url='https://example.org/modes.svg?a=1&b="two"'
+        demo=self.demo(thumbnail=url)
+        self.assertEqual(Demo.from_directory(demo.directory).thumbnail,url)
+        text=DemoPortfolio(self.demos).build().read_text()
+        self.assertEqual(_Links(text).images[0]['src'],url)
+        template=self.root/'card.html'
+        template.write_text('<img src="{thumbnail_url}" alt="{thumbnail_alt}">{thumbnail_html}')
+        text=DemoPortfolio(self.demos,card_template=template).build().read_text()
+        self.assertEqual([i['src'] for i in _Links(text).images],[url,url])
+
+    def test_missing_or_external_local_thumbnail_is_rejected(self):
+        demo=self.demo(thumbnail='missing.png')
+        with self.assertRaises(FileNotFoundError):DemoPortfolio(self.demos).build()
+        self.assertFalse((self.demos/'downloads').exists())
+        for bad in ['','../outside.png','/tmp/absolute.png','C:\\outside.png',
+                    'file:///tmp/absolute.png','javascript:alert(1)','//example.org/image.png']:
+            with self.subTest(thumbnail=bad),self.assertRaises(ValueError):demo.thumbnail=bad
+
+
 class DocBuilderDemoTests(unittest.TestCase):
     def setUp(self):
         temporary=tempfile.TemporaryDirectory(prefix='docs demos ')
@@ -253,6 +305,16 @@ class DocBuilderDemoTests(unittest.TestCase):
         self.demo()
         self.assertIsNone(self.builder(demos=False).finish_demos())
         self.assertFalse(self.target.exists())
+
+    def test_docs_build_copies_thumbnail_and_keeps_relative_links(self):
+        self.demo()
+        demo_dir=self.source/'water'
+        (demo_dir/'thumbnail.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
+        self.builder().finish_demos()
+        target=self.target/'demos/index.html'
+        images=_Links(target.read_text()).images
+        self.assertEqual(len(images),1)
+        self.assertTrue((target.parent/unquote(images[0]['src'])).is_file())
 
     def test_navigation_appears_only_when_demos_are_enabled_and_present(self):
         from McUtils.Scaffolding import YAMLSerializer

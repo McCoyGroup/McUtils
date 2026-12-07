@@ -2421,27 +2421,27 @@ def dictify_lists(tree:dict):
     :rtype: object
     """
     tree = tree.copy()
-    for k,subtree in tree.items():
+    for key, subtree in tree.items():
         if isinstance(subtree, dict):
-            tree[k] = dictify_lists(subtree)
+            tree[key] = dictify_lists(subtree)
         elif isinstance(subtree, (list, tuple)):
-            if all(isinstance(d, dict) for d in subtree):
-                tree[k] = {
-                    f'_list_item_{i}':dictify_lists(v)
-                    for i,v in enumerate(subtree)
-                }
-                tree[k]['_num_list_items'] = len(subtree)
-            elif (
-                    isinstance(subtree, (list, tuple))
-                    and dev.is_list_like(subtree[0])
-                    and len(np.unique([len(y) for y in subtree])) > 1
-            ):
-                tree[k] = {
-                    f'_list_item_{i}': v
-                    for i, v in enumerate(subtree)
-                }
-                tree[k]['_num_list_items'] = len(subtree)
+            record_sequence = all(isinstance(item, dict) for item in subtree)
+            if not record_sequence:
+                try:
+                    # Leading lengths do not identify ragged derivative tensors:
+                    # (n,n), (n,n,n), ... have equal leading dimensions. NumPy
+                    # also handles scalar/zero-dimensional array lists directly.
+                    np.asanyarray(subtree)
+                except (ValueError, TypeError):
+                    record_sequence = True
+            if record_sequence:
+                entries = dictify_lists({
+                    f'_list_item_{i}': value for i, value in enumerate(subtree)
+                })
+                entries['_num_list_items'] = len(subtree)
+                tree[key] = entries
     return tree
+
 def disambiguate_tree(tree_obj, type_map=None, aliases=None):
     """
     **LLM Docstring**
@@ -2633,13 +2633,14 @@ def undictify_lists(tree: dict):
     tree = tree.copy()
     for k, subtree in tree.items():
         if isinstance(subtree, dict):
+            subtree = undictify_lists(subtree)
             if '_num_list_items' in subtree:
                 tree[k] = [
                     subtree[f'_list_item_{i}']
                     for i in range(subtree['_num_list_items'])
                 ]
             else:
-                tree[k] = undictify_lists(subtree)
+                tree[k] = subtree
     return tree
 
 # --------------------------------------------------------------------------

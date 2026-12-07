@@ -431,7 +431,7 @@ class Readout(ReadoutSection):
         from .Renderers.HTML import HTMLReadoutRenderer
         return HTMLReadoutRenderer(style, mode=mode, **opts).render_readout(self)
 
-    def to_html(self, file=None, style=None, x3dom_path=None, **opts):
+    def to_html(self, file=None, style=None, x3dom_path=None, mathjax=False, **opts):
         """Standalone HTML document (string), optionally written to ``file``.
 
         ``javascript_path='cdn'`` (the default) selects the installed assets'
@@ -439,16 +439,20 @@ class Readout(ReadoutSection):
         content, and a URL loads an explicit WebComponent entry point. ``offline=True``
         embeds supported plot/scene/UI dependencies as well. ``asset_paths`` can
         supply local bundles when exporting without network access.
+        ``mathjax=True`` renders equations with the installed runtime's pinned
+        MathJax CDN dependency instead of native SVG. A script URL/path selects
+        another MathJax installation. ``offline=True`` embeds the dependency;
+        ``asset_paths={'mathjax': PATH}`` provides a local bundle.
         """
         from .Renderers.HTML import HTMLReadoutRenderer
-        html = HTMLReadoutRenderer(style, mode="static", x3dom_path=x3dom_path, **opts).render_document(self)
+        html = HTMLReadoutRenderer(style, mode="static", x3dom_path=x3dom_path, mathjax=mathjax, **opts).render_document(self)
         if file is not None:
             with open(file, "w", encoding="utf-8") as f:
                 f.write(html)
             return file
         return html
 
-    def to_html_fragment(self, style=None, x3dom_path=None, css="inline", header="auto", **opts):
+    def to_html_fragment(self, style=None, x3dom_path=None, css="inline", header="auto", mathjax=False, **opts):
         """
         An embeddable HTML fragment (no ``<html>``/``<head>``), for documentation pages and other hosts.
 
@@ -457,10 +461,12 @@ class Readout(ReadoutSection):
         :param x3dom_path: ``None`` (default CDN) or the URL of a published X3DOM script; the host page loads it
             when ``'x3dom'`` is in ``result.needs``
         :param header: ``'auto'`` shows the title block only if the readout has a title; ``True``/``False`` force it
+        :param mathjax: opt into MathJax equations, as in ``to_html``. The result
+            declares the ``mathjax`` requirement and its script location.
         :return: a `FragmentResult` (``html``, ``needs``, ``runtime``, ``head``, ``css``)
         """
         from .Renderers.HTML import HTMLReadoutRenderer
-        return HTMLReadoutRenderer(style, mode="static", x3dom_path=x3dom_path, css=css, header=header,
+        return HTMLReadoutRenderer(style, mode="static", x3dom_path=x3dom_path, css=css, header=header, mathjax=mathjax,
                                    **opts).render_fragment_result(self)
 
     def to_widget(self, style=None, **opts):
