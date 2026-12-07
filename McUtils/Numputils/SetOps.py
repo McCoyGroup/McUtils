@@ -146,10 +146,11 @@ def intersection(ar1, ar2,
     ar1 = np.asanyarray(ar1)
     ar2 = np.asanyarray(ar2)
 
-    if ar1.dtype < ar2.dtype:
-        ar1 = ar1.astype(ar2.dtype)
-    elif ar1.dtype < ar2.dtype:
-        ar2 = ar2.astype(ar1.dtype)
+    # Signed and unsigned dtypes need a common dtype before row views;
+    # comparing dtype objects does not provide a total promotion order.
+    common_dtype = np.result_type(ar1.dtype, ar2.dtype)
+    ar1 = ar1.astype(common_dtype, copy=False)
+    ar2 = ar2.astype(common_dtype, copy=False)
 
     if ar1.ndim == 1:
         ret = intersect1d(ar1, ar2, assume_unique=assume_unique, return_indices=return_indices,
@@ -224,10 +225,11 @@ def contained(ar1, ar2, assume_unique=False, invert=False,
     ar1 = np.asanyarray(ar1)
     ar2 = np.asanyarray(ar2)
 
-    if ar1.dtype < ar2.dtype:
-        ar1 = ar1.astype(ar2.dtype)
-    elif ar2.dtype < ar1.dtype:
-        ar2 = ar2.astype(ar1.dtype)
+    # Signed and unsigned dtypes need a common dtype before row views;
+    # comparing dtype objects does not provide a total promotion order.
+    common_dtype = np.result_type(ar1.dtype, ar2.dtype)
+    ar1 = ar1.astype(common_dtype, copy=False)
+    ar2 = ar2.astype(common_dtype, copy=False)
 
     if ar1.ndim > 1:
         ar1, dtype, orig_shape1, orig_dtype1 = coerce_dtype(ar1)
@@ -317,10 +319,11 @@ def difference(ar1, ar2, assume_unique=False, sortings=None, method=None, union_
     ar1 = np.asanyarray(ar1)
     ar2 = np.asanyarray(ar2)
 
-    if ar1.dtype < ar2.dtype:
-        ar1 = ar1.astype(ar2.dtype)
-    elif ar2.dtype < ar1.dtype:
-        ar2 = ar2.astype(ar1.dtype)
+    # Signed and unsigned dtypes need a common dtype before row views;
+    # comparing dtype objects does not provide a total promotion order.
+    common_dtype = np.result_type(ar1.dtype, ar2.dtype)
+    ar1 = ar1.astype(common_dtype, copy=False)
+    ar2 = ar2.astype(common_dtype, copy=False)
 
     if ar1.ndim == 1:
         ret = difference1d(ar1, ar2, assume_unique=assume_unique, method=method,

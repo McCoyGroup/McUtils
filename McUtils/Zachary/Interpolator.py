@@ -168,8 +168,10 @@ class ProductGridInterpolator(BasicInterpolator):
         if vals.ndim > 1:
             tck = base_spline.tck
             t, c, k = tck
-            polys = [interpolate.PPoly.from_spline((t, cj, k)) for cj in c.T]
-            cc = np.dstack([p.c for p in polys])
+            value_shape = vals.shape[1:]
+            components = c.reshape(c.shape[0], -1).T
+            polys = [interpolate.PPoly.from_spline((t, cj, k)) for cj in components]
+            cc = np.stack([p.c for p in polys], axis=-1).reshape(polys[0].c.shape + value_shape)
             return interpolate.PPoly.construct_fast(cc, polys[0].x, extrapolate)
         else:
             return interpolate.PPoly.from_spline(base_spline.tck, extrapolate)
@@ -211,20 +213,18 @@ class ProductGridInterpolator(BasicInterpolator):
         coeffs = vals
         x = [None]*ndim
         for i, (g, o, p, bcs) in enumerate(zip(grids, order, periodic, boundary_conditions)):
-            og_shape = coeffs.shape
-            coeffs = coeffs.reshape((len(g), -1)).T
-            sub_coeffs = [np.empty(0)]*len(coeffs)
-            for e,v in enumerate(coeffs):
-                ppoly = cls.get_base_spline(g, v, o, periodic=p, boundary_conditions=bcs)
-                x[i] = ppoly.x
-                sub_coeffs[e] = ppoly.c
-            coeffs = np.array(sub_coeffs)
-            coeffs = coeffs.reshape(
-                og_shape[1:]+
-                    sub_coeffs[0].shape
-            )
-            tot_dim = ndim+i+1
-            coeffs = np.moveaxis(coeffs, tot_dim-2, tot_dim-2-i)
+            ppoly = cls.get_base_spline(g, coeffs, o, periodic=p, boundary_conditions=bcs)
+            x[i] = ppoly.x
+            coeffs = ppoly.c
+            # Keep unsplined grid axes first, followed by polynomial degrees,
+            # interval axes and untouched value-component axes. NdPPoly expects
+            # all degrees before all intervals, with arbitrary values trailing.
+            remaining = ndim-i-1
+            start = 2+remaining
+            permutation = (list(range(2,start)) + list(range(start,start+i)) + [0]
+                           + list(range(start+i,start+2*i)) + [1]
+                           + list(range(start+2*i,coeffs.ndim)))
+            coeffs = np.transpose(coeffs, permutation)
 
         return interpolate.NdPPoly(coeffs, x, extrapolate=extrapolate)
 

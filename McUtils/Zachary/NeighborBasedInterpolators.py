@@ -499,6 +499,9 @@ class NeighborBasedInterpolator(metaclass=abc.ABCMeta):
         if max_merge_size is None:
             max_merge_size = self.max_merge_size
 
+        # Neighborhoods are sets: KD-tree distance ordering must not force a
+        # separate factorization for every permutation of the same samples.
+        inds = np.sort(inds, axis=-1)
         inds, sorting, counts = nput_unique(inds, axis=0, return_counts=True)
         subinds = np.split(sorting, np.cumsum(counts))[:-1]
         # raise Exception(nput_unique(inds, axis=0, return_index=True))
@@ -512,15 +515,15 @@ class NeighborBasedInterpolator(metaclass=abc.ABCMeta):
             for i,idx in zip(subinds, inds):
                 for n,g in enumerate(groups):
                     if len(g) < self.max_merge_size:
-                        idx = idx[idx > 0]
-                        g = g[g > 0]
+                        idx = idx[idx >= 0]
+                        g = g[g >= 0]
                         diff = np.setdiff1d(idx, g, assume_unique=True)
                         if len(diff) < allowed_diffs:
                             groups[n] = np.sort(np.concatenate([g, diff]))
                             idx_mapping[n] = np.concatenate([idx_mapping[n], i])
                             break
                 else:
-                    groups.append(idx[idx > 0])
+                    groups.append(idx[idx >= 0])
                     idx_mapping.append(i)
         else:
             groups = inds
@@ -812,11 +815,13 @@ class NeighborBasedInterpolator(metaclass=abc.ABCMeta):
             # set up return locations...
             val_sets = np.empty(len(pts))
             interp_data = np.full(len(pts), None) if return_interpolation_data else None
+            # Output derivatives belong to the interpolant and may be
+            # requested beyond (or below) the supplied training-data order.
             der_sets = [
-                np.empty((len(pts),) + d.shape[1:])
+                np.empty((len(pts),) + (pts.shape[-1],) * order)
                     if reshape_derivatives else
-                np.empty((len(pts), self.triu_num(pts.shape[-1], d.ndim - 1)))
-                for d in self.derivs
+                np.empty((len(pts), self.triu_num(pts.shape[-1], order)))
+                for order in range(1, deriv_order + 1)
             ] if deriv_order > 0 else None
             errors = np.empty((len(pts), 2)) if return_error else None
 
@@ -842,7 +847,7 @@ class NeighborBasedInterpolator(metaclass=abc.ABCMeta):
                                                      return_distances=check_in_sample or min_distance is not None)
 
                 sub_map = None  # to map from the reduced sample to the full one if we are able to reduce
-                if check_in_sample:  # look for things very close to an abcissa
+                if check_in_sample and deriv_order <= len(self.derivs):  # all requested derivatives are available
                     zero_pos = np.where(dists < zero_tol)
                     if len(zero_pos) > 0:
                         sample_pos = hoods[zero_pos]
@@ -850,7 +855,7 @@ class NeighborBasedInterpolator(metaclass=abc.ABCMeta):
                         if len(zero_pos) > 0:
                             val_sets[zero_pos] = self.vals[sample_pos]
                             if deriv_order > 0:
-                                for n, d in enumerate(self.derivs):
+                                for n, d in enumerate(self.derivs[:deriv_order]):
                                     der_sets[n][zero_pos] = d[sample_pos]
                             if return_error:
                                 errors[zero_pos] = np.broadcast_to([[0, 0]], (len(zero_pos), 2))

@@ -98,7 +98,7 @@ class X3DVisibilityBrowserTests(unittest.TestCase):
     def setUp(self):
         self.page = self.browser.new_page(viewport={'width': 900, 'height': 650})
         self.errors = []
-        self.page.on('pageerror', lambda error: self.errors.append(str(error)))
+        self.page.on('pageerror', lambda error: self.errors.append(str(error.stack)))
         self.page.route('https://www.x3dom.org/download/**', self.x3dom_route)
 
     def x3dom_route(self, route):
@@ -165,6 +165,37 @@ window.oldController=document.querySelector('.mcutils-x3d-component').controller
         self.page.wait_for_function('x3dom.canvases.length === 0 && oldGL.isContextLost()')
         self.assertEqual(self.page.locator('x3d').count(), 0)
 
+    def test_gallery_replacement_unloads_before_opening_new_contexts(self):
+        from McUtils.Readouts import Readout, ReadoutGallery
+        self.page.set_viewport_size({'width': 1440, 'height': 1100})
+        warnings = []
+        self.page.on('console', lambda message: warnings.append(message.text)
+                     if 'Too many active WebGL contexts' in message.text else None)
+        # Keep references so garbage collection cannot hide capability-probe leaks.
+        self.page.evaluate("""() => {
+window.galleryContexts=[];
+const getContext=HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext=function(kind,...options) {
+ const gl=getContext.call(this,kind,...options);
+ if(gl && /webgl/.test(kind) && !galleryContexts.includes(gl)) galleryContexts.push(gl);
+ return gl;
+};
+}""")
+        scenes = [ReadoutScene(html=self.scene('gallery-' + str(i))) for i in range(15)]
+        report = Readout(ReadoutGallery(*scenes, columns=3, shared_view=False))
+        self.page.set_content(report.to_html(offline=True, x3dom_path='inline', scene_size=(350, 280)))
+        viewers = self.page.locator('mcutils-x3d-visibility')
+        for index in [0, 7, 14, 0, 14, 0, 7, 14]:
+            viewers.nth(index).scroll_into_view_if_needed()
+            self.ready('gallery-' + str(index))
+            self.page.wait_for_timeout(450)
+            self.assertLessEqual(self.page.locator('x3d').count(), 12)
+        viewers.evaluate_all('elements => elements.forEach(element => element.hidden = true)')
+        self.page.wait_for_function('x3dom.canvases.length === 0')
+        self.assertEqual(self.page.locator('x3d').count(), 0)
+        self.assertTrue(self.page.evaluate('galleryContexts.every(gl=>gl.isContextLost())'))
+        self.assertEqual(warnings, [])
+
     def test_shutdown_may_clear_the_runtime_canvas(self):
         self.load(self.scene('only'))
         self.ready('only')
@@ -176,6 +207,32 @@ doc.shutdown=function(gl) { shutdown.call(this,gl); scene.runtime.canvas=null; }
 document.querySelector('mcutils-x3d-visibility').hidden=true;
 }""")
         self.page.wait_for_function('x3dom.canvases.length === 0 && oldGL.isContextLost()')
+        self.assertEqual(self.page.locator('x3d').count(), 0)
+
+    def test_already_lost_context_can_be_unloaded_and_remounted(self):
+        self.load(self.scene('only'))
+        self.ready('only')
+        self.page.evaluate("""() => {
+const gl=document.querySelector('x3d').context;
+gl.getExtension('WEBGL_lose_context').loseContext();
+document.querySelector('mcutils-x3d-visibility').hidden=true;
+}""")
+        self.page.wait_for_function('x3dom.canvases.length === 0')
+        self.assertEqual(self.page.locator('x3d').count(), 0)
+        self.page.evaluate("document.querySelector('mcutils-x3d-visibility').hidden=false")
+        self.ready('only')
+
+    def test_shader_program_aliases_are_released_once(self):
+        self.load(self.scene('only'))
+        self.ready('only')
+        self.page.evaluate("""() => {
+const scene=document.querySelector('x3d'), cache=scene.runtime.canvas.gl.cache;
+const shader=Object.values(cache.shaders).find(shader=>shader.program);
+if (!shader) throw new Error('No rendered shader available for alias test');
+cache.shaders.mcutilsAlias=shader;
+document.querySelector('mcutils-x3d-visibility').hidden=true;
+}""")
+        self.page.wait_for_function('x3dom.canvases.length === 0')
         self.assertEqual(self.page.locator('x3d').count(), 0)
 
     def test_css_hiding_and_document_visibility_unload_and_reload(self):

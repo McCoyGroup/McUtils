@@ -107,11 +107,9 @@ class FittedModel:
         k = 0
         for pl in param_names:
             e = k+len(pl)
-            parameter_lists.append(
-                zip(pl, params[k:e])
-            )
+            parameter_lists.append(dict(zip(pl, params[k:e])))
             k = e
-        if k < len(params) - 1:
+        if k != len(params):
             raise ValueError(f"params of len {len(params)} don't distribute into names {param_names}")
 
         return coeffs, parameter_lists
@@ -158,7 +156,7 @@ class FittedModel:
         kernels, param_names, param_defaults = cls.parse_kernel_specs(kernel_specs)
         if include_expansion_coefficients:
             param_defaults = np.concatenate([np.array(param_defaults, dtype=float), np.ones(len(kernels), dtype=float)])
-        def f(x, params):
+        def f(x, *params):
             coeffs, basis_parameters = cls._handle_nl_fit_params(
                 params,
                 kernels,
@@ -169,27 +167,26 @@ class FittedModel:
                 kernels,
                 basis_parameters,
                 x,
-                coeffs=coeffs
+                coeffs=np.ones(len(kernels)) if coeffs is None else coeffs
             )
         # def jac():
 
-        opt_params, _ = opt.curve_fit(
+        fitted = opt.curve_fit(
             f,
             pts,
             observations,
-            param_defaults,
-            fit_params,
-            full_output=False
+            p0=param_defaults,
+            **fit_params
         )
 
         coeffs, param_dicts = cls._handle_nl_fit_params(
-            opt_params, kernels, param_names,
+            fitted[0], kernels, param_names,
             include_expansion_coefficients=include_expansion_coefficients
         )
 
         return cls(
             kernels,
-            expansion_coeffs=coeffs,
+            expansion_coeffs=np.ones(len(kernels)) if coeffs is None else coeffs,
             basis_parameters=param_dicts
         )
         # return cls.from_fit(

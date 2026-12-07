@@ -1432,7 +1432,8 @@ def templated_smiles_iterator(
                         return_new_bonds=return_new_bonds,
                     )
                     if deduplicate:
-                        canon = Chem.CanonSmiles(remove_smiles_binding_sites(new, cache=cache))
+                        smiles = new[0] if (return_fragment_indices or return_new_bonds) else new
+                        canon = Chem.CanonSmiles(remove_smiles_binding_sites(smiles, cache=cache))
                         if canon not in smiles_cache:
                             smiles_cache.add(canon)
                             yield new

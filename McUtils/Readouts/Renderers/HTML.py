@@ -661,5 +661,11 @@ class HTMLReadoutRenderer(ReadoutRenderer):
             columns = operator.index(node.columns)
             if columns < 1:
                 raise ValueError("ReadoutGallery.columns must be a positive integer")
-            style = {"display": "grid", "grid-template-columns": f"repeat({columns}, max-content)"}
+            # Treat the requested count as the maximum number of columns.
+            # Fixed max-content tracks otherwise force molecular galleries
+            # beyond narrow report columns and mobile viewports.
+            cell_width = w + 2
+            style = {"display": "grid", "width": "100%",
+                     "max-width": f"{columns*cell_width + (columns-1)*12}px",
+                     "grid-template-columns": f"repeat(auto-fit, minmax(min(100%, {cell_width}px), 1fr))"}
         return self._block_title(node) + [H.Div(*items, cls="mcr-gallery", style=style)]
