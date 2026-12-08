@@ -3608,12 +3608,15 @@ class ConstrainedCoordinateChart:
     """A fixed local chart with a finite lift and analytic implicit derivatives.
 
     The reference, level values, tangent/normal bases, and coordinate metric are
-    bound once. Functions receive only the flat input domain. No Cartesian
-    values, derivatives, or numerical differentiation are used.
+    bound once. ``target_values`` may supply constraint levels other than their
+    reference values; the finite lift then corrects the off-level reference in
+    its normal directions. By default the reference constraint values are used.
+    Functions receive only the flat input domain. No Cartesian values,
+    derivatives, or numerical differentiation are used.
     """
 
     def __init__(self, reference, constraints, *, metric=None, rank_tol=1.e-10,
-                 constraint_tol=1.e-10, max_iterations=40, max_backtracks=20, domain=None):
+                 constraint_tol=1.e-10, max_iterations=40, max_backtracks=20, domain=None, target_values=None):
         self.reference = np.array(reference, dtype=float, copy=True)
         if self.reference.ndim != 1 or not np.all(np.isfinite(self.reference)):
             raise ValueError('a constrained chart needs one finite reference vector')
@@ -3626,7 +3629,9 @@ class ConstrainedCoordinateChart:
         initial = self._constraint_expansion(self.reference, 1)
         _, self.chart = constrained_coordinate_derivatives(initial[1:], order=1,
             metric=metric, rank_tol=rank_tol, constraint_tol=constraint_tol, return_info=True)
-        self.target = initial[0].copy()
+        self.target = np.array(initial[0] if target_values is None else target_values, dtype=float, copy=True)
+        if self.target.shape != initial[0].shape or not np.all(np.isfinite(self.target)):
+            raise ValueError('target_values must contain one finite value per constraint')
         self.dimension = self.chart['tangent_dimension']
         self.reference.setflags(write=False)
         self.target.setflags(write=False)
