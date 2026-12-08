@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "name": "A restartable molecular surface campaign",
+  "python": "3.11",
+  "target": "demo.ipynb",
+  "notebook": true,
+  "kernel": "python3",
+  "launcher": [
+    "{python}",
+    "-m",
+    "jupyterlab",
+    "{target}"
+  ],
+  "description": "Resume a molecular energy, gradient and Hessian scan using native indexed checkpoints, with verified reuse and scientific maps from the completed archive.",
+  "readout": "../readouts/restartable_surface_campaign.html",
+  "thumbnail": "thumbnail.png"
+}

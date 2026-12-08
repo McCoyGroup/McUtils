@@ -1,318 +1,614 @@
 {
   "isotope_units": {
-    "topic": "M01",
-    "slug": "isotope_units",
-    "notebook": "ci/demos/isotope_units/demo.ipynb",
-    "expected_seconds": 10,
-    "expected_runtime": "about 10 seconds",
-    "measured_seconds": 8.978140454739332,
+    "status": "measured",
+    "wall_seconds": 8.588707137852907,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "53a196b62d3ad594958183cd547697bdf60130c68a1b47ee094c5d5303c2ea11",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "checkpoint_force_constants": {
-    "topic": "M02",
-    "slug": "checkpoint_force_constants",
-    "notebook": "ci/demos/checkpoint_force_constants/demo.ipynb",
-    "expected_seconds": 10,
-    "expected_runtime": "about 10 seconds",
-    "measured_seconds": 9.235275758430362,
+    "status": "measured",
+    "wall_seconds": 6.93742416286841,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "2acca42880af72f27558aeda9864df5b9a4187144ab23ef27735b22c7f84bac7",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "parse_scan_records": {
-    "topic": "M03",
-    "slug": "parse_scan_records",
-    "notebook": "ci/demos/parse_scan_records/demo.ipynb",
-    "expected_seconds": 10,
-    "expected_runtime": "about 10 seconds",
-    "measured_seconds": 9.544852554798126,
+    "status": "measured",
+    "wall_seconds": 7.507725303992629,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "ddd33013216329534688400515d859d62f60868fcb2984b7b8324ecae8d3d28e",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "graph_connectivity": {
-    "topic": "M04",
-    "slug": "graph_connectivity",
-    "notebook": "ci/demos/graph_connectivity/demo.ipynb",
-    "expected_seconds": 10,
-    "expected_runtime": "about 10 seconds",
-    "measured_seconds": 7.751232508569956,
+    "status": "measured",
+    "wall_seconds": 5.950909273233265,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "776af9cf72d31936f8c5632bd4f6212d83f057893c71bab4d494f2514ce04d24",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "coordinate_frames": {
-    "topic": "M05",
-    "slug": "coordinate_frames",
-    "notebook": "ci/demos/coordinate_frames/demo.ipynb",
-    "expected_seconds": 10,
-    "expected_runtime": "about 10 seconds",
-    "measured_seconds": 7.584261253476143,
+    "status": "measured",
+    "wall_seconds": 5.800438409671187,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "ff8aed15d1cf8781b9efd42d38de19ca144bfe0951f2fd85bb7b38b425abd950",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "internal_roundtrip": {
-    "topic": "M06",
-    "slug": "internal_roundtrip",
-    "notebook": "ci/demos/internal_roundtrip/demo.ipynb",
-    "expected_seconds": 10,
-    "expected_runtime": "about 10 seconds",
-    "measured_seconds": 9.172152068465948,
+    "status": "measured",
+    "wall_seconds": 10.125920228660107,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "95240c3d76a2764a7c347ed5de5ea0d0bc525a83779e5e6177bea97ad95c66df",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "cartesian_force_field": {
-    "topic": "M07",
-    "slug": "cartesian_force_field",
-    "notebook": "ci/demos/cartesian_force_field/demo.ipynb",
-    "expected_seconds": 15,
-    "expected_runtime": "about 15 seconds",
-    "measured_seconds": 13.680288271978498,
+    "status": "measured",
+    "wall_seconds": 14.11663811095059,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "8d57a5ae893e5c392fdd42f1ce621b75d82336b28dce0b36010b6c57b16bf3fe",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "derivative_comparison": {
-    "topic": "M08",
-    "slug": "derivative_comparison",
-    "notebook": "ci/demos/derivative_comparison/demo.ipynb",
-    "expected_seconds": 15,
-    "expected_runtime": "about 15 seconds",
-    "measured_seconds": 12.996757028624415,
+    "status": "measured",
+    "wall_seconds": 7.344982478301972,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "ee5cfd14aa2bddb5da8d0a4ab02837a7ce78f7eb0980b51a045ae2cf6437f3b9",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "two_mode_interpolation": {
-    "topic": "M10",
-    "slug": "two_mode_interpolation",
-    "notebook": "ci/demos/two_mode_interpolation/demo.ipynb",
-    "expected_seconds": 10,
-    "expected_runtime": "about 10 seconds",
-    "measured_seconds": 9.389776987954974,
+    "status": "measured",
+    "wall_seconds": 7.528382963035256,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "27e9025ab6a0b209b5a331408f78c66b28ce56c20a302a72f9c7dc8aa8afa9e0",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "local_expansion": {
-    "topic": "M11",
-    "slug": "local_expansion",
-    "notebook": "ci/demos/local_expansion/demo.ipynb",
-    "expected_seconds": 10,
-    "expected_runtime": "about 10 seconds",
-    "measured_seconds": 9.42454420402646,
+    "status": "measured",
+    "wall_seconds": 7.194379756692797,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "5c9b9dbdbed2a6b5470b2c160bb7df8d22664e8035bdf1f9e097b81e2064e2eb",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "smooth_geometry_path": {
-    "topic": "M12",
-    "slug": "smooth_geometry_path",
-    "notebook": "ci/demos/smooth_geometry_path/demo.ipynb",
-    "expected_seconds": 10,
-    "expected_runtime": "about 10 seconds",
-    "measured_seconds": 9.962017552927136,
+    "status": "measured",
+    "wall_seconds": 10.486123418435454,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "a793a7626959c4cfdb92d5df0435a5363b250361fd9d5b91303baf452a3a2f80",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "vibrational_basis": {
-    "topic": "M13",
-    "slug": "vibrational_basis",
-    "notebook": "ci/demos/vibrational_basis/demo.ipynb",
-    "expected_seconds": 25,
-    "expected_runtime": "about 25 seconds",
-    "measured_seconds": 20.66826605796814,
+    "status": "measured",
+    "wall_seconds": 23.126896353438497,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "ae933f31106aeb29649debec8ce2ec878242f219a2afaf345b48e0d2e6b73099",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "water_symmetry": {
-    "single_core_seconds": 7.135587504133582,
-    "four_core_seconds": 6.635426972061396,
-    "platform": "Linux x86-64",
-    "default_only": true,
-    "package_commits": {
-      "McUtils": "5b5b4749a6533601fbe5e556ca37baf5f049938b",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+    "status": "measured",
+    "wall_seconds": 7.1588166686706245,
+    "cpu_cores": 1,
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
     }
   },
   "sparse_operator": {
-    "topic": "M18",
-    "slug": "sparse_operator",
-    "notebook": "ci/demos/sparse_operator/demo.ipynb",
-    "expected_seconds": 45,
-    "expected_runtime": "about 45 seconds",
-    "measured_seconds": 42.8151397947222,
+    "status": "measured",
+    "wall_seconds": 24.504198836162686,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "6d89194e2d504b7fc24132b8264eed91fee9b01158560b1189729bad13412953",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "quasirandom_integration": {
-    "topic": "M19",
-    "slug": "quasirandom_integration",
-    "notebook": "ci/demos/quasirandom_integration/demo.ipynb",
-    "expected_seconds": 15,
-    "expected_runtime": "about 15 seconds",
-    "measured_seconds": 10.99239551462233,
+    "status": "measured",
+    "wall_seconds": 9.089816324878484,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "22bccb49917bdd314c6a953a9f008416929eba9c8cb3e62c5e0de602226f602f",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "comparison_figures": {
-    "single_core_seconds": 6.840786594897509,
-    "four_core_seconds": 6.6396674662828445,
-    "platform": "Linux x86-64",
-    "default_only": true,
-    "package_commits": {
-      "McUtils": "5b5b4749a6533601fbe5e556ca37baf5f049938b",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+    "status": "measured",
+    "wall_seconds": 7.6262233490124345,
+    "cpu_cores": 1,
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
     }
   },
   "native_scene_animation": {
-    "topic": "M16",
-    "slug": "native_scene_animation",
-    "notebook": "ci/demos/native_scene_animation/demo.ipynb",
-    "expected_seconds": 15,
-    "expected_runtime": "about 15 seconds",
-    "measured_seconds": 10.564625404775143,
+    "status": "measured",
+    "wall_seconds": 12.07756601832807,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "459a1db3bf0f68e761ff73588543d602b2974f4b77db5756b066fde28198551e",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "molecular_surface": {
-    "topic": "M17",
-    "slug": "molecular_surface",
-    "notebook": "ci/demos/molecular_surface/demo.ipynb",
-    "expected_seconds": 20,
-    "expected_runtime": "about 20 seconds",
-    "measured_seconds": 18.086726000532508,
+    "status": "measured",
+    "wall_seconds": 16.283856968395412,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "986a363bfb6a6cc0b803731ac2a2f661e52bdf668f934d69221e77885398d1f0",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "checkpoint_scan": {
-    "topic": "M20",
-    "slug": "checkpoint_scan",
-    "notebook": "ci/demos/checkpoint_scan/demo.ipynb",
-    "expected_seconds": 10,
-    "expected_runtime": "about 10 seconds",
-    "measured_seconds": 9.355431674048305,
+    "status": "measured",
+    "wall_seconds": 7.297553111799061,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "6f335fde84e93e6cd6923b859e9dec4e85104012ac611bc96b42c0dbf56262d4",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "parallel_parameter_scan": {
-    "topic": "M21",
-    "slug": "parallel_parameter_scan",
-    "notebook": "ci/demos/parallel_parameter_scan/demo.ipynb",
-    "expected_seconds": 15,
-    "expected_runtime": "about 15 seconds",
-    "measured_seconds": 11.749914817512035,
+    "status": "measured",
+    "wall_seconds": 9.810188403818756,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "7469722bcfab41b56fdf15c17c9fae47c7db187f8f653fde11656db8bd419d83",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "compiled_torsion": {
-    "topic": "M22",
-    "slug": "compiled_torsion",
-    "notebook": "ci/demos/compiled_torsion/demo.ipynb",
-    "expected_seconds": 10,
-    "expected_runtime": "about 10 seconds",
-    "measured_seconds": 9.525878716260195,
+    "status": "measured",
+    "wall_seconds": 11.17404473759234,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "767efbd08947e4cd1a90a8787e61f3e09f9e1be7eaa93e7314820e7168d3b4c6",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "portable_energy_job": {
-    "topic": "M23",
-    "slug": "portable_energy_job",
-    "notebook": "ci/demos/portable_energy_job/demo.ipynb",
-    "expected_seconds": 15,
-    "expected_runtime": "about 15 seconds",
-    "measured_seconds": 14.48705654591322,
+    "status": "measured",
+    "wall_seconds": 10.366200962103903,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "a19090ebcf000f861f5f05e177a6212770e2bf9f912df594dae88d916c78b619",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "scientific_report": {
-    "topic": "M24",
-    "slug": "scientific_report",
-    "notebook": "ci/demos/scientific_report/demo.ipynb",
-    "expected_seconds": 15,
-    "expected_runtime": "about 15 seconds",
-    "measured_seconds": 10.109939092770219,
+    "status": "measured",
+    "wall_seconds": 11.630885222926736,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "82dfa5a78031efd84f73e90002d2819ffecb60a4354c82e1b7e5b270ae3a9a03",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "documented_calculation": {
-    "topic": "M25",
-    "slug": "documented_calculation",
-    "notebook": "ci/demos/documented_calculation/demo.ipynb",
-    "expected_seconds": 10,
-    "expected_runtime": "about 10 seconds",
-    "measured_seconds": 9.146895073354244,
+    "status": "measured",
+    "wall_seconds": 9.902532311156392,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "b27cc308327422d0c4e09cad6bf9864130918bb98e4646e37610f54c6cde0b61",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "morse_scan": {
-    "topic": "M09",
-    "slug": "morse_scan",
-    "notebook": "ci/demos/morse_scan/demo.ipynb",
-    "expected_seconds": 10,
-    "expected_runtime": "about 10 seconds",
-    "measured_seconds": 8.07707960344851,
+    "status": "measured",
+    "wall_seconds": 7.813820146024227,
     "cpu_cores": 1,
-    "numerical_threads": 1,
-    "source_fingerprint": "74745723d423ee3151c4643ab4031f80457d5f6b038256d5a0b363a2cf63802d",
-    "status": "passed"
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
   },
   "dienophile_library": {
-    "single_core_seconds": 22.738258069381118,
-    "four_core_seconds": 28.847581584006548,
-    "platform": "Linux x86-64",
-    "default_only": true,
-    "package_commits": {
-      "McUtils": "5b5b4749a6533601fbe5e556ca37baf5f049938b",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+    "status": "measured",
+    "wall_seconds": 23.943969363812357,
+    "cpu_cores": 1,
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
     }
   },
   "molecular_archive_backends": {
-    "single_core_seconds": 101.18265784345567,
-    "four_core_seconds": 59.318384680897,
-    "platform": "Linux x86-64",
-    "default_only": true,
-    "package_commits": {
-      "McUtils": "5b5b4749a6533601fbe5e556ca37baf5f049938b",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+    "status": "measured",
+    "wall_seconds": 105.35827459720895,
+    "cpu_cores": 1,
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
+  },
+  "hydrogen_bond_density": {
+    "status": "measured",
+    "wall_seconds": 11.689812559168786,
+    "cpu_cores": 1,
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
+  },
+  "benzene_isotope_symmetry": {
+    "status": "measured",
+    "wall_seconds": 24.350986683741212,
+    "cpu_cores": 1,
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
+  },
+  "circular_conformer_statistics": {
+    "status": "measured",
+    "wall_seconds": 14.38815278466791,
+    "cpu_cores": 1,
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
+  },
+  "cyclohexane_puckering": {
+    "status": "measured",
+    "wall_seconds": 13.925408699084073,
+    "cpu_cores": 1,
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
+  },
+  "molecular_surface_fitting": {
+    "status": "measured",
+    "wall_seconds": 7.945896674413234,
+    "cpu_cores": 1,
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
+  },
+  "substituted_dienophile_library": {
+    "status": "measured",
+    "wall_seconds": 8.480211880989373,
+    "cpu_cores": 1,
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
+  },
+  "restartable_surface_campaign": {
+    "status": "measured",
+    "wall_seconds": 185.0917461840436,
+    "cpu_cores": 1,
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
+  },
+  "derivative_archive_backends": {
+    "status": "measured",
+    "wall_seconds": 10.531881456263363,
+    "cpu_cores": 1,
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
+  },
+  "reaction_bond_observables": {
+    "status": "measured",
+    "wall_seconds": 31.713889906182885,
+    "cpu_cores": 1,
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
     }
   }
 }

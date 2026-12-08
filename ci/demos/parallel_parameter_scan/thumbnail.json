@@ -1,0 +1,9 @@
+{
+  "package": "McUtils",
+  "slug": "parallel_parameter_scan",
+  "kind": "scene",
+  "index": 0,
+  "caption": "An isolated O\u2013H coordinate uses the O/H reduced mass; polyatomic coupling is omitted",
+  "status": "passed",
+  "method": "Native X3D.rasterize (same rendering path as savefig), preserving the executed scene"
+}

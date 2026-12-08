@@ -1,0 +1,9 @@
+{
+  "package": "McUtils",
+  "slug": "graph_connectivity",
+  "kind": "scene",
+  "index": 0,
+  "caption": "Original cyclohexane topology",
+  "status": "passed",
+  "method": "Native X3D.rasterize (same rendering path as savefig), preserving the executed scene"
+}

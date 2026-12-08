@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "name": "Constrained molecular ring puckering",
+  "python": "3.11",
+  "target": "demo.ipynb",
+  "notebook": true,
+  "kernel": "python3",
+  "launcher": [
+    "{python}",
+    "-m",
+    "jupyterlab",
+    "{target}"
+  ],
+  "description": "Compare relaxed, rigid and ring-closure-constrained rigid Z-matrix scans with common MACE-oMOL energy profiles, molecular animations and closure diagnostics.",
+  "readout": "../readouts/cyclohexane_puckering.html",
+  "thumbnail": "thumbnail.png"
+}

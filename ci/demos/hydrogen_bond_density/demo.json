@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "name": "Density redistribution during hydrogen bonding",
+  "python": "3.11",
+  "target": "demo.ipynb",
+  "notebook": true,
+  "kernel": "python3",
+  "launcher": [
+    "{python}",
+    "-m",
+    "jupyterlab",
+    "{target}"
+  ],
+  "description": "Visualize counterpoise-consistent electronic density redistribution in a water hydrogen bond, with molecular isosurfaces, aligned projections and cumulative electron displacement.",
+  "readout": "../readouts/hydrogen_bond_density.html",
+  "thumbnail": "thumbnail.png"
+}

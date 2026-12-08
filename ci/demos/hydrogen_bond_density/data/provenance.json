@@ -1,0 +1,10 @@
+{
+  "method": "PBE0/def2-SVP",
+  "density_fit": true,
+  "grid_level": 3,
+  "pyscf_version": "2.15.1",
+  "fragment_basis": "full dimer basis with ghost partner atoms",
+  "geometry": "MACE-OMol water-dimer minimum, frozen for all three density calculations",
+  "cpu_cores": 4,
+  "seconds": 6.428603297099471
+}

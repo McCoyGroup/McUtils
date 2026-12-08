@@ -12,5 +12,6 @@
     "{target}"
   ],
   "description": "Generate conformer ensembles for real activated-alkene candidates, compare native NPZ and memory-mapped .nptar storage, and inspect selective reads, allocation, timings and record integrity.",
-  "readout": "../readouts/molecular_archive_backends.html"
+  "readout": "../readouts/molecular_archive_backends.html",
+  "thumbnail": "thumbnail.png"
 }

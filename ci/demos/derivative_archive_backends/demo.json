@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "name": "Out-of-core molecular derivative archives",
+  "python": "3.11",
+  "target": "demo.ipynb",
+  "notebook": true,
+  "kernel": "python3",
+  "launcher": [
+    "{python}",
+    "-m",
+    "jupyterlab",
+    "{target}"
+  ],
+  "description": "Benchmark indexed molecular Hessian records across compressed and memory-mapped NPZ/NPTAR storage, with real reaction-path data and streaming curvature diagnostics.",
+  "readout": "../readouts/derivative_archive_backends.html",
+  "thumbnail": "thumbnail.png"
+}

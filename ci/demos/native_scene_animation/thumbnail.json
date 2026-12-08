@@ -1,0 +1,9 @@
+{
+  "package": "McUtils",
+  "slug": "native_scene_animation",
+  "kind": "scene",
+  "index": 0,
+  "caption": "Rotate the methyl group with native X3D play/pause/seek controls",
+  "status": "passed",
+  "method": "Native X3D.rasterize (same rendering path as savefig), preserving the executed scene"
+}

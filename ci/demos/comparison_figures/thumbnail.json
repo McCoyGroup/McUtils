@@ -1,0 +1,9 @@
+{
+  "package": "McUtils",
+  "slug": "comparison_figures",
+  "kind": "scene",
+  "index": 0,
+  "caption": "The contour axes independently stretch the two O\u2013H bonds",
+  "status": "passed",
+  "method": "Native X3D.rasterize (same rendering path as savefig), preserving the executed scene"
+}

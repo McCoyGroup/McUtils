@@ -1,0 +1,237 @@
+{
+  "id": "readout",
+  "title": "Memory-mapped molecular derivative campaigns",
+  "data": {
+    "molecular_records_behind_the_benchmark": {
+      "independent_scientific_records": 52,
+      "benchmark_records": 1248,
+      "hessian_shape": [
+        1248,
+        60,
+        60
+      ],
+      "logical_hessian_bytes": 35942400,
+      "random_scalar_queries": 128
+    },
+    "storage_allocation_and_targeted_access": {
+      "backend": [
+        "NPZ eager",
+        "Compressed NPZ eager",
+        "NPZ memory mapped",
+        "NPTAR memory mapped"
+      ],
+      "file_bytes": [
+        36556587,
+        22066564,
+        36556587,
+        36577280
+      ],
+      "write_seconds": [
+        0.0774285588413477,
+        2.473633228801191,
+        0.0774285588413477,
+        0.08286036131903529
+      ],
+      "open_seconds": [
+        0.0764070781879127,
+        0.20711857313290238,
+        0.03625624207779765,
+        0.01641577109694481
+      ],
+      "leaf_lookup_seconds": [
+        0.00018816813826560974,
+        0.00041396403685212135,
+        0.00043767504394054413,
+        0.0006393422372639179
+      ],
+      "query_seconds": [
+        5.1779672503471375e-05,
+        7.877126336097717e-05,
+        0.0004736529663205147,
+        0.02539243595674634
+      ],
+      "peak_tracked_bytes": [
+        38133787,
+        38440756,
+        3197137,
+        1094705
+      ],
+      "memory_mapped_leaf": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "checksum": [
+        69.64310285413544,
+        69.64310285413544,
+        69.64310285413544,
+        69.64310285413544
+      ]
+    },
+    "streaming_a_molecular_observable": {
+      "x": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51
+      ],
+      "Hessian norm": [
+        4.524306214791729,
+        4.527536863441923,
+        4.545869316838387,
+        4.548269279483384,
+        4.490268180673316,
+        4.40169726710019,
+        4.309576622061727,
+        4.1928900899063875,
+        4.1504197094086575,
+        4.160259376062878,
+        4.223001459418604,
+        4.2948511614815095,
+        4.289780052525633,
+        4.483193151252347,
+        4.488292042038369,
+        4.49582513130801,
+        4.520280329007623,
+        4.529159737759098,
+        4.519154892038656,
+        4.45054074364745,
+        4.347221973201378,
+        4.245617835197539,
+        4.255834827362926,
+        4.246650288565333,
+        4.288635068116389,
+        4.305153184652097,
+        4.596705021453081,
+        4.594950659373931,
+        4.590230460856564,
+        4.581461658489234,
+        4.5615163001232775,
+        4.52017644094301,
+        4.427554012080419,
+        4.301285233876928,
+        4.254069174339566,
+        4.276556239822522,
+        4.272123266562363,
+        4.316315713755837,
+        4.314798846517521,
+        4.5945895491539135,
+        4.592242715584808,
+        4.587440393278775,
+        4.578142390661291,
+        4.558063873352288,
+        4.516095552049022,
+        4.425295015447595,
+        4.302359258793081,
+        4.269016042124083,
+        4.283026766398611,
+        4.280931629038812,
+        4.324101541174008,
+        4.317601997928747
+      ]
+    }
+  },
+  "meta": {
+    "molecular_records_behind_the_benchmark/independent_scientific_records": {
+      "label": "independent scientific records"
+    },
+    "molecular_records_behind_the_benchmark/benchmark_records": {
+      "label": "benchmark records"
+    },
+    "molecular_records_behind_the_benchmark/hessian_shape": {
+      "label": "hessian shape"
+    },
+    "molecular_records_behind_the_benchmark/logical_hessian_bytes": {
+      "label": "logical hessian bytes"
+    },
+    "molecular_records_behind_the_benchmark/random_scalar_queries": {
+      "label": "random scalar queries"
+    },
+    "storage_allocation_and_targeted_access/backend": {
+      "label": "backend"
+    },
+    "storage_allocation_and_targeted_access/file_bytes": {
+      "label": "file bytes"
+    },
+    "storage_allocation_and_targeted_access/write_seconds": {
+      "label": "write seconds"
+    },
+    "storage_allocation_and_targeted_access/open_seconds": {
+      "label": "open seconds"
+    },
+    "storage_allocation_and_targeted_access/leaf_lookup_seconds": {
+      "label": "leaf lookup seconds"
+    },
+    "storage_allocation_and_targeted_access/query_seconds": {
+      "label": "query seconds"
+    },
+    "storage_allocation_and_targeted_access/peak_tracked_bytes": {
+      "label": "peak tracked bytes"
+    },
+    "storage_allocation_and_targeted_access/memory_mapped_leaf": {
+      "label": "memory mapped leaf"
+    },
+    "storage_allocation_and_targeted_access/checksum": {
+      "label": "checksum"
+    },
+    "streaming_a_molecular_observable/x": {
+      "label": "Independent molecular path record"
+    },
+    "streaming_a_molecular_observable/Hessian norm": {
+      "label": "Hessian Frobenius norm (Eh/bohr²)"
+    },
+    "": {
+      "title": "Memory-mapped molecular derivative campaigns",
+      "units": {}
+    }
+  }
+}

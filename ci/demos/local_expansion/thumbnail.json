@@ -1,0 +1,9 @@
+{
+  "package": "McUtils",
+  "slug": "local_expansion",
+  "kind": "scene",
+  "index": 0,
+  "caption": "Compressed bonds",
+  "status": "passed",
+  "method": "Native X3D.rasterize (same rendering path as savefig), preserving the executed scene"
+}

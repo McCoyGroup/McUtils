@@ -1,0 +1,9 @@
+{
+  "package": "McUtils",
+  "slug": "water_symmetry",
+  "kind": "scene",
+  "index": 0,
+  "caption": "C\u2082v: the twofold axis and both mirror planes",
+  "status": "passed",
+  "method": "Native X3D.rasterize (same rendering path as savefig), preserving the executed scene"
+}

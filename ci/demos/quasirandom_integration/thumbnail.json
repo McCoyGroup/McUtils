@@ -1,0 +1,9 @@
+{
+  "package": "McUtils",
+  "slug": "quasirandom_integration",
+  "kind": "scene",
+  "index": 0,
+  "caption": "Water and its permanent dipole direction",
+  "status": "passed",
+  "method": "Native X3D.rasterize (same rendering path as savefig), preserving the executed scene"
+}

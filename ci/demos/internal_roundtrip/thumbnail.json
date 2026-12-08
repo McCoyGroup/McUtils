@@ -1,0 +1,9 @@
+{
+  "package": "McUtils",
+  "slug": "internal_roundtrip",
+  "kind": "scene",
+  "index": 0,
+  "caption": "Compressed water geometry",
+  "status": "passed",
+  "method": "Native X3D.rasterize (same rendering path as savefig), preserving the executed scene"
+}

@@ -1,0 +1,9 @@
+{
+  "package": "McUtils",
+  "slug": "checkpoint_scan",
+  "kind": "scene",
+  "index": 2,
+  "caption": "Final newly computed geometry",
+  "status": "passed",
+  "method": "Native X3D.rasterize (same rendering path as savefig), preserving the executed scene"
+}

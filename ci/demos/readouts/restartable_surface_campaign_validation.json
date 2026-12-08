@@ -1,0 +1,30 @@
+{
+  "phases": [
+    {
+      "phase": "First batch",
+      "evaluated": 112,
+      "reused": 0,
+      "seconds": 67.72912300098687
+    },
+    {
+      "phase": "Reopen and complete",
+      "evaluated": 177,
+      "reused": 112,
+      "seconds": 105.00739843118936
+    },
+    {
+      "phase": "Reopen completed archive",
+      "evaluated": 0,
+      "reused": 289,
+      "seconds": 0.5468566762283444
+    }
+  ],
+  "points": 289,
+  "signature": "605d6921ea64e67bee346865e7f1cc40b4d8e6aeafadf339becbb1e50cd22b2c",
+  "archive_bytes": 1792000,
+  "energy_range_hartree": [
+    5.6887137826747986e-05,
+    0.04439783477718351
+  ],
+  "seconds": 178.64821387501433
+}

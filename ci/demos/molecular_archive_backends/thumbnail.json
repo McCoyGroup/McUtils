@@ -1,0 +1,9 @@
+{
+  "package": "McUtils",
+  "slug": "molecular_archive_backends",
+  "kind": "scene",
+  "index": 0,
+  "caption": "Conformer 14",
+  "status": "passed",
+  "method": "Native X3D.rasterize (same rendering path as savefig), preserving the executed scene"
+}

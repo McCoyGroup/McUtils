@@ -1,0 +1,207 @@
+{
+  "id": "readout",
+  "title": "Substituted dienophiles from templated SMILES",
+  "data": {
+    "a_molecular_series_with_controlled_connectivity": {
+      "name": [
+        "Methyl",
+        "Fluoro",
+        "Chloro",
+        "Cyano",
+        "Methoxycarbonyl"
+      ],
+      "mapped_fragment": [
+        "[CH3:1]",
+        "[F:1]",
+        "[Cl:1]",
+        "[C:1]#N",
+        "[C:1](=O)OC"
+      ]
+    },
+    "relaxed_molecular_records": {
+      "record": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "smiles": [
+        "O=C1OC(=O)[C:2]([CH3:4])=[C:1]1[CH3:3]",
+        "O=C1OC(=O)[C:2]([F:4])=[C:1]1[CH3:3]",
+        "O=C1OC(=O)[C:2]([Cl:4])=[C:1]1[CH3:3]",
+        "N#[C:4][C:2]1=[C:1]([CH3:3])C(=O)OC1=O",
+        "CO[C:4](=O)[C:2]1=[C:1]([CH3:3])C(=O)OC1=O",
+        "O=C1OC(=O)[C:2]([F:4])=[C:1]1[F:3]",
+        "O=C1OC(=O)[C:2]([Cl:4])=[C:1]1[F:3]",
+        "N#[C:4][C:2]1=[C:1]([F:3])C(=O)OC1=O",
+        "CO[C:4](=O)[C:2]1=[C:1]([F:3])C(=O)OC1=O",
+        "O=C1OC(=O)[C:2]([Cl:4])=[C:1]1[Cl:3]",
+        "N#[C:4][C:2]1=[C:1]([Cl:3])C(=O)OC1=O",
+        "CO[C:4](=O)[C:2]1=[C:1]([Cl:3])C(=O)OC1=O",
+        "N#[C:3][C:1]1=[C:2]([C:4]#N)C(=O)OC1=O",
+        "CO[C:4](=O)[C:2]1=[C:1]([C:3]#N)C(=O)OC1=O",
+        "CO[C:3](=O)[C:1]1=[C:2]([C:4](=O)OC)C(=O)OC1=O"
+      ],
+      "atom_count": [
+        15,
+        12,
+        12,
+        13,
+        18,
+        9,
+        9,
+        10,
+        15,
+        9,
+        10,
+        15,
+        11,
+        16,
+        21
+      ],
+      "molecular_mass_amu": [
+        126.03169405209,
+        130.00662211812997,
+        145.97707163739997,
+        137.01129295982997,
+        170.02152329122998,
+        133.98155018417,
+        149.95199970344,
+        140.98622102587,
+        173.99645135726996,
+        165.92244922271001,
+        156.95667054514,
+        189.96690087654,
+        147.99089186756999,
+        181.00112219897,
+        214.01135253036992
+      ],
+      "alkene_length_A": [
+        1.3312549835735266,
+        1.3208617428734941,
+        1.3253965319724268,
+        1.3290068745904227,
+        1.3328135163340886,
+        1.3128333131334662,
+        1.3160479700045613,
+        1.317284300936196,
+        1.3203597987678708,
+        1.3204023608807904,
+        1.3220113947969203,
+        1.3249130562462346,
+        1.3246801649714643,
+        1.3277465745037966,
+        1.3282056029388032
+      ]
+    },
+    "alkene_distances": {
+      "x": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "MMFF C=C distance": [
+        1.3312549835735266,
+        1.3208617428734941,
+        1.3253965319724268,
+        1.3290068745904227,
+        1.3328135163340886,
+        1.3128333131334662,
+        1.3160479700045613,
+        1.317284300936196,
+        1.3203597987678708,
+        1.3204023608807904,
+        1.3220113947969203,
+        1.3249130562462346,
+        1.3246801649714643,
+        1.3277465745037966,
+        1.3282056029388032
+      ]
+    },
+    "portable_indexed_chemical_records": {
+      "requested_record": [
+        14,
+        0,
+        7,
+        3
+      ],
+      "retrieved_smiles": [
+        "CO[C:3](=O)[C:1]1=[C:2]([C:4](=O)OC)C(=O)OC1=O",
+        "O=C1OC(=O)[C:2]([CH3:4])=[C:1]1[CH3:3]",
+        "N#[C:4][C:2]1=[C:1]([F:3])C(=O)OC1=O",
+        "N#[C:4][C:2]1=[C:1]([CH3:3])C(=O)OC1=O"
+      ],
+      "mass_amu": [
+        214.01135253036992,
+        126.03169405209,
+        140.98622102587,
+        137.01129295982997
+      ]
+    }
+  },
+  "meta": {
+    "a_molecular_series_with_controlled_connectivity/name": {
+      "label": "name"
+    },
+    "a_molecular_series_with_controlled_connectivity/mapped_fragment": {
+      "label": "mapped fragment"
+    },
+    "relaxed_molecular_records/record": {
+      "label": "record"
+    },
+    "relaxed_molecular_records/smiles": {
+      "label": "smiles"
+    },
+    "relaxed_molecular_records/atom_count": {
+      "label": "atom count"
+    },
+    "relaxed_molecular_records/molecular_mass_amu": {
+      "label": "molecular mass amu"
+    },
+    "relaxed_molecular_records/alkene_length_A": {
+      "label": "alkene length A"
+    },
+    "alkene_distances/x": {
+      "label": "Molecular record"
+    },
+    "alkene_distances/MMFF C=C distance": {
+      "label": "Alkene length (Å)"
+    },
+    "portable_indexed_chemical_records/requested_record": {
+      "label": "requested record"
+    },
+    "portable_indexed_chemical_records/retrieved_smiles": {
+      "label": "retrieved smiles"
+    },
+    "portable_indexed_chemical_records/mass_amu": {
+      "label": "mass amu"
+    },
+    "": {
+      "title": "Substituted dienophiles from templated SMILES",
+      "units": {}
+    }
+  }
+}
