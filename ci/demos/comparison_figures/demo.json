@@ -12,5 +12,6 @@
     "{target}"
   ],
   "description": "Compare a coupled molecular energy surface with a one-dimensional cut using native plot panels.",
-  "readout": "../readouts/comparison_figures.html"
+  "readout": "../readouts/comparison_figures.html",
+  "thumbnail": "thumbnail.png"
 }

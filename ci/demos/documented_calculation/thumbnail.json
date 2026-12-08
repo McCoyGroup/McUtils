@@ -1,0 +1,9 @@
+{
+  "package": "McUtils",
+  "slug": "documented_calculation",
+  "kind": "scene",
+  "index": 1,
+  "caption": "Configured equilibrium",
+  "status": "passed",
+  "method": "Native X3D.rasterize (same rendering path as savefig), preserving the executed scene"
+}

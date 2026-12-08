@@ -9,8 +9,8 @@
       "activated_alkene_candidates": 1492,
       "candidate_panel": 31,
       "embedding_failures": 1,
-      "index_build_seconds": 0.012165999971330166,
-      "128_indexed_lookups_seconds": 0.0038840416818857193
+      "index_build_seconds": 0.03686266904696822,
+      "128_indexed_lookups_seconds": 0.01701541105285287
     },
     "selection_funnel": {
       "label": [
@@ -115,10 +115,10 @@
         1
       ],
       "seconds": [
-        3.096255250275135
+        13.306697045918554
       ],
       "structures_per_second": [
-        16148.862402593224
+        3757.5816017646816
       ]
     },
     "selected_source_records": {

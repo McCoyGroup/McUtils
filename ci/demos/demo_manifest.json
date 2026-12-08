@@ -1,5 +1,19 @@
 [
   {
+    "package": "McUtils",
+    "slug": "benzene_isotope_symmetry",
+    "title": "Benzene vibrations and isotope-induced dynamical symmetry breaking",
+    "description": "Use one benzene force field to separate geometrical symmetry from mass-induced vibrational symmetry breaking, with isotope spectra and degenerate-mode animations.",
+    "path": "ci/demos/benzene_isotope_symmetry",
+    "data_bytes": 18535,
+    "package_commits": {
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
+    },
+    "status": "passed: executed on one Linux CPU core with pinned commits",
+    "change": "new"
+  },
+  {
     "topic": "M07",
     "slug": "cartesian_force_field",
     "package": "McUtils",
@@ -9,11 +23,11 @@
       "CoordinateFunction",
       "Tensor derivative conversion"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -26,11 +40,11 @@
       "Gaussian force-constant record",
       "Molecule"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -42,12 +56,26 @@
     "objects": [
       "JSONCheckpointer (existing Archive Readout)"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
+  },
+  {
+    "package": "McUtils",
+    "slug": "circular_conformer_statistics",
+    "title": "Periodic statistics of molecular conformations",
+    "description": "Fit circular torsional distributions of a real relaxed 1,4-butanediol conformer ensemble, with a linked molecular selector and explicit branch-cut diagnostics.",
+    "path": "ci/demos/circular_conformer_statistics",
+    "data_bytes": 0,
+    "package_commits": {
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
+    },
+    "status": "passed: executed on one Linux CPU core with pinned commits",
+    "change": "new"
   },
   {
     "topic": "M15",
@@ -58,12 +86,12 @@
     "objects": [
       "GraphicsGrid (existing ReadoutPlot)"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "title": "Compare several views of the same energy landscape",
     "description": "Compare a coupled molecular energy surface with a one-dimensional cut using native plot panels.",
     "package_commits": {
-      "McUtils": "5b5b4749a6533601fbe5e556ca37baf5f049938b",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -76,11 +104,11 @@
       "FunctionSignature",
       "SharedLibraryFunction"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -93,12 +121,40 @@
       "Coordinate frame/transformation",
       "Molecule"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
+  },
+  {
+    "package": "McUtils",
+    "slug": "cyclohexane_puckering",
+    "title": "Constrained molecular ring puckering",
+    "description": "Compare relaxed, rigid and ring-closure-constrained rigid Z-matrix scans with common MACE-oMOL energy profiles, molecular animations and closure diagnostics.",
+    "path": "ci/demos/cyclohexane_puckering",
+    "data_bytes": 48161,
+    "package_commits": {
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
+    },
+    "status": "passed: executed on one Linux CPU core with pinned commits",
+    "change": "new"
+  },
+  {
+    "package": "McUtils",
+    "slug": "derivative_archive_backends",
+    "title": "Out-of-core molecular derivative archives",
+    "description": "Benchmark indexed molecular Hessian records across compressed and memory-mapped NPZ/NPTAR storage, with real reaction-path data and streaming curvature diagnostics.",
+    "path": "ci/demos/derivative_archive_backends",
+    "data_bytes": 1192650,
+    "package_commits": {
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
+    },
+    "status": "passed: executed on one Linux CPU core with pinned commits",
+    "change": "new"
   },
   {
     "topic": "M08",
@@ -110,11 +166,11 @@
       "DifferentiableFunction",
       "FiniteDifferenceDerivative"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -124,10 +180,10 @@
     "description": "Use an indexed 50,000-entry molecular corpus to identify activated alkenes, quantify chemical selection and parallel throughput, and inspect a reproducible panel of three-dimensional candidates.",
     "path": "ci/demos/dienophile_library",
     "data_bytes": 2019135,
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "package_commits": {
-      "McUtils": "5b5b4749a6533601fbe5e556ca37baf5f049938b",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -140,11 +196,11 @@
       "OptionsSet",
       "Documentation generation result"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -157,12 +213,26 @@
       "EdgeGraph",
       "Molecule"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
+  },
+  {
+    "package": "McUtils",
+    "slug": "hydrogen_bond_density",
+    "title": "Density redistribution during hydrogen bonding",
+    "description": "Visualize counterpoise-consistent electronic density redistribution in a water hydrogen bond, with molecular isosurfaces, aligned projections and cumulative electron displacement.",
+    "path": "ci/demos/hydrogen_bond_density",
+    "data_bytes": 2491668,
+    "package_commits": {
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
+    },
+    "status": "passed: executed on one Linux CPU core with pinned commits",
+    "change": "new"
   },
   {
     "topic": "M06",
@@ -174,11 +244,11 @@
       "CoordinateSet",
       "Z-matrix conversion result"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -191,11 +261,11 @@
       "AtomData",
       "UnitsData"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -207,11 +277,11 @@
     "objects": [
       "FunctionExpansion"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -221,10 +291,10 @@
     "description": "Generate conformer ensembles for real activated-alkene candidates, compare native NPZ and memory-mapped .nptar storage, and inspect selective reads, allocation, timings and record integrity.",
     "path": "ci/demos/molecular_archive_backends",
     "data_bytes": 16304,
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "package_commits": {
-      "McUtils": "5b5b4749a6533601fbe5e556ca37baf5f049938b",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -238,12 +308,26 @@
       "Surface mesh",
       "Molecule"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
+  },
+  {
+    "package": "McUtils",
+    "slug": "molecular_surface_fitting",
+    "title": "Energy-and-force-informed molecular surface fitting",
+    "description": "Fit a coupled formaldehyde stretching surface with native energy-only and energy-plus-force RBF interpolators, then compare independent energy and force errors.",
+    "path": "ci/demos/molecular_surface_fitting",
+    "data_bytes": 18647,
+    "package_commits": {
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
+    },
+    "status": "passed: executed on one Linux CPU core with pinned commits",
+    "change": "new"
   },
   {
     "topic": "M09",
@@ -251,10 +335,10 @@
     "package": "McUtils",
     "path": "ci/demos/morse_scan",
     "data_bytes": 0,
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a"
     }
   },
   {
@@ -267,11 +351,11 @@
       "Molecule",
       "X3D native molecular animation"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -284,11 +368,11 @@
       "Parallelizer execution result",
       "DVRResults"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -301,11 +385,11 @@
       "Gaussian scan record",
       "Molecule"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -318,11 +402,11 @@
       "ExecutionFuture",
       "ExecutionEngine (check existing JobRun adapter)"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -335,12 +419,40 @@
       "Sampling sequence/integration result",
       "Molecule"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
+  },
+  {
+    "package": "McUtils",
+    "slug": "reaction_bond_observables",
+    "title": "Atom-mapped reactions and bond-formation observables",
+    "description": "Follow atom-mapped bond formation through endo and exo Diels–Alder IRCs, and compare geometric asynchronicity and reaction profiles predicted by AIMNet2-NSE and MACE-OMol.",
+    "path": "ci/demos/reaction_bond_observables",
+    "data_bytes": 187662,
+    "package_commits": {
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
+    },
+    "status": "passed: executed on one Linux CPU core with pinned commits",
+    "change": "new"
+  },
+  {
+    "package": "McUtils",
+    "slug": "restartable_surface_campaign",
+    "title": "A restartable molecular surface campaign",
+    "description": "Resume a molecular energy, gradient and Hessian scan using native indexed checkpoints, with verified reuse and scientific maps from the completed archive.",
+    "path": "ci/demos/restartable_surface_campaign",
+    "data_bytes": 76028,
+    "package_commits": {
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
+    },
+    "status": "passed: executed on one Linux CPU core with pinned commits",
+    "change": "new"
   },
   {
     "topic": "M24",
@@ -353,11 +465,11 @@
       "Molecule",
       "DiscreteSpectrum"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -369,11 +481,11 @@
     "objects": [
       "CoordinateInterpolator"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -386,12 +498,26 @@
       "SparseArray",
       "VPTAnalyzer"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
+  },
+  {
+    "package": "McUtils",
+    "slug": "substituted_dienophile_library",
+    "title": "A controlled substituent library from templated SMILES",
+    "description": "Enumerate a controlled maleic-anhydride substituent series, relax its molecular geometries, preserve attachment metadata, and retrieve structures and descriptors from a portable indexed SMILES database.",
+    "path": "ci/demos/substituted_dienophile_library",
+    "data_bytes": 0,
+    "package_commits": {
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
+    },
+    "status": "passed: executed on one Linux CPU core with pinned commits",
+    "change": "new"
   },
   {
     "topic": "M10",
@@ -403,11 +529,11 @@
       "Interpolator",
       "Mesh"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -420,11 +546,11 @@
       "SymmetricGroupGenerator",
       "Basis state space"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "description": "",
     "package_commits": {
-      "McUtils": "8a8278302179d06bab7a91b788ffacd937b68e83",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   },
   {
@@ -437,12 +563,12 @@
       "CharacterTable",
       "PointGroup"
     ],
-    "status": "executed and validated on both platforms",
+    "status": "passed: executed on one Linux CPU core with pinned commits",
     "title": "Use symmetry to classify water vibrations",
     "description": "Classify water vibrations with rendered symmetry elements, character tables, and normal-mode animations.",
     "package_commits": {
-      "McUtils": "5b5b4749a6533601fbe5e556ca37baf5f049938b",
-      "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+      "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+      "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
     }
   }
 ]

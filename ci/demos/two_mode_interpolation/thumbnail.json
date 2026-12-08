@@ -1,0 +1,9 @@
+{
+  "package": "McUtils",
+  "slug": "two_mode_interpolation",
+  "kind": "scene",
+  "index": 0,
+  "caption": "The two sampled coordinates displace the two O\u2013H stretches",
+  "status": "passed",
+  "method": "Native X3D.rasterize (same rendering path as savefig), preserving the executed scene"
+}

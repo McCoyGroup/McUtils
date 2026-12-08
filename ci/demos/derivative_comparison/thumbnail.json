@@ -1,0 +1,9 @@
+{
+  "package": "McUtils",
+  "slug": "derivative_comparison",
+  "kind": "scene",
+  "index": 0,
+  "caption": "Geometry at which both O\u2013H derivatives are checked",
+  "status": "passed",
+  "method": "Native X3D.rasterize (same rendering path as savefig), preserving the executed scene"
+}

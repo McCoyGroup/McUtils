@@ -1,0 +1,9 @@
+{
+  "package": "McUtils",
+  "slug": "cartesian_force_field",
+  "kind": "scene",
+  "index": 0,
+  "caption": "Internal potentials, Cartesian forces  Native force arrows on the stretch\u2013bend model (arrows enlarged \u00d720)",
+  "status": "passed",
+  "method": "Native molecular renderer default camera; X3D.rasterize"
+}

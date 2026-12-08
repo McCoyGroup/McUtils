@@ -1,0 +1,6 @@
+{
+  "caption": "Learning a coupled molecular surface from energies and forces Molecular data and an independent test set   Reference geometry",
+  "method": "native X3D.rasterize; same renderer used by savefig",
+  "width": 800,
+  "height": 450
+}

@@ -1,15 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sampling a configuration-space integral</title><style>html,body{margin:0;background:#F6F8FA} body{padding:16px 0}</style></head><body>
-<!-- demo-portfolio-navigation:start -->
-<style>
-.demo-site-nav{font:14px/1.5 system-ui,sans-serif;display:flex;justify-content:space-between;
-gap:16px;flex-wrap:wrap;max-width:1100px;margin:0 auto 16px;padding:16px 22px;
-background:#fff;border-bottom:1px solid #d8e1ea}
-.demo-site-nav a{color:#1f4e79;text-underline-offset:3px;padding:6px 0}
-.demo-site-nav a:focus-visible{outline:3px solid #c55a11;outline-offset:4px}
-</style><nav id="demo-portfolio-navigation" aria-label="Demo navigation" class="demo-site-nav"><a href="../index.html">&#8592; All McUtils demos</a><a href="../downloads/quasirandom_integration/demo.zip" download="demo.zip">Download demo.zip</a></nav>
-<!-- demo-portfolio-navigation:end -->
-<div id="mcr-readout" class="mcr-root"><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sampling a configuration-space integral</title><style>html,body{margin:0;background:#F6F8FA} body{padding:16px 0}</style></head><body><div id="mcr-readout" class="mcr-root"><style>
 .mcr-root{--mcr-text:#1F2328;--mcr-muted:#656D76;--mcr-primary:#1F4E79;--mcr-accent:#C55A11;
  --mcr-rule:#D0D7DE;--mcr-header-fill:#1F4E79;--mcr-header-text:#FFFFFF;--mcr-stripe:#F3F6F9;
  --mcr-bg:#FFFFFF;--mcr-label:#656D76;
@@ -31,9 +21,9 @@ background:#fff;border-bottom:1px solid #d8e1ea}
 .mcr-subsection{margin-top:6px}
 .mcr-block-title{font-weight:600;color:var(--mcr-muted);margin:8px 0 4px;font-size:12px;
  text-transform:uppercase;letter-spacing:.04em}
-.mcr-fields{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 20px;margin:4px 0 8px}
-.mcr-fields dt{color:var(--mcr-label)}
-.mcr-fields dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.mcr-fields{display:grid;grid-template-columns:fit-content(55%) minmax(0,1fr);gap:3px 20px;margin:4px 0 8px}
+.mcr-fields dt{color:var(--mcr-label);min-width:0;overflow-wrap:anywhere}
+.mcr-fields dd{margin:0;min-width:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .mcr-mono{font-family:Menlo, Consolas, 'DejaVu Sans Mono', monospace;font-size:.92em}
 .mcr-table-wrap{max-height:380px;overflow:auto;border:1px solid var(--mcr-rule);
  border-radius:6px;display:inline-block;max-width:100%;margin:4px 0 8px}
@@ -64,13 +54,215 @@ pre.mcr-code{background:var(--mcr-stripe);border:1px solid var(--mcr-rule);borde
  white-space:pre}
 .mcr-cell{display:inline-block;vertical-align:top;max-width:100%}
 .mcr-html{margin:4px 0 8px}
-</style><div class="mcr-header"><div class="mcr-title">Sampling a configuration-space integral</div></div><details open="true" id="mcr-inputs_and_model" class="mcr-section"><summary><span class="mcr-h mcr-h1">Inputs and model</span></summary><div class="mcr-body"><p class="mcr-text">Rotate the actual water dipole over uniform Euler orientations. The normalized squared laboratory-z projection has exact isotropic average 1/3. Random, Halton and Sobol orientation samples provide a concrete check of angular averaging used in molecular response calculations.</p></div></details><p class="mcr-text">The exact 1/3 angular factor checks whether an orientation sample represents an isotropic ensemble. Here the molecular permanent dipole supplies the vector; transition-dipole and nonlinear-polarization averages require the corresponding molecular tensors. Compare errors at equal sample counts before selecting an orientation grid.</p><figure data-mcr-scene-size="[460, 340]" class="mcr-scene" style="width:462px; max-width:100%;"><X3D width="460px" height="340px" profile="Immersive" version="3.3" style="background:transparent;"><Scene id="x3d-obj-eccaac" DEF="x3d-obj-eccaac"><Viewpoint orientation="0.577 0.577 0.577 2.094" position="2.556 0 -0.139" centerOfRotation="0 0 -0.139" fieldOfView="0.785"></Viewpoint><Environment reflectionIntensity="1" id="x3d-opts-4fd2d4"></Environment><Background skyColor="1 1 1" id="x3d-opts-f7296a" transparency="1" DEF="x3d-opts-f7296a"></Background><Transform id="x3d-obj-cb1bdf-transform" DEF="x3d-obj-cb1bdf-transform" translation="-0 0.350 -0.155" rotation="-0.096 0 0 0.664" scale="0.100 0.156 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-cb1bdf-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-cb1bdf" DEF="x3d-obj-cb1bdf"></Cylinder></Shape></Transform><Transform id="x3d-obj-5c2a16-transform" DEF="x3d-obj-5c2a16-transform" translation="-0 0.475 -0.253" rotation="-0.099 0 0 0.664" scale="0.100 0.160 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-5c2a16-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-5c2a16" DEF="x3d-obj-5c2a16"></Cylinder></Shape></Transform><Transform id="x3d-obj-247305-transform" DEF="x3d-obj-247305-transform" translation="-0 -0.350 -0.155" rotation="-0.096 0 0 2.477" scale="0.100 0.156 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-247305-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-247305" DEF="x3d-obj-247305"></Cylinder></Shape></Transform><Transform id="x3d-obj-13507f-transform" DEF="x3d-obj-13507f-transform" translation="-0 -0.475 -0.253" rotation="-0.099 0 0 2.477" scale="0.100 0.160 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-13507f-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-13507f" DEF="x3d-obj-13507f"></Cylinder></Shape></Transform><Transform id="x3d-obj-610148-transform" DEF="x3d-obj-610148-transform" translation="0 -0 0.119"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-610148-appearance-material"></Material></Appearance><Sphere radius="0.380" sphere-points="48" id="x3d-obj-610148" DEF="x3d-obj-610148"></Sphere></Shape></Transform><Transform id="x3d-obj-ff4d1e-transform" DEF="x3d-obj-ff4d1e-transform" translation="-0 0.760 -0.476"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-ff4d1e-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-ff4d1e" DEF="x3d-obj-ff4d1e"></Sphere></Shape></Transform><Transform id="x3d-obj-7d111c-transform" DEF="x3d-obj-7d111c-transform" translation="-0 -0.760 -0.476"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-7d111c-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-7d111c" DEF="x3d-obj-7d111c"
-></Sphere></Shape></Transform><Group id="x3d-obj-aaa061" DEF="x3d-obj-aaa061"><Transform id="x3d-obj-2349a4-transform" DEF="x3d-obj-2349a4-transform" translation="-0 -0 -0.280" rotation="-0.117 0 0 1.571"><Shape><Appearance><Material diffuseColor="0 0 0" id="x3d-obj-2349a4-appearance-material"></Material></Appearance><Cone height="0.117" bottomRadius="0.200" id="x3d-obj-2349a4" DEF="x3d-obj-2349a4"></Cone></Shape></Transform><Transform id="x3d-obj-f17d27-transform" DEF="x3d-obj-f17d27-transform" translation="-0 -0 -0.085" rotation="-0.274 0 0 1.571" scale="0.100 0.274 0.100"><Shape><Appearance><Material diffuseColor="0 0 0" id="x3d-obj-f17d27-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="true" id="x3d-obj-f17d27" DEF="x3d-obj-f17d27"></Cylinder></Shape></Transform></Group></Scene></X3D><figcaption>Water and its permanent dipole direction</figcaption></figure><details open="true" id="mcr-isotropic_reference" class="mcr-section"><summary><span class="mcr-h mcr-h1">Isotropic reference</span></summary><div class="mcr-body"><dl class="mcr-fields"><dt>exact squared projection average</dt><dd>0.333333</dd></dl></div></details><figure class="mcr-plot"><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="397.820469pt" height="345.563125pt" viewBox="0 0 397.820469 345.563125" xmlns="http://www.w3.org/2000/svg" version="1.1">
+</style><div class="mcr-header"><div class="mcr-title">Sampling a configuration-space integral</div></div><details open="true" id="mcr-inputs_and_model" class="mcr-section"><summary><span class="mcr-h mcr-h1">Inputs and model</span></summary><div class="mcr-body"><p class="mcr-text">Rotate the actual water dipole over uniform Euler orientations. The normalized squared laboratory-z projection has exact isotropic average 1/3. Random, Halton and Sobol orientation samples provide a concrete check of angular averaging used in molecular response calculations.</p></div></details><p class="mcr-text">The exact 1/3 angular factor checks whether an orientation sample represents an isotropic ensemble. Here the molecular permanent dipole supplies the vector; transition-dipole and nonlinear-polarization averages require the corresponding molecular tensors. Compare errors at equal sample counts before selecting an orientation grid.</p><figure data-mcr-scene-size="[460, 340]" class="mcr-scene" style="width:462px; max-width:100%;"><mcutils-x3d-visibility data-x3d-visibility="unloaded" data-x3d-resources="[]" class="mcutils-x3d-visibility" style="display:block; width:460px; min-height:340px;"><template><div id="x3d-ef6d3023-b14b-4923-af68-cfbe07259ffa" style="width:460px; height:340px;"><X3D width="460px" height="340px" profile="Immersive" version="3.3" style="background:transparent;"><Scene id="x3d-obj-3989aa" DEF="x3d-obj-3989aa"><Viewpoint orientation="0.577 0.577 0.577 2.094" position="2.556 0 -0.139" centerOfRotation="0 0 -0.139" fieldOfView="0.785"></Viewpoint><Environment reflectionIntensity="1" id="x3d-opts-28f99b"></Environment><Background skyColor="1 1 1" id="x3d-opts-e0b22d" transparency="1" DEF="x3d-opts-e0b22d"></Background><Transform id="x3d-obj-ef8aea-transform" DEF="x3d-obj-ef8aea-transform" translation="-0 0.350 -0.155" rotation="-1 0 0 0.664" scale="0.100 0.156 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-ef8aea-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-ef8aea" DEF="x3d-obj-ef8aea"></Cylinder></Shape></Transform><Transform id="x3d-obj-1ad849-transform" DEF="x3d-obj-1ad849-transform" translation="-0 0.475 -0.253" rotation="-1 0 0 0.664" scale="0.100 0.160 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-1ad849-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-1ad849" DEF="x3d-obj-1ad849"></Cylinder></Shape></Transform><Transform id="x3d-obj-29ee31-transform" DEF="x3d-obj-29ee31-transform" translation="-0 -0.350 -0.155" rotation="-1 0 0 2.477" scale="0.100 0.156 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-29ee31-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-29ee31" DEF="x3d-obj-29ee31"></Cylinder></Shape></Transform><Transform id="x3d-obj-6457bb-transform" DEF="x3d-obj-6457bb-transform" translation="-0 -0.475 -0.253" rotation="-1 0 0 2.477" scale="0.100 0.160 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-6457bb-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-6457bb" DEF="x3d-obj-6457bb"></Cylinder></Shape></Transform><Transform id="x3d-obj-05e4ed-transform" DEF="x3d-obj-05e4ed-transform" translation="0 -0 0.119"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-05e4ed-appearance-material"></Material></Appearance><Sphere radius="0.380" sphere-points="48" id="x3d-obj-05e4ed" DEF="x3d-obj-05e4ed"></Sphere></Shape></Transform><Transform id="x3d-obj-acbbcd-transform" DEF="x3d-obj-acbbcd-transform" translation="-0 0.760 -0.476"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-acbbcd-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-acbbcd" DEF="x3d-obj-acbbcd"></Sphere></Shape></Transform>
+<Transform id="x3d-obj-de4d08-transform" DEF="x3d-obj-de4d08-transform" translation="-0 -0.760 -0.476"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-de4d08-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-de4d08" DEF="x3d-obj-de4d08"></Sphere></Shape></Transform><Group id="x3d-obj-2e7d3d" DEF="x3d-obj-2e7d3d"><Transform id="x3d-obj-87605b-transform" DEF="x3d-obj-87605b-transform" translation="-0 -0 -0.280" rotation="-1 0 0 1.571"><Shape><Appearance><Material diffuseColor="0 0 0" id="x3d-obj-87605b-appearance-material"></Material></Appearance><Cone height="0.117" bottomRadius="0.200" id="x3d-obj-87605b" DEF="x3d-obj-87605b"></Cone></Shape></Transform><Transform id="x3d-obj-c80c6d-transform" DEF="x3d-obj-c80c6d-transform" translation="-0 -0 -0.085" rotation="-1 0 0 1.571" scale="0.100 0.274 0.100"><Shape><Appearance><Material diffuseColor="0 0 0" id="x3d-obj-c80c6d-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="true" id="x3d-obj-c80c6d" DEF="x3d-obj-c80c6d"></Cylinder></Shape></Transform></Group></Scene></X3D></div></template><div data-x3d-content=""></div><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+ onload="
+(function(image) {
+  const root = image.parentElement;
+  image.remove();
+  if (!root) return;
+  function initialize(root) {
+  if (root.__mcutilsX3DVisibility) return;
+  root.__mcutilsX3DVisibility = true;
+  const template = root.querySelector('template');
+  const content = root.querySelector('[data-x3d-content]');
+  const resources = JSON.parse(root.getAttribute('data-x3d-resources'));
+  const loads = window.__mcutilsX3DVisibilityLoads ||= new Map();
+  let intersecting = false, active = false, disposed = false;
+  let generation = 0, timer = null, dependencies = null;
+  function state(value) { root.setAttribute('data-x3d-visibility', value); }
+  function loadResource(markup) {
+    const node = document.createRange().createContextualFragment(markup).firstElementChild;
+    const url = node.src || node.href;
+    if (!url) { document.head.append(node); return Promise.resolve(); }
+    const key = node.tagName + ':' + url;
+    if (loads.has(key)) return loads.get(key);
+    const existing = Array.from(document.querySelectorAll('script[src],link[href]'))
+      .find(other =&gt; other.tagName === node.tagName &amp;&amp; (other.src || other.href) === url);
+    if (existing) return Promise.resolve();
+    const promise = new Promise((resolve, reject) =&gt; {
+      node.onload = resolve;
+      node.onerror = () =&gt; {
+        loads.delete(key); node.remove();
+        reject(new Error('Could not load X3D resource: ' + url));
+      };
+      if (node.tagName === 'SCRIPT') node.async = false;
+      document.head.append(node);
+    });
+    loads.set(key, promise);
+    return promise;
+  }
+  function fail(error, version) {
+    if (disposed || version !== generation) return;
+    state('error');
+    root.dispatchEvent(new CustomEvent('mcutils-x3d-error', {detail: error}));
+    console.error('X3D visibility loading failed:', error);
+  }
+  function mount(version, started) {
+    if (disposed || version !== generation || !active || !root.isConnected) return;
+    if (!window.x3dom || typeof window.x3dom.reload !== 'function') {
+      if (Date.now() - started &gt;= 10000) {
+        fail(new Error('Timed out waiting for X3DOM'), version);
+      } else {
+        timer = setTimeout(() =&gt; mount(version, started), 25);
+      }
+      return;
+    }
+    try {
+      // X3DOM's capability probe creates an unattached WebGL context for every
+      // canvas. Cache the capability and release the probe immediately instead
+      // of making a gallery depend on the browser's garbage-collection timing.
+      const utils = window.x3dom.Utils;
+      if (utils &amp;&amp; !utils.isWebGL2Enabled.__mcutilsContextSafe) {
+        let supported;
+        const probe = function() {
+          if (supported === undefined) {
+            const canvas = document.createElement('canvas');
+            const gl = canvas.getContext('webgl2') || canvas.getContext('experimental-webgl2');
+            supported = Boolean(gl);
+            const lose = gl &amp;&amp; gl.getExtension('WEBGL_lose_context');
+            if (lose) lose.loseContext();
+          }
+          return supported;
+        };
+        probe.__mcutilsContextSafe = true;
+        utils.isWebGL2Enabled = probe;
+      }
+      content.append(template.content.cloneNode(true));
+      window.x3dom.reload();
+      state('loaded');
+    } catch (error) {
+      unload();
+      fail(error, generation);
+    }
+  }
+  function load() {
+    active = true;
+    const version = ++generation;
+    state('loading');
+    if (!dependencies) {
+      dependencies = resources.reduce((ready, markup) =&gt; ready.then(() =&gt; loadResource(markup)), Promise.resolve())
+        .catch(error =&gt; { dependencies = null; throw error; });
+    }
+    dependencies.then(() =&gt; mount(version, Date.now()), error =&gt; fail(error, version));
+  }
+  function unload() {
+    active = false;
+    ++generation;
+    clearTimeout(timer);
+    timer = null;
+    root.dispatchEvent(new CustomEvent('mcutils-x3d-unload', {bubbles: true}));
+    const height = root.getBoundingClientRect().height;
+    if (height &gt; 0) root.style.minHeight = height + 'px';
+    for (const scene of content.querySelectorAll('x3d')) {
+      const canvas = scene.runtime &amp;&amp; scene.runtime.canvas;
+      const doc = canvas &amp;&amp; canvas.doc;
+      const gl = scene.context;
+      // X3DOM's DOM-removal path shuts down this scene and its RAF loop.
+      // Disconnect its document observers as well, so repeated mounts do
+      // not retain old scenes, and explicitly release the WebGL context.
+      if (doc) {
+        // Keep captured references: shutdown can clear scene.runtime.canvas.
+        // X3DOM's DOM-removal helper dereferences that value after shutdown.
+        if (doc.mutationObserver) doc.mutationObserver.disconnect();
+        if (doc.X3DMutationObserver) doc.X3DMutationObserver.disconnect();
+        // Shutdown needs the registered background/environment bindables.
+        // Removing the graph first can invalidate their namespace mid-cleanup.
+        // A browser may already have reclaimed a context. X3DOM's shader-cache
+        // cleanup assumes getAttachedShaders returns an array, which is false
+        // for a lost context; the GPU resources are already gone in that case.
+        if (!gl || !gl.isContextLost()) {
+          // X3DOM can cache one program under several shader keys. Its cache
+          // release visits every key and assumes each program is still valid.
+          // Keep one live reference so that the native release deletes it once.
+          const cache = canvas.gl &amp;&amp; canvas.gl.cache, programs = new Set();
+          if (gl &amp;&amp; cache &amp;&amp; cache.shaders) for (const key of Object.keys(cache.shaders)) {
+            const program = cache.shaders[key].program;
+            if (!gl.isProgram(program) || programs.has(program)) delete cache.shaders[key];
+            else programs.add(program);
+          }
+          doc.shutdown(canvas.gl);
+        }
+        if (doc._scene &amp;&amp; typeof doc.removeX3DOMBackendGraph === 'function') {
+          doc.removeX3DOMBackendGraph(doc._scene._xmlNode);
+        }
+        const index = window.x3dom.canvases.indexOf(canvas);
+        if (index &gt;= 0) window.x3dom.canvases.splice(index, 1);
+        doc._scene = doc._viewarea = null;
+        canvas.doc = null;
+        scene.runtime = null;
+        scene.context = null;
+      }
+      if (gl) {
+        const extension = gl.getExtension('WEBGL_lose_context');
+        if (extension) extension.loseContext();
+      }
+    }
+    content.replaceChildren();
+    state('unloaded');
+  }
+  function sync() {
+    if (disposed) return;
+    if (!root.isConnected) { dispose(); return; }
+    const style = getComputedStyle(root);
+    const visible = intersecting &amp;&amp; !document.hidden &amp;&amp; !root.hidden &amp;&amp; root.getClientRects().length &gt; 0 &amp;&amp;
+      style.visibility !== 'hidden' &amp;&amp; style.visibility !== 'collapse';
+    if (visible &amp;&amp; !active) load();
+    else if (!visible &amp;&amp; active) unload();
+  }
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    if (intersection) intersection.disconnect();
+    observer.disconnect();
+    document.removeEventListener('visibilitychange', sync);
+    unload();
+    root.__mcutilsX3DVisibility = false;
+    root.__mcutilsX3DDispose = null;
+  }
+  const intersection = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries =&gt; {
+    intersecting = entries[entries.length - 1].isIntersecting;
+    sync();
+  }, {rootMargin: '0px', threshold: 0}) : null;
+  const observer = new MutationObserver(records =&gt; {
+    if (records.some(record =&gt; record.target.contains(root))) sync();
+  });
+  observer.observe(document.documentElement, {
+    subtree: true, attributes: true,
+    attributeFilter: ['style', 'class', 'hidden', 'open']
+  });
+  document.addEventListener('visibilitychange', sync);
+  root.__mcutilsX3DDispose = dispose;
+  if (intersection) intersection.observe(root);
+  else { intersecting = true; sync(); }
+  }
+  const tag = 'mcutils-x3d-visibility';
+  if (!customElements.get(tag)) {
+    customElements.define(tag, class extends HTMLElement {
+      static get observedAttributes() { return ['hidden']; }
+      attributeChangedCallback() { this.style.display = this.hidden ? 'none' : 'block'; }
+      connectedCallback() { this.start(); }
+      start() {
+        if (!this.isConnected || this.__mcutilsX3DVisibility) return;
+        if (!this.querySelector('template') || !this.querySelector('[data-x3d-content]')) {
+          this.__mcutilsX3DStart = setTimeout(() =&gt; this.start(), 0);
+        } else initialize(this);
+      }
+      disconnectedCallback() {
+        clearTimeout(this.__mcutilsX3DStart);
+        if (this.__mcutilsX3DDispose) this.__mcutilsX3DDispose();
+      }
+    });
+  }
+  root.start();
+})(this);
+"
+ alt="" style="display:none;"></mcutils-x3d-visibility><figcaption>Water and its permanent dipole direction</figcaption></figure><details open="true" id="mcr-isotropic_reference" class="mcr-section"><summary><span class="mcr-h mcr-h1">Isotropic reference</span></summary><div class="mcr-body"><dl class="mcr-fields"><dt>exact squared projection average</dt><dd>0.333333</dd></dl></div></details><figure class="mcr-plot"><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="397.820469pt" height="345.563125pt" viewBox="0 0 397.820469 345.563125" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-05T13:49:25.987413</dc:date>
+    <dc:date>2026-12-07T18:52:39.991433</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -105,12 +297,12 @@ z
     <g id="xtick_1">
      <g id="line2d_1">
       <defs>
-       <path id="m98f5d31791" d="M 0 0 
+       <path id="m44ec8b708f" d="M 0 0 
 L 0 3.5 
 " style="stroke: #000000; stroke-width: 0.8"/>
       </defs>
       <g>
-       <use xlink:href="#m98f5d31791" x="85.165923" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m44ec8b708f" x="85.165923" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_1">
@@ -144,7 +336,7 @@ z
     <g id="xtick_2">
      <g id="line2d_2">
       <g>
-       <use xlink:href="#m98f5d31791" x="133.650772" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m44ec8b708f" x="133.650772" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_2">
@@ -184,7 +376,7 @@ z
     <g id="xtick_3">
      <g id="line2d_3">
       <g>
-       <use xlink:href="#m98f5d31791" x="182.13562" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m44ec8b708f" x="182.13562" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_3">
@@ -229,7 +421,7 @@ z
     <g id="xtick_4">
      <g id="line2d_4">
       <g>
-       <use xlink:href="#m98f5d31791" x="230.620469" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m44ec8b708f" x="230.620469" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_4">
@@ -254,7 +446,7 @@ z
     <g id="xtick_5">
      <g id="line2d_5">
       <g>
-       <use xlink:href="#m98f5d31791" x="279.105317" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m44ec8b708f" x="279.105317" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_5">
@@ -308,7 +500,7 @@ z
     <g id="xtick_6">
      <g id="line2d_6">
       <g>
-       <use xlink:href="#m98f5d31791" x="327.590166" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m44ec8b708f" x="327.590166" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_6">
@@ -353,7 +545,7 @@ z
     <g id="xtick_7">
      <g id="line2d_7">
       <g>
-       <use xlink:href="#m98f5d31791" x="376.075014" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m44ec8b708f" x="376.075014" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_7">
@@ -676,12 +868,12 @@ z
     <g id="ytick_1">
      <g id="line2d_8">
       <defs>
-       <path id="m4d50fec794" d="M 0 0 
+       <path id="mb51ffa025c" d="M 0 0 
 L -3.5 0 
 " style="stroke: #000000; stroke-width: 0.8"/>
       </defs>
       <g>
-       <use xlink:href="#m4d50fec794" x="70.620469" y="283.434391" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mb51ffa025c" x="70.620469" y="283.434391" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_9">
@@ -746,7 +938,7 @@ z
     <g id="ytick_2">
      <g id="line2d_9">
       <g>
-       <use xlink:href="#m4d50fec794" x="70.620469" y="248.153124" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mb51ffa025c" x="70.620469" y="248.153124" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_10">
@@ -763,7 +955,7 @@ z
     <g id="ytick_3">
      <g id="line2d_10">
       <g>
-       <use xlink:href="#m4d50fec794" x="70.620469" y="212.871857" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mb51ffa025c" x="70.620469" y="212.871857" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_11">
@@ -780,7 +972,7 @@ z
     <g id="ytick_4">
      <g id="line2d_11">
       <g>
-       <use xlink:href="#m4d50fec794" x="70.620469" y="177.590591" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mb51ffa025c" x="70.620469" y="177.590591" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_12">
@@ -797,7 +989,7 @@ z
     <g id="ytick_5">
      <g id="line2d_12">
       <g>
-       <use xlink:href="#m4d50fec794" x="70.620469" y="142.309324" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mb51ffa025c" x="70.620469" y="142.309324" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_13">
@@ -814,7 +1006,7 @@ z
     <g id="ytick_6">
      <g id="line2d_13">
       <g>
-       <use xlink:href="#m4d50fec794" x="70.620469" y="107.028057" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mb51ffa025c" x="70.620469" y="107.028057" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_14">
@@ -831,7 +1023,7 @@ z
     <g id="ytick_7">
      <g id="line2d_14">
       <g>
-       <use xlink:href="#m4d50fec794" x="70.620469" y="71.74679" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mb51ffa025c" x="70.620469" y="71.74679" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_15">
@@ -848,7 +1040,7 @@ z
     <g id="ytick_8">
      <g id="line2d_15">
       <g>
-       <use xlink:href="#m4d50fec794" x="70.620469" y="36.465524" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mb51ffa025c" x="70.620469" y="36.465524" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_16">
@@ -966,7 +1158,7 @@ L 230.620469 66.076994
 L 279.105317 123.734269 
 L 327.590166 130.552917 
 L 376.075014 182.670528 
-" clip-path="url(#pe9ab5ac680)" style="fill: none; stroke: #001c7f; stroke-width: 1.5; stroke-linecap: square"/>
+" clip-path="url(#pe2e2a601f5)" style="fill: none; stroke: #001c7f; stroke-width: 1.5; stroke-linecap: square"/>
    </g>
    <g id="line2d_17">
     <path d="M 85.165923 29.404994 
@@ -976,7 +1168,7 @@ L 230.620469 178.53116
 L 279.105317 223.278496 
 L 327.590166 268.778734 
 L 376.075014 271.975614 
-" clip-path="url(#pe9ab5ac680)" style="fill: none; stroke: #068021; stroke-width: 1.5; stroke-linecap: square"/>
+" clip-path="url(#pe2e2a601f5)" style="fill: none; stroke: #068021; stroke-width: 1.5; stroke-linecap: square"/>
    </g>
    <g id="line2d_18">
     <path d="M 85.165923 32.849508 
@@ -986,7 +1178,7 @@ L 230.620469 165.13942
 L 279.105317 200.082971 
 L 327.590166 259.984214 
 L 376.075014 288.790909 
-" clip-path="url(#pe9ab5ac680)" style="fill: none; stroke: #cc457e; stroke-width: 1.5; stroke-linecap: square"/>
+" clip-path="url(#pe2e2a601f5)" style="fill: none; stroke: #cc457e; stroke-width: 1.5; stroke-linecap: square"/>
    </g>
    <g id="patch_3">
     <path d="M 70.620469 302.2 
@@ -1202,7 +1394,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="pe9ab5ac680">
+  <clipPath id="pe2e2a601f5">
    <rect x="70.620469" y="7.2" width="320" height="295"/>
   </clipPath>
  </defs>

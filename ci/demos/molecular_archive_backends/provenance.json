@@ -1,14 +1,64 @@
 {
   "package_commits": {
-    "McUtils": "5b5b4749a6533601fbe5e556ca37baf5f049938b",
-    "Psience": "5547870b6e0732f3ffed884e0e140c38a4a704c6"
+    "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+    "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
   },
   "bundled_data_bytes": 16304,
   "input_sha256": {
     "data/selected_candidates.json": "32e4129249da43c27415967bb9c1d0485bedf52858ea5ef3caed90e0cc7c9286"
   },
   "authoring_framework": {
-    "McUtils_commit": "5b5b4749a6533601fbe5e556ca37baf5f049938b",
-    "bundled_bootstrap_sha256": "15058d0e4b1147b9392ab0f7efaebb75bb67fadc7f4f70cee5aca0e96de5061b"
+    "McUtils_commit": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+    "bundled_bootstrap_sha256": "7d900b53af56d58117e4d1a917c682fc03accd18c27c6decc5cbbeee6bb11d48"
+  },
+  "runtime_one_core": {
+    "status": "measured",
+    "wall_seconds": 105.35827459720895,
+    "cpu_cores": 1,
+    "platform": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.17",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "NUMBA_NUM_THREADS": "1"
+    }
+  },
+  "validation": {
+    "status": "passed",
+    "linux": {
+      "slug": "molecular_archive_backends",
+      "wall_seconds": 105.35827459720895,
+      "cpu_cores": 1,
+      "platform": "Linux",
+      "machine": "x86_64",
+      "python": "3.11.17",
+      "numpy": "2.2.6",
+      "scipy": "1.17.1",
+      "cells": 12,
+      "thread_limits": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "VECLIB_MAXIMUM_THREADS": "1",
+        "NUMBA_NUM_THREADS": "1"
+      },
+      "package_commits": {
+        "McUtils": "e1a326c6cc955bde88a5a1b536ef7c19b817486a",
+        "Psience": "12392d61fdabdbe70ff13e0cc6567dd8c2f444cf"
+      },
+      "development_overlay": null,
+      "error_outputs": 0
+    },
+    "source": "exact pinned commits; no development overlays"
+  },
+  "thumbnail": {
+    "path": "thumbnail.png",
+    "sha256": "b2c16e63af6b5b6937dee9697ae596fab484ca9054a8d47fec20566a5c65b1e0",
+    "method": "Native X3D.rasterize (same rendering path as savefig), preserving the executed scene"
   }
 }

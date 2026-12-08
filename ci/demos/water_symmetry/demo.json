@@ -12,5 +12,6 @@
     "{target}"
   ],
   "description": "Classify water vibrations with rendered symmetry elements, character tables, and normal-mode animations.",
-  "readout": "../readouts/water_symmetry.html"
+  "readout": "../readouts/water_symmetry.html",
+  "thumbnail": "thumbnail.png"
 }

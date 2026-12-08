@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "name": "A controlled substituent library from templated SMILES",
+  "python": "3.11",
+  "target": "demo.ipynb",
+  "notebook": true,
+  "kernel": "python3",
+  "launcher": [
+    "{python}",
+    "-m",
+    "jupyterlab",
+    "{target}"
+  ],
+  "description": "Enumerate a controlled maleic-anhydride substituent series, relax its molecular geometries, preserve attachment metadata, and retrieve structures and descriptors from a portable indexed SMILES database.",
+  "readout": "../readouts/substituted_dienophile_library.html",
+  "thumbnail": "thumbnail.png"
+}

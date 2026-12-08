@@ -1,15 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Water Cartesian force constants</title><style>html,body{margin:0;background:#F6F8FA} body{padding:16px 0}</style></head><body>
-<!-- demo-portfolio-navigation:start -->
-<style>
-.demo-site-nav{font:14px/1.5 system-ui,sans-serif;display:flex;justify-content:space-between;
-gap:16px;flex-wrap:wrap;max-width:1100px;margin:0 auto 16px;padding:16px 22px;
-background:#fff;border-bottom:1px solid #d8e1ea}
-.demo-site-nav a{color:#1f4e79;text-underline-offset:3px;padding:6px 0}
-.demo-site-nav a:focus-visible{outline:3px solid #c55a11;outline-offset:4px}
-</style><nav id="demo-portfolio-navigation" aria-label="Demo navigation" class="demo-site-nav"><a href="../index.html">&#8592; All McUtils demos</a><a href="../downloads/checkpoint_force_constants/demo.zip" download="demo.zip">Download demo.zip</a></nav>
-<!-- demo-portfolio-navigation:end -->
-<div id="mcr-readout" class="mcr-root"><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Water Cartesian force constants</title><style>html,body{margin:0;background:#F6F8FA} body{padding:16px 0}</style></head><body><div id="mcr-readout" class="mcr-root"><style>
 .mcr-root{--mcr-text:#1F2328;--mcr-muted:#656D76;--mcr-primary:#1F4E79;--mcr-accent:#C55A11;
  --mcr-rule:#D0D7DE;--mcr-header-fill:#1F4E79;--mcr-header-text:#FFFFFF;--mcr-stripe:#F3F6F9;
  --mcr-bg:#FFFFFF;--mcr-label:#656D76;
@@ -31,9 +21,9 @@ background:#fff;border-bottom:1px solid #d8e1ea}
 .mcr-subsection{margin-top:6px}
 .mcr-block-title{font-weight:600;color:var(--mcr-muted);margin:8px 0 4px;font-size:12px;
  text-transform:uppercase;letter-spacing:.04em}
-.mcr-fields{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 20px;margin:4px 0 8px}
-.mcr-fields dt{color:var(--mcr-label)}
-.mcr-fields dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.mcr-fields{display:grid;grid-template-columns:fit-content(55%) minmax(0,1fr);gap:3px 20px;margin:4px 0 8px}
+.mcr-fields dt{color:var(--mcr-label);min-width:0;overflow-wrap:anywhere}
+.mcr-fields dd{margin:0;min-width:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .mcr-mono{font-family:Menlo, Consolas, 'DejaVu Sans Mono', monospace;font-size:.92em}
 .mcr-table-wrap{max-height:380px;overflow:auto;border:1px solid var(--mcr-rule);
  border-radius:6px;display:inline-block;max-width:100%;margin:4px 0 8px}
@@ -64,13 +54,215 @@ pre.mcr-code{background:var(--mcr-stripe);border:1px solid var(--mcr-rule);borde
  white-space:pre}
 .mcr-cell{display:inline-block;vertical-align:top;max-width:100%}
 .mcr-html{margin:4px 0 8px}
-</style><div class="mcr-header"><div class="mcr-title">Water Cartesian force constants</div></div><details open="true" id="mcr-inputs_and_model" class="mcr-section"><summary><span class="mcr-h mcr-h1">Inputs and model</span></summary><div class="mcr-body"><p class="mcr-text">The bundled water checkpoint identifies an RMP2-FC/aug-cc-pVDZ calculation. The Cartesian Hessian uses atomic units; it is not yet a mass-weighted normal-mode matrix.</p></div></details><p class="mcr-text">This is a parsed electronic-structure result. Normal-mode frequencies require the molecular masses and removal of translation/rotation.</p><figure data-mcr-scene-size="[460, 340]" class="mcr-scene" style="width:462px; max-width:100%;"><X3D width="460px" height="340px" profile="Immersive" version="3.3" style="background:transparent;"><Scene id="x3d-obj-be3b3e" DEF="x3d-obj-be3b3e"><Viewpoint orientation="0.577 0.577 0.577 2.094" position="2.556 0 -0.139" centerOfRotation="0 0 -0.139" fieldOfView="0.785"></Viewpoint><Environment reflectionIntensity="1" id="x3d-opts-b6faa2"></Environment><Background skyColor="1 1 1" id="x3d-opts-a73a4e" transparency="1" DEF="x3d-opts-a73a4e"></Background><Transform id="x3d-obj-4cfd1e-transform" DEF="x3d-obj-4cfd1e-transform" translation="-0 0.350 -0.155" rotation="-0.096 0 0 0.664" scale="0.100 0.156 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-4cfd1e-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-4cfd1e" DEF="x3d-obj-4cfd1e"></Cylinder></Shape></Transform><Transform id="x3d-obj-054a46-transform" DEF="x3d-obj-054a46-transform" translation="-0 0.475 -0.253" rotation="-0.099 0 0 0.664" scale="0.100 0.160 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-054a46-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-054a46" DEF="x3d-obj-054a46"></Cylinder></Shape></Transform><Transform id="x3d-obj-d7c719-transform" DEF="x3d-obj-d7c719-transform" translation="-0 -0.350 -0.155" rotation="-0.096 0 0 2.477" scale="0.100 0.156 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-d7c719-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-d7c719" DEF="x3d-obj-d7c719"></Cylinder></Shape></Transform><Transform id="x3d-obj-52cd8e-transform" DEF="x3d-obj-52cd8e-transform" translation="-0 -0.475 -0.253" rotation="-0.099 0 0 2.477" scale="0.100 0.160 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-52cd8e-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-52cd8e" DEF="x3d-obj-52cd8e"></Cylinder></Shape></Transform><Transform id="x3d-obj-af6454-transform" DEF="x3d-obj-af6454-transform" translation="0 -0 0.119"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-af6454-appearance-material"></Material></Appearance><Sphere radius="0.380" sphere-points="48" id="x3d-obj-af6454" DEF="x3d-obj-af6454"></Sphere></Shape></Transform><Transform id="x3d-obj-a18adf-transform" DEF="x3d-obj-a18adf-transform" translation="-0 0.760 -0.476"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-a18adf-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-a18adf" DEF="x3d-obj-a18adf"></Sphere></Shape></Transform><Transform id="x3d-obj-077348-transform" DEF="x3d-obj-077348-transform" translation="-0 -0.760 -0.476"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-077348-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-077348" DEF="x3d-obj-077348"></Sphere></Shape></Transform></Scene></X3D><figcaption>Water geometry associated with the parsed Cartesian force constants</figcaption></figure><details open="true" id="mcr-parser_result" class="mcr-section"><summary><span class="mcr-h mcr-h1">Parser result</span></summary><div class="mcr-body"><dl class="mcr-fields"
-><dt>matrix dimension</dt><dd>9</dd><dt>symmetry residual</dt><dd>0</dd></dl></div></details><figure class="mcr-plot"><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="491.402031pt" height="345.563125pt" viewBox="0 0 491.402031 345.563125" xmlns="http://www.w3.org/2000/svg" version="1.1">
+</style><div class="mcr-header"><div class="mcr-title">Water Cartesian force constants</div></div><details open="true" id="mcr-inputs_and_model" class="mcr-section"><summary><span class="mcr-h mcr-h1">Inputs and model</span></summary><div class="mcr-body"><p class="mcr-text">The bundled water checkpoint identifies an RMP2-FC/aug-cc-pVDZ calculation. The Cartesian Hessian uses atomic units; it is not yet a mass-weighted normal-mode matrix.</p></div></details><p class="mcr-text">This is a parsed electronic-structure result. Normal-mode frequencies require the molecular masses and removal of translation/rotation.</p><figure data-mcr-scene-size="[460, 340]" class="mcr-scene" style="width:462px; max-width:100%;"><mcutils-x3d-visibility data-x3d-visibility="unloaded" data-x3d-resources="[]" class="mcutils-x3d-visibility" style="display:block; width:460px; min-height:340px;"><template><div id="x3d-ac7f800e-72c0-4dde-84e6-2ccc058e5b95" style="width:460px; height:340px;"><X3D width="460px" height="340px" profile="Immersive" version="3.3" style="background:transparent;"><Scene id="x3d-obj-ca037a" DEF="x3d-obj-ca037a"><Viewpoint orientation="0.577 0.577 0.577 2.094" position="2.556 0 -0.139" centerOfRotation="0 0 -0.139" fieldOfView="0.785"></Viewpoint><Environment reflectionIntensity="1" id="x3d-opts-4a14ff"></Environment><Background skyColor="1 1 1" id="x3d-opts-64466e" transparency="1" DEF="x3d-opts-64466e"></Background><Transform id="x3d-obj-20163a-transform" DEF="x3d-obj-20163a-transform" translation="-0 0.350 -0.155" rotation="-1 0 0 0.664" scale="0.100 0.156 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-20163a-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-20163a" DEF="x3d-obj-20163a"></Cylinder></Shape></Transform><Transform id="x3d-obj-7df13d-transform" DEF="x3d-obj-7df13d-transform" translation="-0 0.475 -0.253" rotation="-1 0 0 0.664" scale="0.100 0.160 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-7df13d-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-7df13d" DEF="x3d-obj-7df13d"></Cylinder></Shape></Transform><Transform id="x3d-obj-b55e41-transform" DEF="x3d-obj-b55e41-transform" translation="-0 -0.350 -0.155" rotation="-1 0 0 2.477" scale="0.100 0.156 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-b55e41-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-b55e41" DEF="x3d-obj-b55e41"></Cylinder></Shape></Transform><Transform id="x3d-obj-242ba7-transform" DEF="x3d-obj-242ba7-transform" translation="-0 -0.475 -0.253" rotation="-1 0 0 2.477" scale="0.100 0.160 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-242ba7-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-242ba7" DEF="x3d-obj-242ba7"></Cylinder></Shape></Transform><Transform id="x3d-obj-b66194-transform" DEF="x3d-obj-b66194-transform" translation="0 -0 0.119"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-b66194-appearance-material"></Material></Appearance><Sphere radius="0.380" sphere-points="48" id="x3d-obj-b66194" DEF="x3d-obj-b66194"></Sphere></Shape></Transform><Transform id="x3d-obj-e93707-transform" DEF="x3d-obj-e93707-transform" translation="-0 0.760 -0.476"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-e93707-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-e93707" DEF="x3d-obj-e93707"></Sphere></Shape></Transform><Transform id="x3d-obj-bcca41-transform" DEF="x3d-obj-bcca41-transform" translation="-0 -0.760 -0.476"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-bcca41-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-bcca41" DEF="x3d-obj-bcca41"></Sphere></Shape>
+</Transform></Scene></X3D></div></template><div data-x3d-content=""></div><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+ onload="
+(function(image) {
+  const root = image.parentElement;
+  image.remove();
+  if (!root) return;
+  function initialize(root) {
+  if (root.__mcutilsX3DVisibility) return;
+  root.__mcutilsX3DVisibility = true;
+  const template = root.querySelector('template');
+  const content = root.querySelector('[data-x3d-content]');
+  const resources = JSON.parse(root.getAttribute('data-x3d-resources'));
+  const loads = window.__mcutilsX3DVisibilityLoads ||= new Map();
+  let intersecting = false, active = false, disposed = false;
+  let generation = 0, timer = null, dependencies = null;
+  function state(value) { root.setAttribute('data-x3d-visibility', value); }
+  function loadResource(markup) {
+    const node = document.createRange().createContextualFragment(markup).firstElementChild;
+    const url = node.src || node.href;
+    if (!url) { document.head.append(node); return Promise.resolve(); }
+    const key = node.tagName + ':' + url;
+    if (loads.has(key)) return loads.get(key);
+    const existing = Array.from(document.querySelectorAll('script[src],link[href]'))
+      .find(other =&gt; other.tagName === node.tagName &amp;&amp; (other.src || other.href) === url);
+    if (existing) return Promise.resolve();
+    const promise = new Promise((resolve, reject) =&gt; {
+      node.onload = resolve;
+      node.onerror = () =&gt; {
+        loads.delete(key); node.remove();
+        reject(new Error('Could not load X3D resource: ' + url));
+      };
+      if (node.tagName === 'SCRIPT') node.async = false;
+      document.head.append(node);
+    });
+    loads.set(key, promise);
+    return promise;
+  }
+  function fail(error, version) {
+    if (disposed || version !== generation) return;
+    state('error');
+    root.dispatchEvent(new CustomEvent('mcutils-x3d-error', {detail: error}));
+    console.error('X3D visibility loading failed:', error);
+  }
+  function mount(version, started) {
+    if (disposed || version !== generation || !active || !root.isConnected) return;
+    if (!window.x3dom || typeof window.x3dom.reload !== 'function') {
+      if (Date.now() - started &gt;= 10000) {
+        fail(new Error('Timed out waiting for X3DOM'), version);
+      } else {
+        timer = setTimeout(() =&gt; mount(version, started), 25);
+      }
+      return;
+    }
+    try {
+      // X3DOM's capability probe creates an unattached WebGL context for every
+      // canvas. Cache the capability and release the probe immediately instead
+      // of making a gallery depend on the browser's garbage-collection timing.
+      const utils = window.x3dom.Utils;
+      if (utils &amp;&amp; !utils.isWebGL2Enabled.__mcutilsContextSafe) {
+        let supported;
+        const probe = function() {
+          if (supported === undefined) {
+            const canvas = document.createElement('canvas');
+            const gl = canvas.getContext('webgl2') || canvas.getContext('experimental-webgl2');
+            supported = Boolean(gl);
+            const lose = gl &amp;&amp; gl.getExtension('WEBGL_lose_context');
+            if (lose) lose.loseContext();
+          }
+          return supported;
+        };
+        probe.__mcutilsContextSafe = true;
+        utils.isWebGL2Enabled = probe;
+      }
+      content.append(template.content.cloneNode(true));
+      window.x3dom.reload();
+      state('loaded');
+    } catch (error) {
+      unload();
+      fail(error, generation);
+    }
+  }
+  function load() {
+    active = true;
+    const version = ++generation;
+    state('loading');
+    if (!dependencies) {
+      dependencies = resources.reduce((ready, markup) =&gt; ready.then(() =&gt; loadResource(markup)), Promise.resolve())
+        .catch(error =&gt; { dependencies = null; throw error; });
+    }
+    dependencies.then(() =&gt; mount(version, Date.now()), error =&gt; fail(error, version));
+  }
+  function unload() {
+    active = false;
+    ++generation;
+    clearTimeout(timer);
+    timer = null;
+    root.dispatchEvent(new CustomEvent('mcutils-x3d-unload', {bubbles: true}));
+    const height = root.getBoundingClientRect().height;
+    if (height &gt; 0) root.style.minHeight = height + 'px';
+    for (const scene of content.querySelectorAll('x3d')) {
+      const canvas = scene.runtime &amp;&amp; scene.runtime.canvas;
+      const doc = canvas &amp;&amp; canvas.doc;
+      const gl = scene.context;
+      // X3DOM's DOM-removal path shuts down this scene and its RAF loop.
+      // Disconnect its document observers as well, so repeated mounts do
+      // not retain old scenes, and explicitly release the WebGL context.
+      if (doc) {
+        // Keep captured references: shutdown can clear scene.runtime.canvas.
+        // X3DOM's DOM-removal helper dereferences that value after shutdown.
+        if (doc.mutationObserver) doc.mutationObserver.disconnect();
+        if (doc.X3DMutationObserver) doc.X3DMutationObserver.disconnect();
+        // Shutdown needs the registered background/environment bindables.
+        // Removing the graph first can invalidate their namespace mid-cleanup.
+        // A browser may already have reclaimed a context. X3DOM's shader-cache
+        // cleanup assumes getAttachedShaders returns an array, which is false
+        // for a lost context; the GPU resources are already gone in that case.
+        if (!gl || !gl.isContextLost()) {
+          // X3DOM can cache one program under several shader keys. Its cache
+          // release visits every key and assumes each program is still valid.
+          // Keep one live reference so that the native release deletes it once.
+          const cache = canvas.gl &amp;&amp; canvas.gl.cache, programs = new Set();
+          if (gl &amp;&amp; cache &amp;&amp; cache.shaders) for (const key of Object.keys(cache.shaders)) {
+            const program = cache.shaders[key].program;
+            if (!gl.isProgram(program) || programs.has(program)) delete cache.shaders[key];
+            else programs.add(program);
+          }
+          doc.shutdown(canvas.gl);
+        }
+        if (doc._scene &amp;&amp; typeof doc.removeX3DOMBackendGraph === 'function') {
+          doc.removeX3DOMBackendGraph(doc._scene._xmlNode);
+        }
+        const index = window.x3dom.canvases.indexOf(canvas);
+        if (index &gt;= 0) window.x3dom.canvases.splice(index, 1);
+        doc._scene = doc._viewarea = null;
+        canvas.doc = null;
+        scene.runtime = null;
+        scene.context = null;
+      }
+      if (gl) {
+        const extension = gl.getExtension('WEBGL_lose_context');
+        if (extension) extension.loseContext();
+      }
+    }
+    content.replaceChildren();
+    state('unloaded');
+  }
+  function sync() {
+    if (disposed) return;
+    if (!root.isConnected) { dispose(); return; }
+    const style = getComputedStyle(root);
+    const visible = intersecting &amp;&amp; !document.hidden &amp;&amp; !root.hidden &amp;&amp; root.getClientRects().length &gt; 0 &amp;&amp;
+      style.visibility !== 'hidden' &amp;&amp; style.visibility !== 'collapse';
+    if (visible &amp;&amp; !active) load();
+    else if (!visible &amp;&amp; active) unload();
+  }
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    if (intersection) intersection.disconnect();
+    observer.disconnect();
+    document.removeEventListener('visibilitychange', sync);
+    unload();
+    root.__mcutilsX3DVisibility = false;
+    root.__mcutilsX3DDispose = null;
+  }
+  const intersection = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries =&gt; {
+    intersecting = entries[entries.length - 1].isIntersecting;
+    sync();
+  }, {rootMargin: '0px', threshold: 0}) : null;
+  const observer = new MutationObserver(records =&gt; {
+    if (records.some(record =&gt; record.target.contains(root))) sync();
+  });
+  observer.observe(document.documentElement, {
+    subtree: true, attributes: true,
+    attributeFilter: ['style', 'class', 'hidden', 'open']
+  });
+  document.addEventListener('visibilitychange', sync);
+  root.__mcutilsX3DDispose = dispose;
+  if (intersection) intersection.observe(root);
+  else { intersecting = true; sync(); }
+  }
+  const tag = 'mcutils-x3d-visibility';
+  if (!customElements.get(tag)) {
+    customElements.define(tag, class extends HTMLElement {
+      static get observedAttributes() { return ['hidden']; }
+      attributeChangedCallback() { this.style.display = this.hidden ? 'none' : 'block'; }
+      connectedCallback() { this.start(); }
+      start() {
+        if (!this.isConnected || this.__mcutilsX3DVisibility) return;
+        if (!this.querySelector('template') || !this.querySelector('[data-x3d-content]')) {
+          this.__mcutilsX3DStart = setTimeout(() =&gt; this.start(), 0);
+        } else initialize(this);
+      }
+      disconnectedCallback() {
+        clearTimeout(this.__mcutilsX3DStart);
+        if (this.__mcutilsX3DDispose) this.__mcutilsX3DDispose();
+      }
+    });
+  }
+  root.start();
+})(this);
+"
+ alt="" style="display:none;"></mcutils-x3d-visibility><figcaption>Water geometry associated with the parsed Cartesian force constants</figcaption></figure><details open="true" id="mcr-parser_result" class="mcr-section"><summary><span class="mcr-h mcr-h1">Parser result</span></summary><div class="mcr-body"><dl class="mcr-fields"><dt>matrix dimension</dt><dd>9</dd><dt>symmetry residual</dt><dd>0</dd></dl></div></details><figure class="mcr-plot"><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="491.402031pt" height="345.563125pt" viewBox="0 0 491.402031 345.563125" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-05T13:49:11.164004</dc:date>
+    <dc:date>2026-12-07T18:53:58.751373</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -101,20 +293,20 @@ L 39.052812 7.2
 z
 " style="fill: #ffffff"/>
    </g>
-   <g clip-path="url(#pe077a35728)">
+   <g clip-path="url(#p5d40cf07d3)">
     <image xlink:href="data:image/png;base64,
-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" id="image4847180565" transform="scale(1 -1) translate(0 -295.2)" x="39.052812" y="-7" width="320.16" height="295.2"/>
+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" id="image2bfb2066a3" transform="scale(1 -1) translate(0 -295.2)" x="39.052812" y="-7" width="320.16" height="295.2"/>
    </g>
    <g id="matplotlib.axis_1">
     <g id="xtick_1">
      <g id="line2d_1">
       <defs>
-       <path id="m8ab770ea59" d="M 0 0 
+       <path id="mf62b8fe012" d="M 0 0 
 L 0 3.5 
 " style="stroke: #000000; stroke-width: 0.8"/>
       </defs>
       <g>
-       <use xlink:href="#m8ab770ea59" x="56.83059" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mf62b8fe012" x="56.83059" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_1">
@@ -150,7 +342,7 @@ z
     <g id="xtick_2">
      <g id="line2d_2">
       <g>
-       <use xlink:href="#m8ab770ea59" x="92.386146" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mf62b8fe012" x="92.386146" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_2">
@@ -179,7 +371,7 @@ z
     <g id="xtick_3">
      <g id="line2d_3">
       <g>
-       <use xlink:href="#m8ab770ea59" x="127.941701" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mf62b8fe012" x="127.941701" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_3">
@@ -218,7 +410,7 @@ z
     <g id="xtick_4">
      <g id="line2d_4">
       <g>
-       <use xlink:href="#m8ab770ea59" x="163.497257" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mf62b8fe012" x="163.497257" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_4">
@@ -265,7 +457,7 @@ z
     <g id="xtick_5">
      <g id="line2d_5">
       <g>
-       <use xlink:href="#m8ab770ea59" x="199.052812" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mf62b8fe012" x="199.052812" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_5">
@@ -299,7 +491,7 @@ z
     <g id="xtick_6">
      <g id="line2d_6">
       <g>
-       <use xlink:href="#m8ab770ea59" x="234.608368" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mf62b8fe012" x="234.608368" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_6">
@@ -339,7 +531,7 @@ z
     <g id="xtick_7">
      <g id="line2d_7">
       <g>
-       <use xlink:href="#m8ab770ea59" x="270.163924" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mf62b8fe012" x="270.163924" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_7">
@@ -384,7 +576,7 @@ z
     <g id="xtick_8">
      <g id="line2d_8">
       <g>
-       <use xlink:href="#m8ab770ea59" x="305.719479" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mf62b8fe012" x="305.719479" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_8">
@@ -409,7 +601,7 @@ z
     <g id="xtick_9">
      <g id="line2d_9">
       <g>
-       <use xlink:href="#m8ab770ea59" x="341.275035" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mf62b8fe012" x="341.275035" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_9">
@@ -598,12 +790,12 @@ z
     <g id="ytick_1">
      <g id="line2d_10">
       <defs>
-       <path id="mb70048d96f" d="M 0 0 
+       <path id="med1a7aed2f" d="M 0 0 
 L -3.5 0 
 " style="stroke: #000000; stroke-width: 0.8"/>
       </defs>
       <g>
-       <use xlink:href="#mb70048d96f" x="39.052812" y="23.588889" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#med1a7aed2f" x="39.052812" y="23.588889" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_11">
@@ -616,7 +808,7 @@ L -3.5 0
     <g id="ytick_2">
      <g id="line2d_11">
       <g>
-       <use xlink:href="#mb70048d96f" x="39.052812" y="56.366667" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#med1a7aed2f" x="39.052812" y="56.366667" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_12">
@@ -629,7 +821,7 @@ L -3.5 0
     <g id="ytick_3">
      <g id="line2d_12">
       <g>
-       <use xlink:href="#mb70048d96f" x="39.052812" y="89.144444" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#med1a7aed2f" x="39.052812" y="89.144444" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_13">
@@ -642,7 +834,7 @@ L -3.5 0
     <g id="ytick_4">
      <g id="line2d_13">
       <g>
-       <use xlink:href="#mb70048d96f" x="39.052812" y="121.922222" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#med1a7aed2f" x="39.052812" y="121.922222" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_14">
@@ -655,7 +847,7 @@ L -3.5 0
     <g id="ytick_5">
      <g id="line2d_14">
       <g>
-       <use xlink:href="#mb70048d96f" x="39.052812" y="154.7" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#med1a7aed2f" x="39.052812" y="154.7" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_15">
@@ -668,7 +860,7 @@ L -3.5 0
     <g id="ytick_6">
      <g id="line2d_15">
       <g>
-       <use xlink:href="#mb70048d96f" x="39.052812" y="187.477778" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#med1a7aed2f" x="39.052812" y="187.477778" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_16">
@@ -681,7 +873,7 @@ L -3.5 0
     <g id="ytick_7">
      <g id="line2d_16">
       <g>
-       <use xlink:href="#mb70048d96f" x="39.052812" y="220.255556" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#med1a7aed2f" x="39.052812" y="220.255556" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_17">
@@ -694,7 +886,7 @@ L -3.5 0
     <g id="ytick_8">
      <g id="line2d_17">
       <g>
-       <use xlink:href="#mb70048d96f" x="39.052812" y="253.033333" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#med1a7aed2f" x="39.052812" y="253.033333" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_18">
@@ -707,7 +899,7 @@ L -3.5 0
     <g id="ytick_9">
      <g id="line2d_18">
       <g>
-       <use xlink:href="#mb70048d96f" x="39.052812" y="285.811111" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#med1a7aed2f" x="39.052812" y="285.811111" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_19">
@@ -782,18 +974,18 @@ z
 " style="fill: #ffffff"/>
    </g>
    <image xlink:href="data:image/png;base64,
-iVBORw0KGgoAAAANSUhEUgAAAH0AAAGhCAYAAABMC7vFAAAE4ElEQVR4nO3d21HFMBBEQT02NEIg/1AwWdgfpzuCW6Wa0Uo2Zv/s32eRcr7+Abxv1rbuNbPP/vo38DIxD1LvQZIeZE8PUu9B6j1oliNbjqQHzdouZ2pmH2GvseJB6j1olnrPUe9B6j1I0oPcyAXN9rpUjnoPUu9Bkh7kyBZk0YPUe5C79yD1HqTegyQ9SNKDJD3INWyQeg9S70GSHuSvVoMMckHqPcggF2TRg9R7kKQHSXqQI1uQeg9S70Hz+NBQjqQHjWXvMcgFqfcgSQ+S9CBJD3JOD1LvQc7pQfb0IPUeJOlBkh7kyBZkeg9S70EGuSBJDzLIBc3yDxhz1HuQQS5oHlnPseRB6j1I0oPmcWTLUe9B6j3IjVyQpAd54BLkzZkg9R6k3oNM70HqPcg1bJCkB7l7D1LvQeo9yJEtSNKDfOQ/yCAXpN6DDHJB6j1IvQe5hg2S9CB7epDpPUi9B6n3IEkPcmQLUu9B6j3IkS3IJ8WC1HuQeg+S9CBHtiCXM0HqPUi9B0l6kCNbkHoPUu9B6j1IvQep9yD1HiTpQfb0IPUepN6DfPo7SNKD7OlBpvcg9R6k3oMkPUjSgwxyQeo9SL0Hqfcg9R6k3oMkPcieHqTeg9R7kKQHSXqQQS5IvQep96B5vv4FvE69B6n3IEkPkvQg5/Qg9R6k3oPUe5CkB9nTgyx6kHoPMsgFqfcg9R4k6UGSHmSQC1LvQeo9SL0HSXqQPT3Iogep9yCDXJB6D1LvQRY9yKIHGeSCDHJB6j1I0oMkPcggF6Teg9R7kHoPUu9B6j1o1vbNyBpJDzLIBRnkgtR7kKQHSXqQQS5IvQep9yBJD5L0IHfvQab3IPUeZNGDTO9Bkh5kkAuS9CDn9CCDXJB6D5L0IEkPkvQg03uQeg9S70GuYYPUe5BBLkjSgwxyQbP31z+Bt6n3IINckKQHGeSCLHqQeg+atXw8sEa9B6n3oNm+DZsj6UH29CD1HqTeg9R7kKQHeYkiyPP0IPUe5MgWZE8PUu9B6j1I0oPcyAWp9yD1HjT+lK1H0oPs6UEWPUi9B7l7D5rjvfcc9R5kkAuS9CBJDzK9B6n3IEe2IEkPMsgFzfGhoRz1HuTIFmR6D1LvQab3IEkPsqcHqfcg9R6k3oMkPcjde5BBLki9BxnkgiQ9SNKDLHqQeg+S9CCXM0HqPUi9B0l6kKQHWfQg9R4k6UGSHuRyJki9B6n3oDn77+vfwMvUe5B6DzK9B0l6kD09yPQepN6D5vp3HjmSHuTIFmSQC1LvQc7pQXN9+jtHvQcZ5IIkPcggF+QaNki9B81ZXoyskfQgg1zQXPWeo96D1HvQXH/WlKPeg7wuFSTpQfb0IM/Tg9R7kHfkgiQ9yJ4epN6D1HuQeg/yPD1IvQd5nh4k6UH29CBP2YLUe5A3Z4IkPcieHuQPGIPUe5CPEgRJepAbuSDP04PUe5B6DzK9B6n3IDdyQZIe5IFLkOk9SL0HeXMmSNKDDHJB/lQ5SL0HuZELsqcHqfcgg1yQpAf5KEGQBy5B6j3IIBck6UEGuSD1HqTegyQ9aM7++ifwNvUepN6DJD1orHrPXINcjqAHzV2iXiPpQQa5oLlbvdeo96A5Brkc03uQeg9S70GSHuTIFjRH2HPUe5BBLkjSg+Zu615jkAsS89XzD/UZjkRPZ9E+AAAAAElFTkSuQmCC" id="imageda10c4cc94" transform="scale(1 -1) translate(0 -200.16)" x="369.12" y="-91.68" width="60" height="200.16"/>
+iVBORw0KGgoAAAANSUhEUgAAAH0AAAGhCAYAAABMC7vFAAAE00lEQVR4nO3c2W3EMBBEQR4TmkNw/qFYzkL6eFURLEB0c0hptX/277NIOV//AN43a1v3mtlnf/0beJmYB6n3ICseZE8PUu9BVjxolnrPkfSgWVvSa2YfYa+x4kHqPWiWes+x4kHqPUjSg9zIBc32wCXHigep9yBJD3JkC7LoQeo9yN17kHoPEvMgSQ+S9CBJD3ING6Teg9R7kKQH+ddqkEEuSMyDDHJBFj1IvQdJepCkBzmyBan3IPUeNI+k50h60Fj2HoNckJwHSXqQpAdJepBzepB6D3JOD7KnB8l5kKQHSXqQI1uQ6T3IkgcZ5IIkPcggFzTLmueo9yCDXNA8sp5jyYPUe5CkB80j6DnqPUi9B7mRC5L0IA9cgrw5E2TJg9R7kOk9SL0HuYYNkvQgd+9B6j1IvQc5sgVJepCP/AcZ5ILUe5BBLki9B6n3INewQZIeZE8PMr0Hqfcg9R4k6UGObEHqPUi9BzmyBfmkWJAlD1LvQZIe5MgW5HImSL0HqfcgSQ9yZAtS70HqPUi9B6n3IPUepN6DJD3Inh6k3oPUe5BPfwdJepA9Pcj0HqTeg9R7kKQHSXqQQS5IvQep9yD1HqTeg9R7kKQH2dOD1HuQeg+S9CBJDzLIBan3IPUeNM/Xv4DXqfcg9R4k6UGSHuScHqTeg9R7kHoPkvQge3qQRQ9S70EGuSD1HqTegyQ9SNKDDHJB6j1IvQep9yBJD7KnB1n0IPUeZJALUu9B6j3IogdZ9CCDXJBBLki9B0l6kKQHGeSC1HuQeg9S70HqPUi9B83avhlZI+lBBrkgg1yQeg+S9CBJDzLIBan3IPUeJOlBkh7k7j3I9B6k3oMsepDpPUjSgwxyQZIe5JweZJALUu9Bkh4k6UGSHmR6D1LvQeo9yDVskHoPMsgFSXqQQS5otkXPUe9BBrkgSQ8yyAVZ9CD1HjRrGeRq1HuQeg+a7ZyeI+lB9vQg9R6k3oPUe5CkB3mJIsjz9CD1HuTIFmRPD1LvQeo9SNKD3MgFqfcg9R402r1H0oPs6UEWPUi9B7l7D5qj3nPUe5BBLkjSgyQ9yPQepN6DHNmCJD3IIBc0x4eGctR7kCNbkOk9SL0Hmd6DJD3Inh6k3oPUe5B6D5L0IHfvQQa5IPUeZJALkvQgSQ+y6EHqPUjSg1zOBKn3IPUeJOlBkh5k0YPUe5CkB0l6kMuZIPUepN6D5uy/r38DL1PvQeo9yPQeJOlB9vQg03uQeg+aq95zJD3IkS3IIBek3oOc04Pm2tNz1HuQQS5I0oMMckGuYYPUe9CcZZCrkfQgg1zQXPWeo96D1HvQXNewOeo9yOtSQZIeZE8P8jw9SL0HeUcuSNKD7OlB6j1IvQep9yDP04PUe5Dn6UGSHmRPD/KULUi9B3lzJkjSg+zpQf7AGKTeg3yUIEjSg9zIBXmeHqTeg9R7kOk9SL0HuZELkvQgD1yCTO9B6j3ImzNBkh5kkAvyV+Ug9R7kRi7Inh6k3oMMckGSHuSjBEEeuASp9yCDXJCkBxnkgtR7kHoPkvSgOfvrn8Db1HuQeg+S9KCx6j1zDXI5gh40d4l6jaQHGeSC5m71XiPoQXMMcjmm9yD1HqTegyQ9yJEtaI6w51jxIINckKQHzd3WvcYgF2TFg/4B9RmORJ05NrwAAAAASUVORK5CYII=" id="image343c04261d" transform="scale(1 -1) translate(0 -200.16)" x="369.12" y="-91.68" width="60" height="200.16"/>
    <g id="matplotlib.axis_3"/>
    <g id="matplotlib.axis_4">
     <g id="ytick_10">
      <g id="line2d_19">
       <defs>
-       <path id="m6197bb46b6" d="M 0 0 
+       <path id="ma92fb801fb" d="M 0 0 
 L 3.5 0 
 " style="stroke: #000000; stroke-width: 0.8"/>
       </defs>
       <g>
-       <use xlink:href="#m6197bb46b6" x="429.052812" y="280.43714" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma92fb801fb" x="429.052812" y="280.43714" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_21">
@@ -825,7 +1017,7 @@ z
     <g id="ytick_11">
      <g id="line2d_20">
       <g>
-       <use xlink:href="#m6197bb46b6" x="429.052812" y="251.02476" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma92fb801fb" x="429.052812" y="251.02476" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_22">
@@ -841,7 +1033,7 @@ z
     <g id="ytick_12">
      <g id="line2d_21">
       <g>
-       <use xlink:href="#m6197bb46b6" x="429.052812" y="221.61238" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma92fb801fb" x="429.052812" y="221.61238" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_23">
@@ -857,7 +1049,7 @@ z
     <g id="ytick_13">
      <g id="line2d_22">
       <g>
-       <use xlink:href="#m6197bb46b6" x="429.052812" y="192.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma92fb801fb" x="429.052812" y="192.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_24">
@@ -872,7 +1064,7 @@ z
     <g id="ytick_14">
      <g id="line2d_23">
       <g>
-       <use xlink:href="#m6197bb46b6" x="429.052812" y="162.78762" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma92fb801fb" x="429.052812" y="162.78762" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_25">
@@ -887,7 +1079,7 @@ z
     <g id="ytick_15">
      <g id="line2d_24">
       <g>
-       <use xlink:href="#m6197bb46b6" x="429.052812" y="133.37524" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma92fb801fb" x="429.052812" y="133.37524" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_26">
@@ -902,7 +1094,7 @@ z
     <g id="ytick_16">
      <g id="line2d_25">
       <g>
-       <use xlink:href="#m6197bb46b6" x="429.052812" y="103.96286" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma92fb801fb" x="429.052812" y="103.96286" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_27">
@@ -1155,12 +1347,12 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="pe077a35728">
+  <clipPath id="p5d40cf07d3">
    <rect x="39.052812" y="7.2" width="320" height="295"/>
   </clipPath>
  </defs>
 </svg>
-</figure><details open="true" id="mcr-cartesian_eigenvalues" class="mcr-section"><summary><span class="mcr-h mcr-h1">Cartesian eigenvalues</span></summary><div class="mcr-body"><div class="mcr-table-wrap"><table class="mcr-table"><thead><tr><th class="mcr-r">index</th><th class="mcr-r">eigenvalue</th></tr></thead><tbody><tr><td class="mcr-r">0</td><td class="mcr-r">-5.36792e-10</td></tr><tr><td class="mcr-r">1</td><td class="mcr-r">-7.59382e-14</td></tr><tr><td class="mcr-r">2</td><td class="mcr-r">5.33333e-10</td></tr><tr><td class="mcr-r">3</td><td class="mcr-r">5.38179e-08</td></tr><tr><td class="mcr-r">4</td><td class="mcr-r">5.5458e-08</td></tr><tr><td class="mcr-r">5</td><td class="mcr-r">8.62255e-08</td></tr><tr><td class="mcr-r">6</td><td class="mcr-r">0.161071</td></tr><tr><td class="mcr-r">7</td><td class="mcr-r">0.916002</td></tr><tr><td class="mcr-r">8</td><td class="mcr-r">1.22846</td></tr></tbody></table></div></div></details></div><script id="mcutils-x3dom-js">
+</figure><details open="true" id="mcr-cartesian_eigenvalues" class="mcr-section"><summary><span class="mcr-h mcr-h1">Cartesian eigenvalues</span></summary><div class="mcr-body"><div class="mcr-table-wrap"><table class="mcr-table"><thead><tr><th class="mcr-r">index</th><th class="mcr-r">eigenvalue</th></tr></thead><tbody><tr><td class="mcr-r">0</td><td class="mcr-r">-5.36792e-10</td></tr><tr><td class="mcr-r">1</td><td class="mcr-r">-7.58661e-14</td></tr><tr><td class="mcr-r">2</td><td class="mcr-r">5.33333e-10</td></tr><tr><td class="mcr-r">3</td><td class="mcr-r">5.38179e-08</td></tr><tr><td class="mcr-r">4</td><td class="mcr-r">5.5458e-08</td></tr><tr><td class="mcr-r">5</td><td class="mcr-r">8.62255e-08</td></tr><tr><td class="mcr-r">6</td><td class="mcr-r">0.161071</td></tr><tr><td class="mcr-r">7</td><td class="mcr-r">0.916002</td></tr><tr><td class="mcr-r">8</td><td class="mcr-r">1.22846</td></tr></tbody></table></div></div></details></div><script id="mcutils-x3dom-js">
 /** 
  * X3DOM 1.8.3
  * Build : 7482

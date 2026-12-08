@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "name": "Benzene vibrations and isotope-induced dynamical symmetry breaking",
+  "python": "3.11",
+  "target": "demo.ipynb",
+  "notebook": true,
+  "kernel": "python3",
+  "launcher": [
+    "{python}",
+    "-m",
+    "jupyterlab",
+    "{target}"
+  ],
+  "description": "Use one benzene force field to separate geometrical symmetry from mass-induced vibrational symmetry breaking, with isotope spectra and degenerate-mode animations.",
+  "readout": "../readouts/benzene_isotope_symmetry.html",
+  "thumbnail": "thumbnail.png"
+}

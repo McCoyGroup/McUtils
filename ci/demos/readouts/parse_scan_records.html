@@ -1,15 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A parsed electronic-structure O&#8211;H scan</title><style>html,body{margin:0;background:#F6F8FA} body{padding:16px 0}</style></head><body>
-<!-- demo-portfolio-navigation:start -->
-<style>
-.demo-site-nav{font:14px/1.5 system-ui,sans-serif;display:flex;justify-content:space-between;
-gap:16px;flex-wrap:wrap;max-width:1100px;margin:0 auto 16px;padding:16px 22px;
-background:#fff;border-bottom:1px solid #d8e1ea}
-.demo-site-nav a{color:#1f4e79;text-underline-offset:3px;padding:6px 0}
-.demo-site-nav a:focus-visible{outline:3px solid #c55a11;outline-offset:4px}
-</style><nav id="demo-portfolio-navigation" aria-label="Demo navigation" class="demo-site-nav"><a href="../index.html">&#8592; All McUtils demos</a><a href="../downloads/parse_scan_records/demo.zip" download="demo.zip">Download demo.zip</a></nav>
-<!-- demo-portfolio-navigation:end -->
-<div id="mcr-readout" class="mcr-root"><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A parsed electronic-structure O&#8211;H scan</title><style>html,body{margin:0;background:#F6F8FA} body{padding:16px 0}</style></head><body><div id="mcr-readout" class="mcr-root"><style>
 .mcr-root{--mcr-text:#1F2328;--mcr-muted:#656D76;--mcr-primary:#1F4E79;--mcr-accent:#C55A11;
  --mcr-rule:#D0D7DE;--mcr-header-fill:#1F4E79;--mcr-header-text:#FFFFFF;--mcr-stripe:#F3F6F9;
  --mcr-bg:#FFFFFF;--mcr-label:#656D76;
@@ -31,9 +21,9 @@ background:#fff;border-bottom:1px solid #d8e1ea}
 .mcr-subsection{margin-top:6px}
 .mcr-block-title{font-weight:600;color:var(--mcr-muted);margin:8px 0 4px;font-size:12px;
  text-transform:uppercase;letter-spacing:.04em}
-.mcr-fields{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 20px;margin:4px 0 8px}
-.mcr-fields dt{color:var(--mcr-label)}
-.mcr-fields dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.mcr-fields{display:grid;grid-template-columns:fit-content(55%) minmax(0,1fr);gap:3px 20px;margin:4px 0 8px}
+.mcr-fields dt{color:var(--mcr-label);min-width:0;overflow-wrap:anywhere}
+.mcr-fields dd{margin:0;min-width:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .mcr-mono{font-family:Menlo, Consolas, 'DejaVu Sans Mono', monospace;font-size:.92em}
 .mcr-table-wrap{max-height:380px;overflow:auto;border:1px solid var(--mcr-rule);
  border-radius:6px;display:inline-block;max-width:100%;margin:4px 0 8px}
@@ -64,13 +54,619 @@ pre.mcr-code{background:var(--mcr-stripe);border:1px solid var(--mcr-rule);borde
  white-space:pre}
 .mcr-cell{display:inline-block;vertical-align:top;max-width:100%}
 .mcr-html{margin:4px 0 8px}
-</style><div class="mcr-header"><div class="mcr-title">A parsed electronic-structure O&#8211;H scan</div></div><details open="true" id="mcr-inputs_and_model" class="mcr-section"><summary><span class="mcr-h mcr-h1">Inputs and model</span></summary><div class="mcr-body"><p class="mcr-text">The archived water_OH_scan.log contains a real MP2/aug-cc-pVDZ Gaussian scan with 251 geometries. Native named parsers extract the scan coordinate, SCF and MP2 energies and molecular geometries; each energy curve is referenced to its own sampled minimum.</p></div></details><p class="mcr-text">The compressed side rises steeply while extension approaches the dissociative side of this fixed-geometry scan. SCF and MP2 predict different shapes and sampled minima. This is a scan of one bond with the other coordinates fixed, not a relaxed dissociation free energy.</p><div class="mcr-gallery" style="display:grid; grid-template-columns:repeat(3, max-content);"><figure data-mcr-scene-size="[320, 260]" class="mcr-scene" style="width:322px; max-width:100%;"><X3D width="320px" height="260px" profile="Immersive" version="3.3" style="background:transparent;"><Scene id="x3d-obj-4e9819" DEF="x3d-obj-4e9819"><Viewpoint orientation="-0.577 -0.577 -0.577 2.094" position="0.429 3.366 0.792" centerOfRotation="0.429 0 0.792" fieldOfView="0.785"></Viewpoint><Environment reflectionIntensity="1" id="x3d-opts-606993"></Environment><Background skyColor="1 1 1" id="x3d-opts-8dbd72" transparency="1" DEF="x3d-opts-8dbd72"></Background><Transform id="x3d-obj-cf2215-transform" DEF="x3d-obj-cf2215-transform" translation="0 0 0.345" rotation="-0.044 0 0 1.571" scale="0.100 0.044 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-cf2215-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-cf2215" DEF="x3d-obj-cf2215"></Cylinder></Shape></Transform><Transform id="x3d-obj-174bfd-transform" DEF="x3d-obj-174bfd-transform" translation="0 0 0.303" rotation="-0.040 0 0 1.571" scale="0.100 0.040 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-174bfd-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-174bfd" DEF="x3d-obj-174bfd"></Cylinder></Shape></Transform><Transform id="x3d-obj-25e94e-transform" DEF="x3d-obj-25e94e-transform" translation="0.432 0 -0.107" rotation="-0.037 0 -0.152 1.571" scale="0.100 0.156 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-25e94e-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-25e94e" DEF="x3d-obj-25e94e"></Cylinder></Shape></Transform><Transform id="x3d-obj-ac880c-transform" DEF="x3d-obj-ac880c-transform" translation="0.585 0 -0.145" rotation="-0.038 0 -0.155 1.571" scale="0.100 0.160 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-ac880c-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-ac880c" DEF="x3d-obj-ac880c"></Cylinder></Shape></Transform><Transform id="x3d-obj-e6714c-transform" DEF="x3d-obj-e6714c-transform" translation="0 0 0"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-e6714c-appearance-material"></Material></Appearance><Sphere radius="0.380" sphere-points="48" id="x3d-obj-e6714c" DEF="x3d-obj-e6714c"></Sphere></Shape></Transform><Transform id="x3d-obj-e0b3bd-transform" DEF="x3d-obj-e0b3bd-transform" translation="0 0 0.566"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-e0b3bd-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-e0b3bd" DEF="x3d-obj-e0b3bd"></Sphere></Shape></Transform><Transform id="x3d-obj-07ec63-transform" DEF="x3d-obj-07ec63-transform" translation="0.938 0 -0.232"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-07ec63-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-07ec63"
- DEF="x3d-obj-07ec63"></Sphere></Shape></Transform></Scene></X3D><figcaption>Compressed O&#8211;H</figcaption></figure><figure data-mcr-scene-size="[320, 260]" class="mcr-scene" style="width:322px; max-width:100%;"><X3D width="320px" height="260px" profile="Immersive" version="3.3" style="background:transparent;"><Scene id="x3d-obj-65d5ab" DEF="x3d-obj-65d5ab"><Viewpoint orientation="-0.577 -0.577 -0.577 2.094" position="0.429 3.366 0.792" centerOfRotation="0.429 0 0.792" fieldOfView="0.785"></Viewpoint><Environment reflectionIntensity="1" id="x3d-opts-330f2b"></Environment><Background skyColor="1 1 1" id="x3d-opts-b6cb18" transparency="1" DEF="x3d-opts-b6cb18"></Background><Transform id="x3d-obj-d6f1e2-transform" DEF="x3d-obj-d6f1e2-transform" translation="0 0 0.445" rotation="0.156 0 0 1.571" scale="0.100 0.156 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-d6f1e2-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-d6f1e2" DEF="x3d-obj-d6f1e2"></Cylinder></Shape></Transform><Transform id="x3d-obj-263164-transform" DEF="x3d-obj-263164-transform" translation="0 0 0.603" rotation="0.160 0 0 1.571" scale="0.100 0.160 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-263164-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-263164" DEF="x3d-obj-263164"></Cylinder></Shape></Transform><Transform id="x3d-obj-20634f-transform" DEF="x3d-obj-20634f-transform" translation="0.432 0 -0.107" rotation="-0.037 0 -0.152 1.571" scale="0.100 0.156 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-20634f-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-20634f" DEF="x3d-obj-20634f"></Cylinder></Shape></Transform><Transform id="x3d-obj-224cfd-transform" DEF="x3d-obj-224cfd-transform" translation="0.585 0 -0.145" rotation="-0.038 0 -0.155 1.571" scale="0.100 0.160 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-224cfd-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-224cfd" DEF="x3d-obj-224cfd"></Cylinder></Shape></Transform><Transform id="x3d-obj-34de0b-transform" DEF="x3d-obj-34de0b-transform" translation="0 0 0"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-34de0b-appearance-material"></Material></Appearance><Sphere radius="0.380" sphere-points="48" id="x3d-obj-34de0b" DEF="x3d-obj-34de0b"></Sphere></Shape></Transform><Transform id="x3d-obj-e1215e-transform" DEF="x3d-obj-e1215e-transform" translation="0 0 0.966"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-e1215e-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-e1215e" DEF="x3d-obj-e1215e"></Sphere></Shape></Transform><Transform id="x3d-obj-7d6d0b-transform" DEF="x3d-obj-7d6d0b-transform" translation="0.938 0 -0.232"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-7d6d0b-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-7d6d0b" DEF="x3d-obj-7d6d0b"></Sphere></Shape></Transform></Scene></X3D><figcaption>MP2 sampled minimum</figcaption></figure><figure data-mcr-scene-size="[320, 260]" class="mcr-scene" style="width:322px; max-width:100%;"><X3D width="320px" height="260px" profile="Immersive" version="3.3" style="background:transparent;"><Scene id="x3d-obj-0a75b6" DEF="x3d-obj-0a75b6"><Viewpoint orientation="-0.577 -0.577 -0.577 2.094" position="0.429 3.366 0.792" centerOfRotation="0.429 0 0.792" fieldOfView="0.785"></Viewpoint><Environment reflectionIntensity="1" id="x3d-opts-664553"></Environment><Background skyColor="1 1 1" id="x3d-opts-9b9c7d" transparency="1" DEF="x3d-opts-9b9c7d"></Background><Transform id="x3d-obj-bdd446-transform" DEF="x3d-obj-bdd446-transform" translation="0 0 0.657" rotation="0.581 0 0 1.571" scale="0.100 0.581 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-bdd446-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-bdd446" DEF="x3d-obj-bdd446"></Cylinder></Shape></Transform><Transform id="x3d-obj-d28aab-transform" DEF="x3d-obj-d28aab-transform" translation="0 0 1.240" rotation="0.585 0 0 1.571" scale="0.100 0.585 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-d28aab-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-d28aab" DEF="x3d-obj-d28aab"></Cylinder></Shape></Transform><Transform id="x3d-obj-0a178f-transform" DEF="x3d-obj-0a178f-transform" translation="0.432 0 -0.107" rotation="-0.037 0 -0.152 1.571" scale="0.100 0.156 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-0a178f-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-0a178f" DEF="x3d-obj-0a178f"></Cylinder></Shape></Transform><Transform id="x3d-obj-f40cb5-transform" DEF="x3d-obj-f40cb5-transform" translation="0.585 0 -0.145" rotation="-0.038 0 -0.155 1.571" scale="0.100 0.160 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-f40cb5-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-f40cb5" DEF="x3d-obj-f40cb5"></Cylinder></Shape></Transform><Transform id="x3d-obj-427fb5-transform" DEF="x3d-obj-427fb5-transform" translation="0 0 0"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-427fb5-appearance-material"></Material></Appearance><Sphere radius="0.380" sphere-points="48" id="x3d-obj-427fb5" DEF="x3d-obj-427fb5"></Sphere></Shape></Transform><Transform id="x3d-obj-40d23b-transform" DEF="x3d-obj-40d23b-transform" translation="0 0 1.816"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-40d23b-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-40d23b" DEF="x3d-obj-40d23b"></Sphere></Shape></Transform><Transform id="x3d-obj-c424a6-transform" DEF="x3d-obj-c424a6-transform" translation="0.938 0 -0.232"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-c424a6-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-c424a6" DEF="x3d-obj-c424a6"></Sphere></Shape></Transform></Scene></X3D><figcaption>Extended O&#8211;H</figcaption></figure></div><figure class="mcr-plot"><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="391.066562pt" height="347.752812pt" viewBox="0 0 391.066562 347.752812" xmlns="http://www.w3.org/2000/svg" version="1.1">
+</style><div class="mcr-header"><div class="mcr-title">A parsed electronic-structure O&#8211;H scan</div></div><details open="true" id="mcr-inputs_and_model" class="mcr-section"><summary><span class="mcr-h mcr-h1">Inputs and model</span></summary><div class="mcr-body"><p class="mcr-text">The archived water_OH_scan.log contains a real MP2/aug-cc-pVDZ Gaussian scan with 251 geometries. Native named parsers extract the scan coordinate, SCF and MP2 energies and molecular geometries; each energy curve is referenced to its own sampled minimum.</p></div></details><p class="mcr-text">The compressed side rises steeply while extension approaches the dissociative side of this fixed-geometry scan. SCF and MP2 predict different shapes and sampled minima. This is a scan of one bond with the other coordinates fixed, not a relaxed dissociation free energy.</p><div class="mcr-gallery" style="display:grid; width:100%; max-width:990px; grid-template-columns:repeat(auto-fit, minmax(min(100%, 322px), 1fr));"><figure data-mcr-scene-size="[320, 260]" class="mcr-scene" style="width:322px; max-width:100%;"><mcutils-x3d-visibility data-x3d-visibility="unloaded" data-x3d-resources="[]" class="mcutils-x3d-visibility" style="display:block; width:320px; min-height:260px;"><template><div id="x3d-1505a739-b695-40c5-bd6d-7f268fb493fa" style="width:320px; height:260px;"><X3D width="320px" height="260px" profile="Immersive" version="3.3" style="background:transparent;"><Scene id="x3d-obj-2564f5" DEF="x3d-obj-2564f5"><Viewpoint orientation="-0.577 -0.577 -0.577 2.094" position="0.429 3.366 0.792" centerOfRotation="0.429 0 0.792" fieldOfView="0.785"></Viewpoint><Environment reflectionIntensity="1" id="x3d-opts-45be33"></Environment><Background skyColor="1 1 1" id="x3d-opts-a56f30" transparency="1" DEF="x3d-opts-a56f30"></Background><Transform id="x3d-obj-e4e640-transform" DEF="x3d-obj-e4e640-transform" translation="0 0 0.345" rotation="-1 0 0 1.571" scale="0.100 0.044 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-e4e640-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-e4e640" DEF="x3d-obj-e4e640"></Cylinder></Shape></Transform><Transform id="x3d-obj-8c8f48-transform" DEF="x3d-obj-8c8f48-transform" translation="0 0 0.303" rotation="-1 0 0 1.571" scale="0.100 0.040 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-8c8f48-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-8c8f48" DEF="x3d-obj-8c8f48"></Cylinder></Shape></Transform><Transform id="x3d-obj-6df616-transform" DEF="x3d-obj-6df616-transform" translation="0.432 0 -0.107" rotation="-0.240 0 -0.971 1.571" scale="0.100 0.156 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-6df616-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-6df616" DEF="x3d-obj-6df616"></Cylinder></Shape></Transform><Transform id="x3d-obj-3f7c72-transform" DEF="x3d-obj-3f7c72-transform" translation="0.585 0 -0.145" rotation="-0.240 0 -0.971 1.571" scale="0.100 0.160 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-3f7c72-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-3f7c72" DEF="x3d-obj-3f7c72"></Cylinder></Shape></Transform><Transform id="x3d-obj-7680b8-transform" DEF="x3d-obj-7680b8-transform" translation="0 0 0"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-7680b8-appearance-material"></Material></Appearance><Sphere radius="0.380" sphere-points="48" id="x3d-obj-7680b8" DEF="x3d-obj-7680b8"></Sphere></Shape></Transform><Transform id="x3d-obj-385a28-transform" DEF="x3d-obj-385a28-transform" translation="0 0 0.566"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-385a28-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48"
+ id="x3d-obj-385a28" DEF="x3d-obj-385a28"></Sphere></Shape></Transform><Transform id="x3d-obj-fd57d5-transform" DEF="x3d-obj-fd57d5-transform" translation="0.938 0 -0.232"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-fd57d5-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-fd57d5" DEF="x3d-obj-fd57d5"></Sphere></Shape></Transform></Scene></X3D></div></template><div data-x3d-content=""></div><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+ onload="
+(function(image) {
+  const root = image.parentElement;
+  image.remove();
+  if (!root) return;
+  function initialize(root) {
+  if (root.__mcutilsX3DVisibility) return;
+  root.__mcutilsX3DVisibility = true;
+  const template = root.querySelector('template');
+  const content = root.querySelector('[data-x3d-content]');
+  const resources = JSON.parse(root.getAttribute('data-x3d-resources'));
+  const loads = window.__mcutilsX3DVisibilityLoads ||= new Map();
+  let intersecting = false, active = false, disposed = false;
+  let generation = 0, timer = null, dependencies = null;
+  function state(value) { root.setAttribute('data-x3d-visibility', value); }
+  function loadResource(markup) {
+    const node = document.createRange().createContextualFragment(markup).firstElementChild;
+    const url = node.src || node.href;
+    if (!url) { document.head.append(node); return Promise.resolve(); }
+    const key = node.tagName + ':' + url;
+    if (loads.has(key)) return loads.get(key);
+    const existing = Array.from(document.querySelectorAll('script[src],link[href]'))
+      .find(other =&gt; other.tagName === node.tagName &amp;&amp; (other.src || other.href) === url);
+    if (existing) return Promise.resolve();
+    const promise = new Promise((resolve, reject) =&gt; {
+      node.onload = resolve;
+      node.onerror = () =&gt; {
+        loads.delete(key); node.remove();
+        reject(new Error('Could not load X3D resource: ' + url));
+      };
+      if (node.tagName === 'SCRIPT') node.async = false;
+      document.head.append(node);
+    });
+    loads.set(key, promise);
+    return promise;
+  }
+  function fail(error, version) {
+    if (disposed || version !== generation) return;
+    state('error');
+    root.dispatchEvent(new CustomEvent('mcutils-x3d-error', {detail: error}));
+    console.error('X3D visibility loading failed:', error);
+  }
+  function mount(version, started) {
+    if (disposed || version !== generation || !active || !root.isConnected) return;
+    if (!window.x3dom || typeof window.x3dom.reload !== 'function') {
+      if (Date.now() - started &gt;= 10000) {
+        fail(new Error('Timed out waiting for X3DOM'), version);
+      } else {
+        timer = setTimeout(() =&gt; mount(version, started), 25);
+      }
+      return;
+    }
+    try {
+      // X3DOM's capability probe creates an unattached WebGL context for every
+      // canvas. Cache the capability and release the probe immediately instead
+      // of making a gallery depend on the browser's garbage-collection timing.
+      const utils = window.x3dom.Utils;
+      if (utils &amp;&amp; !utils.isWebGL2Enabled.__mcutilsContextSafe) {
+        let supported;
+        const probe = function() {
+          if (supported === undefined) {
+            const canvas = document.createElement('canvas');
+            const gl = canvas.getContext('webgl2') || canvas.getContext('experimental-webgl2');
+            supported = Boolean(gl);
+            const lose = gl &amp;&amp; gl.getExtension('WEBGL_lose_context');
+            if (lose) lose.loseContext();
+          }
+          return supported;
+        };
+        probe.__mcutilsContextSafe = true;
+        utils.isWebGL2Enabled = probe;
+      }
+      content.append(template.content.cloneNode(true));
+      window.x3dom.reload();
+      state('loaded');
+    } catch (error) {
+      unload();
+      fail(error, generation);
+    }
+  }
+  function load() {
+    active = true;
+    const version = ++generation;
+    state('loading');
+    if (!dependencies) {
+      dependencies = resources.reduce((ready, markup) =&gt; ready.then(() =&gt; loadResource(markup)), Promise.resolve())
+        .catch(error =&gt; { dependencies = null; throw error; });
+    }
+    dependencies.then(() =&gt; mount(version, Date.now()), error =&gt; fail(error, version));
+  }
+  function unload() {
+    active = false;
+    ++generation;
+    clearTimeout(timer);
+    timer = null;
+    root.dispatchEvent(new CustomEvent('mcutils-x3d-unload', {bubbles: true}));
+    const height = root.getBoundingClientRect().height;
+    if (height &gt; 0) root.style.minHeight = height + 'px';
+    for (const scene of content.querySelectorAll('x3d')) {
+      const canvas = scene.runtime &amp;&amp; scene.runtime.canvas;
+      const doc = canvas &amp;&amp; canvas.doc;
+      const gl = scene.context;
+      // X3DOM's DOM-removal path shuts down this scene and its RAF loop.
+      // Disconnect its document observers as well, so repeated mounts do
+      // not retain old scenes, and explicitly release the WebGL context.
+      if (doc) {
+        // Keep captured references: shutdown can clear scene.runtime.canvas.
+        // X3DOM's DOM-removal helper dereferences that value after shutdown.
+        if (doc.mutationObserver) doc.mutationObserver.disconnect();
+        if (doc.X3DMutationObserver) doc.X3DMutationObserver.disconnect();
+        // Shutdown needs the registered background/environment bindables.
+        // Removing the graph first can invalidate their namespace mid-cleanup.
+        // A browser may already have reclaimed a context. X3DOM's shader-cache
+        // cleanup assumes getAttachedShaders returns an array, which is false
+        // for a lost context; the GPU resources are already gone in that case.
+        if (!gl || !gl.isContextLost()) {
+          // X3DOM can cache one program under several shader keys. Its cache
+          // release visits every key and assumes each program is still valid.
+          // Keep one live reference so that the native release deletes it once.
+          const cache = canvas.gl &amp;&amp; canvas.gl.cache, programs = new Set();
+          if (gl &amp;&amp; cache &amp;&amp; cache.shaders) for (const key of Object.keys(cache.shaders)) {
+            const program = cache.shaders[key].program;
+            if (!gl.isProgram(program) || programs.has(program)) delete cache.shaders[key];
+            else programs.add(program);
+          }
+          doc.shutdown(canvas.gl);
+        }
+        if (doc._scene &amp;&amp; typeof doc.removeX3DOMBackendGraph === 'function') {
+          doc.removeX3DOMBackendGraph(doc._scene._xmlNode);
+        }
+        const index = window.x3dom.canvases.indexOf(canvas);
+        if (index &gt;= 0) window.x3dom.canvases.splice(index, 1);
+        doc._scene = doc._viewarea = null;
+        canvas.doc = null;
+        scene.runtime = null;
+        scene.context = null;
+      }
+      if (gl) {
+        const extension = gl.getExtension('WEBGL_lose_context');
+        if (extension) extension.loseContext();
+      }
+    }
+    content.replaceChildren();
+    state('unloaded');
+  }
+  function sync() {
+    if (disposed) return;
+    if (!root.isConnected) { dispose(); return; }
+    const style = getComputedStyle(root);
+    const visible = intersecting &amp;&amp; !document.hidden &amp;&amp; !root.hidden &amp;&amp; root.getClientRects().length &gt; 0 &amp;&amp;
+      style.visibility !== 'hidden' &amp;&amp; style.visibility !== 'collapse';
+    if (visible &amp;&amp; !active) load();
+    else if (!visible &amp;&amp; active) unload();
+  }
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    if (intersection) intersection.disconnect();
+    observer.disconnect();
+    document.removeEventListener('visibilitychange', sync);
+    unload();
+    root.__mcutilsX3DVisibility = false;
+    root.__mcutilsX3DDispose = null;
+  }
+  const intersection = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries =&gt; {
+    intersecting = entries[entries.length - 1].isIntersecting;
+    sync();
+  }, {rootMargin: '0px', threshold: 0}) : null;
+  const observer = new MutationObserver(records =&gt; {
+    if (records.some(record =&gt; record.target.contains(root))) sync();
+  });
+  observer.observe(document.documentElement, {
+    subtree: true, attributes: true,
+    attributeFilter: ['style', 'class', 'hidden', 'open']
+  });
+  document.addEventListener('visibilitychange', sync);
+  root.__mcutilsX3DDispose = dispose;
+  if (intersection) intersection.observe(root);
+  else { intersecting = true; sync(); }
+  }
+  const tag = 'mcutils-x3d-visibility';
+  if (!customElements.get(tag)) {
+    customElements.define(tag, class extends HTMLElement {
+      static get observedAttributes() { return ['hidden']; }
+      attributeChangedCallback() { this.style.display = this.hidden ? 'none' : 'block'; }
+      connectedCallback() { this.start(); }
+      start() {
+        if (!this.isConnected || this.__mcutilsX3DVisibility) return;
+        if (!this.querySelector('template') || !this.querySelector('[data-x3d-content]')) {
+          this.__mcutilsX3DStart = setTimeout(() =&gt; this.start(), 0);
+        } else initialize(this);
+      }
+      disconnectedCallback() {
+        clearTimeout(this.__mcutilsX3DStart);
+        if (this.__mcutilsX3DDispose) this.__mcutilsX3DDispose();
+      }
+    });
+  }
+  root.start();
+})(this);
+"
+ alt="" style="display:none;"></mcutils-x3d-visibility><figcaption>Compressed O&#8211;H</figcaption></figure><figure data-mcr-scene-size="[320, 260]" class="mcr-scene" style="width:322px; max-width:100%;"><mcutils-x3d-visibility data-x3d-visibility="unloaded" data-x3d-resources="[]" class="mcutils-x3d-visibility" style="display:block; width:320px; min-height:260px;"><template><div id="x3d-4ebdd7b3-6bce-4a67-a8b8-a74b761d18b0" style="width:320px; height:260px;"><X3D width="320px" height="260px" profile="Immersive" version="3.3" style="background:transparent;"><Scene id="x3d-obj-a15322" DEF="x3d-obj-a15322"><Viewpoint orientation="-0.577 -0.577 -0.577 2.094" position="0.429 3.366 0.792" centerOfRotation="0.429 0 0.792" fieldOfView="0.785"></Viewpoint><Environment reflectionIntensity="1" id="x3d-opts-746372"></Environment><Background skyColor="1 1 1" id="x3d-opts-e7bbd6" transparency="1" DEF="x3d-opts-e7bbd6"></Background><Transform id="x3d-obj-091650-transform" DEF="x3d-obj-091650-transform" translation="0 0 0.445" rotation="1 0 0 1.571" scale="0.100 0.156 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-091650-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-091650" DEF="x3d-obj-091650"></Cylinder></Shape></Transform><Transform id="x3d-obj-3e859f-transform" DEF="x3d-obj-3e859f-transform" translation="0 0 0.603" rotation="1 0 0 1.571" scale="0.100 0.160 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-3e859f-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-3e859f" DEF="x3d-obj-3e859f"></Cylinder></Shape></Transform><Transform id="x3d-obj-72609c-transform" DEF="x3d-obj-72609c-transform" translation="0.432 0 -0.107" rotation="-0.240 0 -0.971 1.571" scale="0.100 0.156 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-72609c-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-72609c" DEF="x3d-obj-72609c"></Cylinder></Shape></Transform><Transform id="x3d-obj-5f0438-transform" DEF="x3d-obj-5f0438-transform" translation="0.585 0 -0.145" rotation="-0.240 0 -0.971 1.571" scale="0.100 0.160 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-5f0438-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-5f0438" DEF="x3d-obj-5f0438"></Cylinder></Shape></Transform><Transform id="x3d-obj-45fc34-transform" DEF="x3d-obj-45fc34-transform" translation="0 0 0"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-45fc34-appearance-material"></Material></Appearance><Sphere radius="0.380" sphere-points="48" id="x3d-obj-45fc34" DEF="x3d-obj-45fc34"></Sphere></Shape></Transform><Transform id="x3d-obj-4d3fc8-transform" DEF="x3d-obj-4d3fc8-transform" translation="0 0 0.966"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-4d3fc8-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-4d3fc8" DEF="x3d-obj-4d3fc8"></Sphere></Shape></Transform><Transform id="x3d-obj-ce7890-transform" DEF="x3d-obj-ce7890-transform" translation="0.938 0 -0.232"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-ce7890-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-ce7890" DEF="x3d-obj-ce7890"></Sphere></Shape></Transform></Scene></X3D></div></template><div data-x3d-content=""></div><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+ onload="
+(function(image) {
+  const root = image.parentElement;
+  image.remove();
+  if (!root) return;
+  function initialize(root) {
+  if (root.__mcutilsX3DVisibility) return;
+  root.__mcutilsX3DVisibility = true;
+  const template = root.querySelector('template');
+  const content = root.querySelector('[data-x3d-content]');
+  const resources = JSON.parse(root.getAttribute('data-x3d-resources'));
+  const loads = window.__mcutilsX3DVisibilityLoads ||= new Map();
+  let intersecting = false, active = false, disposed = false;
+  let generation = 0, timer = null, dependencies = null;
+  function state(value) { root.setAttribute('data-x3d-visibility', value); }
+  function loadResource(markup) {
+    const node = document.createRange().createContextualFragment(markup).firstElementChild;
+    const url = node.src || node.href;
+    if (!url) { document.head.append(node); return Promise.resolve(); }
+    const key = node.tagName + ':' + url;
+    if (loads.has(key)) return loads.get(key);
+    const existing = Array.from(document.querySelectorAll('script[src],link[href]'))
+      .find(other =&gt; other.tagName === node.tagName &amp;&amp; (other.src || other.href) === url);
+    if (existing) return Promise.resolve();
+    const promise = new Promise((resolve, reject) =&gt; {
+      node.onload = resolve;
+      node.onerror = () =&gt; {
+        loads.delete(key); node.remove();
+        reject(new Error('Could not load X3D resource: ' + url));
+      };
+      if (node.tagName === 'SCRIPT') node.async = false;
+      document.head.append(node);
+    });
+    loads.set(key, promise);
+    return promise;
+  }
+  function fail(error, version) {
+    if (disposed || version !== generation) return;
+    state('error');
+    root.dispatchEvent(new CustomEvent('mcutils-x3d-error', {detail: error}));
+    console.error('X3D visibility loading failed:', error);
+  }
+  function mount(version, started) {
+    if (disposed || version !== generation || !active || !root.isConnected) return;
+    if (!window.x3dom || typeof window.x3dom.reload !== 'function') {
+      if (Date.now() - started &gt;= 10000) {
+        fail(new Error('Timed out waiting for X3DOM'), version);
+      } else {
+        timer = setTimeout(() =&gt; mount(version, started), 25);
+      }
+      return;
+    }
+    try {
+      // X3DOM's capability probe creates an unattached WebGL context for every
+      // canvas. Cache the capability and release the probe immediately instead
+      // of making a gallery depend on the browser's garbage-collection timing.
+      const utils = window.x3dom.Utils;
+      if (utils &amp;&amp; !utils.isWebGL2Enabled.__mcutilsContextSafe) {
+        let supported;
+        const probe = function() {
+          if (supported === undefined) {
+            const canvas = document.createElement('canvas');
+            const gl = canvas.getContext('webgl2') || canvas.getContext('experimental-webgl2');
+            supported = Boolean(gl);
+            const lose = gl &amp;&amp; gl.getExtension('WEBGL_lose_context');
+            if (lose) lose.loseContext();
+          }
+          return supported;
+        };
+        probe.__mcutilsContextSafe = true;
+        utils.isWebGL2Enabled = probe;
+      }
+      content.append(template.content.cloneNode(true));
+      window.x3dom.reload();
+      state('loaded');
+    } catch (error) {
+      unload();
+      fail(error, generation);
+    }
+  }
+  function load() {
+    active = true;
+    const version = ++generation;
+    state('loading');
+    if (!dependencies) {
+      dependencies = resources.reduce((ready, markup) =&gt; ready.then(() =&gt; loadResource(markup)), Promise.resolve())
+        .catch(error =&gt; { dependencies = null; throw error; });
+    }
+    dependencies.then(() =&gt; mount(version, Date.now()), error =&gt; fail(error, version));
+  }
+  function unload() {
+    active = false;
+    ++generation;
+    clearTimeout(timer);
+    timer = null;
+    root.dispatchEvent(new CustomEvent('mcutils-x3d-unload', {bubbles: true}));
+    const height = root.getBoundingClientRect().height;
+    if (height &gt; 0) root.style.minHeight = height + 'px';
+    for (const scene of content.querySelectorAll('x3d')) {
+      const canvas = scene.runtime &amp;&amp; scene.runtime.canvas;
+      const doc = canvas &amp;&amp; canvas.doc;
+      const gl = scene.context;
+      // X3DOM's DOM-removal path shuts down this scene and its RAF loop.
+      // Disconnect its document observers as well, so repeated mounts do
+      // not retain old scenes, and explicitly release the WebGL context.
+      if (doc) {
+        // Keep captured references: shutdown can clear scene.runtime.canvas.
+        // X3DOM's DOM-removal helper dereferences that value after shutdown.
+        if (doc.mutationObserver) doc.mutationObserver.disconnect();
+        if (doc.X3DMutationObserver) doc.X3DMutationObserver.disconnect();
+        // Shutdown needs the registered background/environment bindables.
+        // Removing the graph first can invalidate their namespace mid-cleanup.
+        // A browser may already have reclaimed a context. X3DOM's shader-cache
+        // cleanup assumes getAttachedShaders returns an array, which is false
+        // for a lost context; the GPU resources are already gone in that case.
+        if (!gl || !gl.isContextLost()) {
+          // X3DOM can cache one program under several shader keys. Its cache
+          // release visits every key and assumes each program is still valid.
+          // Keep one live reference so that the native release deletes it once.
+          const cache = canvas.gl &amp;&amp; canvas.gl.cache, programs = new Set();
+          if (gl &amp;&amp; cache &amp;&amp; cache.shaders) for (const key of Object.keys(cache.shaders)) {
+            const program = cache.shaders[key].program;
+            if (!gl.isProgram(program) || programs.has(program)) delete cache.shaders[key];
+            else programs.add(program);
+          }
+          doc.shutdown(canvas.gl);
+        }
+        if (doc._scene &amp;&amp; typeof doc.removeX3DOMBackendGraph === 'function') {
+          doc.removeX3DOMBackendGraph(doc._scene._xmlNode);
+        }
+        const index = window.x3dom.canvases.indexOf(canvas);
+        if (index &gt;= 0) window.x3dom.canvases.splice(index, 1);
+        doc._scene = doc._viewarea = null;
+        canvas.doc = null;
+        scene.runtime = null;
+        scene.context = null;
+      }
+      if (gl) {
+        const extension = gl.getExtension('WEBGL_lose_context');
+        if (extension) extension.loseContext();
+      }
+    }
+    content.replaceChildren();
+    state('unloaded');
+  }
+  function sync() {
+    if (disposed) return;
+    if (!root.isConnected) { dispose(); return; }
+    const style = getComputedStyle(root);
+    const visible = intersecting &amp;&amp; !document.hidden &amp;&amp; !root.hidden &amp;&amp; root.getClientRects().length &gt; 0 &amp;&amp;
+      style.visibility !== 'hidden' &amp;&amp; style.visibility !== 'collapse';
+    if (visible &amp;&amp; !active) load();
+    else if (!visible &amp;&amp; active) unload();
+  }
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    if (intersection) intersection.disconnect();
+    observer.disconnect();
+    document.removeEventListener('visibilitychange', sync);
+    unload();
+    root.__mcutilsX3DVisibility = false;
+    root.__mcutilsX3DDispose = null;
+  }
+  const intersection = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries =&gt; {
+    intersecting = entries[entries.length - 1].isIntersecting;
+    sync();
+  }, {rootMargin: '0px', threshold: 0}) : null;
+  const observer = new MutationObserver(records =&gt; {
+    if (records.some(record =&gt; record.target.contains(root))) sync();
+  });
+  observer.observe(document.documentElement, {
+    subtree: true, attributes: true,
+    attributeFilter: ['style', 'class', 'hidden', 'open']
+  });
+  document.addEventListener('visibilitychange', sync);
+  root.__mcutilsX3DDispose = dispose;
+  if (intersection) intersection.observe(root);
+  else { intersecting = true; sync(); }
+  }
+  const tag = 'mcutils-x3d-visibility';
+  if (!customElements.get(tag)) {
+    customElements.define(tag, class extends HTMLElement {
+      static get observedAttributes() { return ['hidden']; }
+      attributeChangedCallback() { this.style.display = this.hidden ? 'none' : 'block'; }
+      connectedCallback() { this.start(); }
+      start() {
+        if (!this.isConnected || this.__mcutilsX3DVisibility) return;
+        if (!this.querySelector('template') || !this.querySelector('[data-x3d-content]')) {
+          this.__mcutilsX3DStart = setTimeout(() =&gt; this.start(), 0);
+        } else initialize(this);
+      }
+      disconnectedCallback() {
+        clearTimeout(this.__mcutilsX3DStart);
+        if (this.__mcutilsX3DDispose) this.__mcutilsX3DDispose();
+      }
+    });
+  }
+  root.start();
+})(this);
+"
+ alt="" style="display:none;"></mcutils-x3d-visibility><figcaption>MP2 sampled minimum</figcaption></figure><figure data-mcr-scene-size="[320, 260]" class="mcr-scene" style="width:322px; max-width:100%;"><mcutils-x3d-visibility data-x3d-visibility="unloaded" data-x3d-resources="[]" class="mcutils-x3d-visibility" style="display:block; width:320px; min-height:260px;"><template><div id="x3d-6dcb4c03-398b-437a-8b09-00aaba891b3f" style="width:320px; height:260px;"><X3D width="320px" height="260px" profile="Immersive" version="3.3" style="background:transparent;"><Scene id="x3d-obj-d3ce24" DEF="x3d-obj-d3ce24"><Viewpoint orientation="-0.577 -0.577 -0.577 2.094" position="0.429 3.366 0.792" centerOfRotation="0.429 0 0.792" fieldOfView="0.785"></Viewpoint><Environment reflectionIntensity="1" id="x3d-opts-91dcb9"></Environment><Background skyColor="1 1 1" id="x3d-opts-4722c8" transparency="1" DEF="x3d-opts-4722c8"></Background><Transform id="x3d-obj-482916-transform" DEF="x3d-obj-482916-transform" translation="0 0 0.657" rotation="1 0 0 1.571" scale="0.100 0.581 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-482916-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-482916" DEF="x3d-obj-482916"></Cylinder></Shape></Transform><Transform id="x3d-obj-468a21-transform" DEF="x3d-obj-468a21-transform" translation="0 0 1.240" rotation="1 0 0 1.571" scale="0.100 0.585 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-468a21-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-468a21" DEF="x3d-obj-468a21"></Cylinder></Shape></Transform><Transform id="x3d-obj-a82120-transform" DEF="x3d-obj-a82120-transform" translation="0.432 0 -0.107" rotation="-0.240 0 -0.971 1.571" scale="0.100 0.156 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-a82120-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-a82120" DEF="x3d-obj-a82120"></Cylinder></Shape></Transform><Transform id="x3d-obj-e720ad-transform" DEF="x3d-obj-e720ad-transform" translation="0.585 0 -0.145" rotation="-0.240 0 -0.971 1.571" scale="0.100 0.160 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-e720ad-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-e720ad" DEF="x3d-obj-e720ad"></Cylinder></Shape></Transform><Transform id="x3d-obj-c0e830-transform" DEF="x3d-obj-c0e830-transform" translation="0 0 0"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-c0e830-appearance-material"></Material></Appearance><Sphere radius="0.380" sphere-points="48" id="x3d-obj-c0e830" DEF="x3d-obj-c0e830"></Sphere></Shape></Transform><Transform id="x3d-obj-ddb37e-transform" DEF="x3d-obj-ddb37e-transform" translation="0 0 1.816"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-ddb37e-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-ddb37e" DEF="x3d-obj-ddb37e"></Sphere></Shape></Transform><Transform id="x3d-obj-f7580a-transform" DEF="x3d-obj-f7580a-transform" translation="0.938 0 -0.232"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-f7580a-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-f7580a" DEF="x3d-obj-f7580a"></Sphere></Shape></Transform></Scene></X3D></div></template><div data-x3d-content=""></div><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+ onload="
+(function(image) {
+  const root = image.parentElement;
+  image.remove();
+  if (!root) return;
+  function initialize(root) {
+  if (root.__mcutilsX3DVisibility) return;
+  root.__mcutilsX3DVisibility = true;
+  const template = root.querySelector('template');
+  const content = root.querySelector('[data-x3d-content]');
+  const resources = JSON.parse(root.getAttribute('data-x3d-resources'));
+  const loads = window.__mcutilsX3DVisibilityLoads ||= new Map();
+  let intersecting = false, active = false, disposed = false;
+  let generation = 0, timer = null, dependencies = null;
+  function state(value) { root.setAttribute('data-x3d-visibility', value); }
+  function loadResource(markup) {
+    const node = document.createRange().createContextualFragment(markup).firstElementChild;
+    const url = node.src || node.href;
+    if (!url) { document.head.append(node); return Promise.resolve(); }
+    const key = node.tagName + ':' + url;
+    if (loads.has(key)) return loads.get(key);
+    const existing = Array.from(document.querySelectorAll('script[src],link[href]'))
+      .find(other =&gt; other.tagName === node.tagName &amp;&amp; (other.src || other.href) === url);
+    if (existing) return Promise.resolve();
+    const promise = new Promise((resolve, reject) =&gt; {
+      node.onload = resolve;
+      node.onerror = () =&gt; {
+        loads.delete(key); node.remove();
+        reject(new Error('Could not load X3D resource: ' + url));
+      };
+      if (node.tagName === 'SCRIPT') node.async = false;
+      document.head.append(node);
+    });
+    loads.set(key, promise);
+    return promise;
+  }
+  function fail(error, version) {
+    if (disposed || version !== generation) return;
+    state('error');
+    root.dispatchEvent(new CustomEvent('mcutils-x3d-error', {detail: error}));
+    console.error('X3D visibility loading failed:', error);
+  }
+  function mount(version, started) {
+    if (disposed || version !== generation || !active || !root.isConnected) return;
+    if (!window.x3dom || typeof window.x3dom.reload !== 'function') {
+      if (Date.now() - started &gt;= 10000) {
+        fail(new Error('Timed out waiting for X3DOM'), version);
+      } else {
+        timer = setTimeout(() =&gt; mount(version, started), 25);
+      }
+      return;
+    }
+    try {
+      // X3DOM's capability probe creates an unattached WebGL context for every
+      // canvas. Cache the capability and release the probe immediately instead
+      // of making a gallery depend on the browser's garbage-collection timing.
+      const utils = window.x3dom.Utils;
+      if (utils &amp;&amp; !utils.isWebGL2Enabled.__mcutilsContextSafe) {
+        let supported;
+        const probe = function() {
+          if (supported === undefined) {
+            const canvas = document.createElement('canvas');
+            const gl = canvas.getContext('webgl2') || canvas.getContext('experimental-webgl2');
+            supported = Boolean(gl);
+            const lose = gl &amp;&amp; gl.getExtension('WEBGL_lose_context');
+            if (lose) lose.loseContext();
+          }
+          return supported;
+        };
+        probe.__mcutilsContextSafe = true;
+        utils.isWebGL2Enabled = probe;
+      }
+      content.append(template.content.cloneNode(true));
+      window.x3dom.reload();
+      state('loaded');
+    } catch (error) {
+      unload();
+      fail(error, generation);
+    }
+  }
+  function load() {
+    active = true;
+    const version = ++generation;
+    state('loading');
+    if (!dependencies) {
+      dependencies = resources.reduce((ready, markup) =&gt; ready.then(() =&gt; loadResource(markup)), Promise.resolve())
+        .catch(error =&gt; { dependencies = null; throw error; });
+    }
+    dependencies.then(() =&gt; mount(version, Date.now()), error =&gt; fail(error, version));
+  }
+  function unload() {
+    active = false;
+    ++generation;
+    clearTimeout(timer);
+    timer = null;
+    root.dispatchEvent(new CustomEvent('mcutils-x3d-unload', {bubbles: true}));
+    const height = root.getBoundingClientRect().height;
+    if (height &gt; 0) root.style.minHeight = height + 'px';
+    for (const scene of content.querySelectorAll('x3d')) {
+      const canvas = scene.runtime &amp;&amp; scene.runtime.canvas;
+      const doc = canvas &amp;&amp; canvas.doc;
+      const gl = scene.context;
+      // X3DOM's DOM-removal path shuts down this scene and its RAF loop.
+      // Disconnect its document observers as well, so repeated mounts do
+      // not retain old scenes, and explicitly release the WebGL context.
+      if (doc) {
+        // Keep captured references: shutdown can clear scene.runtime.canvas.
+        // X3DOM's DOM-removal helper dereferences that value after shutdown.
+        if (doc.mutationObserver) doc.mutationObserver.disconnect();
+        if (doc.X3DMutationObserver) doc.X3DMutationObserver.disconnect();
+        // Shutdown needs the registered background/environment bindables.
+        // Removing the graph first can invalidate their namespace mid-cleanup.
+        // A browser may already have reclaimed a context. X3DOM's shader-cache
+        // cleanup assumes getAttachedShaders returns an array, which is false
+        // for a lost context; the GPU resources are already gone in that case.
+        if (!gl || !gl.isContextLost()) {
+          // X3DOM can cache one program under several shader keys. Its cache
+          // release visits every key and assumes each program is still valid.
+          // Keep one live reference so that the native release deletes it once.
+          const cache = canvas.gl &amp;&amp; canvas.gl.cache, programs = new Set();
+          if (gl &amp;&amp; cache &amp;&amp; cache.shaders) for (const key of Object.keys(cache.shaders)) {
+            const program = cache.shaders[key].program;
+            if (!gl.isProgram(program) || programs.has(program)) delete cache.shaders[key];
+            else programs.add(program);
+          }
+          doc.shutdown(canvas.gl);
+        }
+        if (doc._scene &amp;&amp; typeof doc.removeX3DOMBackendGraph === 'function') {
+          doc.removeX3DOMBackendGraph(doc._scene._xmlNode);
+        }
+        const index = window.x3dom.canvases.indexOf(canvas);
+        if (index &gt;= 0) window.x3dom.canvases.splice(index, 1);
+        doc._scene = doc._viewarea = null;
+        canvas.doc = null;
+        scene.runtime = null;
+        scene.context = null;
+      }
+      if (gl) {
+        const extension = gl.getExtension('WEBGL_lose_context');
+        if (extension) extension.loseContext();
+      }
+    }
+    content.replaceChildren();
+    state('unloaded');
+  }
+  function sync() {
+    if (disposed) return;
+    if (!root.isConnected) { dispose(); return; }
+    const style = getComputedStyle(root);
+    const visible = intersecting &amp;&amp; !document.hidden &amp;&amp; !root.hidden &amp;&amp; root.getClientRects().length &gt; 0 &amp;&amp;
+      style.visibility !== 'hidden' &amp;&amp; style.visibility !== 'collapse';
+    if (visible &amp;&amp; !active) load();
+    else if (!visible &amp;&amp; active) unload();
+  }
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    if (intersection) intersection.disconnect();
+    observer.disconnect();
+    document.removeEventListener('visibilitychange', sync);
+    unload();
+    root.__mcutilsX3DVisibility = false;
+    root.__mcutilsX3DDispose = null;
+  }
+  const intersection = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries =&gt; {
+    intersecting = entries[entries.length - 1].isIntersecting;
+    sync();
+  }, {rootMargin: '0px', threshold: 0}) : null;
+  const observer = new MutationObserver(records =&gt; {
+    if (records.some(record =&gt; record.target.contains(root))) sync();
+  });
+  observer.observe(document.documentElement, {
+    subtree: true, attributes: true,
+    attributeFilter: ['style', 'class', 'hidden', 'open']
+  });
+  document.addEventListener('visibilitychange', sync);
+  root.__mcutilsX3DDispose = dispose;
+  if (intersection) intersection.observe(root);
+  else { intersecting = true; sync(); }
+  }
+  const tag = 'mcutils-x3d-visibility';
+  if (!customElements.get(tag)) {
+    customElements.define(tag, class extends HTMLElement {
+      static get observedAttributes() { return ['hidden']; }
+      attributeChangedCallback() { this.style.display = this.hidden ? 'none' : 'block'; }
+      connectedCallback() { this.start(); }
+      start() {
+        if (!this.isConnected || this.__mcutilsX3DVisibility) return;
+        if (!this.querySelector('template') || !this.querySelector('[data-x3d-content]')) {
+          this.__mcutilsX3DStart = setTimeout(() =&gt; this.start(), 0);
+        } else initialize(this);
+      }
+      disconnectedCallback() {
+        clearTimeout(this.__mcutilsX3DStart);
+        if (this.__mcutilsX3DDispose) this.__mcutilsX3DDispose();
+      }
+    });
+  }
+  root.start();
+})(this);
+"
+ alt="" style="display:none;"></mcutils-x3d-visibility><figcaption>Extended O&#8211;H</figcaption></figure></div><figure class="mcr-plot"><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="391.066562pt" height="347.752812pt" viewBox="0 0 391.066562 347.752812" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-05T13:49:11.205140</dc:date>
+    <dc:date>2026-12-07T18:52:45.132283</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -105,12 +701,12 @@ z
     <g id="xtick_1">
      <g id="line2d_1">
       <defs>
-       <path id="mbf80c22bba" d="M 0 0 
+       <path id="m1dfba54347" d="M 0 0 
 L 0 3.5 
 " style="stroke: #000000; stroke-width: 0.8"/>
       </defs>
       <g>
-       <use xlink:href="#mbf80c22bba" x="86.348017" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m1dfba54347" x="86.348017" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_1">
@@ -185,7 +781,7 @@ z
     <g id="xtick_2">
      <g id="line2d_2">
       <g>
-       <use xlink:href="#mbf80c22bba" x="132.893472" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m1dfba54347" x="132.893472" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_2">
@@ -241,7 +837,7 @@ z
     <g id="xtick_3">
      <g id="line2d_3">
       <g>
-       <use xlink:href="#mbf80c22bba" x="179.438926" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m1dfba54347" x="179.438926" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_3">
@@ -272,7 +868,7 @@ z
     <g id="xtick_4">
      <g id="line2d_4">
       <g>
-       <use xlink:href="#mbf80c22bba" x="225.984381" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m1dfba54347" x="225.984381" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_4">
@@ -313,7 +909,7 @@ z
     <g id="xtick_5">
      <g id="line2d_5">
       <g>
-       <use xlink:href="#mbf80c22bba" x="272.529835" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m1dfba54347" x="272.529835" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_5">
@@ -349,7 +945,7 @@ z
     <g id="xtick_6">
      <g id="line2d_6">
       <g>
-       <use xlink:href="#mbf80c22bba" x="319.07529" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m1dfba54347" x="319.07529" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_6">
@@ -364,7 +960,7 @@ z
     <g id="xtick_7">
      <g id="line2d_7">
       <g>
-       <use xlink:href="#mbf80c22bba" x="365.620744" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m1dfba54347" x="365.620744" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_7">
@@ -749,12 +1345,12 @@ z
     <g id="ytick_1">
      <g id="line2d_8">
       <defs>
-       <path id="m12184c4b5e" d="M 0 0 
+       <path id="m3cf238ab77" d="M 0 0 
 L -3.5 0 
 " style="stroke: #000000; stroke-width: 0.8"/>
       </defs>
       <g>
-       <use xlink:href="#m12184c4b5e" x="63.866563" y="288.790909" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m3cf238ab77" x="63.866563" y="288.790909" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_9">
@@ -767,7 +1363,7 @@ L -3.5 0
     <g id="ytick_2">
      <g id="line2d_9">
       <g>
-       <use xlink:href="#m12184c4b5e" x="63.866563" y="245.253599" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m3cf238ab77" x="63.866563" y="245.253599" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_10">
@@ -782,7 +1378,7 @@ L -3.5 0
     <g id="ytick_3">
      <g id="line2d_10">
       <g>
-       <use xlink:href="#m12184c4b5e" x="63.866563" y="201.716289" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m3cf238ab77" x="63.866563" y="201.716289" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_11">
@@ -797,7 +1393,7 @@ L -3.5 0
     <g id="ytick_4">
      <g id="line2d_11">
       <g>
-       <use xlink:href="#m12184c4b5e" x="63.866563" y="158.178979" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m3cf238ab77" x="63.866563" y="158.178979" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_12">
@@ -812,7 +1408,7 @@ L -3.5 0
     <g id="ytick_5">
      <g id="line2d_12">
       <g>
-       <use xlink:href="#m12184c4b5e" x="63.866563" y="114.641669" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m3cf238ab77" x="63.866563" y="114.641669" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_13">
@@ -827,7 +1423,7 @@ L -3.5 0
     <g id="ytick_6">
      <g id="line2d_13">
       <g>
-       <use xlink:href="#m12184c4b5e" x="63.866563" y="71.104359" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m3cf238ab77" x="63.866563" y="71.104359" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_14">
@@ -843,7 +1439,7 @@ L -3.5 0
     <g id="ytick_7">
      <g id="line2d_14">
       <g>
-       <use xlink:href="#m12184c4b5e" x="63.866563" y="27.567049" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m3cf238ab77" x="63.866563" y="27.567049" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_15">
@@ -1166,7 +1762,7 @@ L 353.030199 185.388623
 L 364.666563 179.341773 
 L 369.321108 176.99276 
 L 369.321108 176.99276 
-" clip-path="url(#pbb0ede5872)" style="fill: none; stroke: #001c7f; stroke-width: 1.5; stroke-linecap: square"/>
+" clip-path="url(#pc26dba1588)" style="fill: none; stroke: #001c7f; stroke-width: 1.5; stroke-linecap: square"/>
    </g>
    <g id="line2d_16">
     <path d="M 78.412017 20.609091 
@@ -1231,7 +1827,7 @@ L 353.030199 205.175198
 L 364.666563 200.471457 
 L 369.321108 198.671119 
 L 369.321108 198.671119 
-" clip-path="url(#pbb0ede5872)" style="fill: none; stroke: #068021; stroke-width: 1.5; stroke-linecap: square"/>
+" clip-path="url(#pc26dba1588)" style="fill: none; stroke: #068021; stroke-width: 1.5; stroke-linecap: square"/>
    </g>
    <g id="patch_3">
     <path d="M 63.866563 302.2 
@@ -1364,7 +1960,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="pbb0ede5872">
+  <clipPath id="pc26dba1588">
    <rect x="63.866563" y="7.2" width="320" height="295"/>
   </clipPath>
  </defs>
@@ -1374,7 +1970,7 @@ z
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-05T13:49:11.239582</dc:date>
+    <dc:date>2026-12-07T18:52:45.242033</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -1409,12 +2005,12 @@ z
     <g id="xtick_1">
      <g id="line2d_1">
       <defs>
-       <path id="m8f8de801f1" d="M 0 0 
+       <path id="m81f413c6e7" d="M 0 0 
 L 0 3.5 
 " style="stroke: #000000; stroke-width: 0.8"/>
       </defs>
       <g>
-       <use xlink:href="#m8f8de801f1" x="88.970361" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m81f413c6e7" x="88.970361" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_1">
@@ -1489,7 +2085,7 @@ z
     <g id="xtick_2">
      <g id="line2d_2">
       <g>
-       <use xlink:href="#m8f8de801f1" x="135.515815" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m81f413c6e7" x="135.515815" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_2">
@@ -1545,7 +2141,7 @@ z
     <g id="xtick_3">
      <g id="line2d_3">
       <g>
-       <use xlink:href="#m8f8de801f1" x="182.06127" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m81f413c6e7" x="182.06127" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_3">
@@ -1576,7 +2172,7 @@ z
     <g id="xtick_4">
      <g id="line2d_4">
       <g>
-       <use xlink:href="#m8f8de801f1" x="228.606724" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m81f413c6e7" x="228.606724" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_4">
@@ -1617,7 +2213,7 @@ z
     <g id="xtick_5">
      <g id="line2d_5">
       <g>
-       <use xlink:href="#m8f8de801f1" x="275.152179" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m81f413c6e7" x="275.152179" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_5">
@@ -1653,7 +2249,7 @@ z
     <g id="xtick_6">
      <g id="line2d_6">
       <g>
-       <use xlink:href="#m8f8de801f1" x="321.697634" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m81f413c6e7" x="321.697634" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_6">
@@ -1668,7 +2264,7 @@ z
     <g id="xtick_7">
      <g id="line2d_7">
       <g>
-       <use xlink:href="#m8f8de801f1" x="368.243088" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m81f413c6e7" x="368.243088" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_7">
@@ -2053,12 +2649,12 @@ z
     <g id="ytick_1">
      <g id="line2d_8">
       <defs>
-       <path id="m2449e77c0b" d="M 0 0 
+       <path id="m5886ab1b32" d="M 0 0 
 L -3.5 0 
 " style="stroke: #000000; stroke-width: 0.8"/>
       </defs>
       <g>
-       <use xlink:href="#m2449e77c0b" x="66.488906" y="291.855514" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m5886ab1b32" x="66.488906" y="291.855514" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_9">
@@ -2083,7 +2679,7 @@ z
     <g id="ytick_2">
      <g id="line2d_9">
       <g>
-       <use xlink:href="#m2449e77c0b" x="66.488906" y="255.264055" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m5886ab1b32" x="66.488906" y="255.264055" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_10">
@@ -2098,7 +2694,7 @@ z
     <g id="ytick_3">
      <g id="line2d_10">
       <g>
-       <use xlink:href="#m2449e77c0b" x="66.488906" y="218.672595" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m5886ab1b32" x="66.488906" y="218.672595" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_11">
@@ -2113,7 +2709,7 @@ z
     <g id="ytick_4">
      <g id="line2d_11">
       <g>
-       <use xlink:href="#m2449e77c0b" x="66.488906" y="182.081135" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m5886ab1b32" x="66.488906" y="182.081135" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_12">
@@ -2128,7 +2724,7 @@ z
     <g id="ytick_5">
      <g id="line2d_12">
       <g>
-       <use xlink:href="#m2449e77c0b" x="66.488906" y="145.489675" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m5886ab1b32" x="66.488906" y="145.489675" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_13">
@@ -2143,7 +2739,7 @@ z
     <g id="ytick_6">
      <g id="line2d_13">
       <g>
-       <use xlink:href="#m2449e77c0b" x="66.488906" y="108.898215" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m5886ab1b32" x="66.488906" y="108.898215" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_14">
@@ -2156,7 +2752,7 @@ z
     <g id="ytick_7">
      <g id="line2d_14">
       <g>
-       <use xlink:href="#m2449e77c0b" x="66.488906" y="72.306756" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m5886ab1b32" x="66.488906" y="72.306756" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_15">
@@ -2170,7 +2766,7 @@ z
     <g id="ytick_8">
      <g id="line2d_15">
       <g>
-       <use xlink:href="#m2449e77c0b" x="66.488906" y="35.715296" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m5886ab1b32" x="66.488906" y="35.715296" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_16">
@@ -2445,7 +3041,7 @@ L 340.52527 258.576622
 L 366.12527 283.026657 
 L 371.943452 288.790909 
 L 371.943452 288.790909 
-" clip-path="url(#p4cbf2bd765)" style="fill: none; stroke: #001c7f; stroke-width: 1.5; stroke-linecap: square"/>
+" clip-path="url(#pa0b40fbef4)" style="fill: none; stroke: #001c7f; stroke-width: 1.5; stroke-linecap: square"/>
    </g>
    <g id="patch_3">
     <path d="M 66.488906 302.2 
@@ -2460,15 +3056,15 @@ L 386.488906 302.2
   </g>
  </g>
  <defs>
-  <clipPath id="p4cbf2bd765">
+  <clipPath id="pa0b40fbef4">
    <rect x="66.488906" y="7.2" width="320" height="295"/>
   </clipPath>
  </defs>
 </svg>
-</figure><details open="true" id="mcr-parsed_calculation" class="mcr-section"><summary><span class="mcr-h mcr-h1">Parsed calculation</span></summary><div class="mcr-body"><dl class="mcr-fields"><dt>route</dt><dd>{'MP2/aug-cc-pvdz': [], 'density': ['current'], 'Scan': []}</dd><dt>scan points</dt><dd>251</dd><dt>SCF minimum angstrom</dt><dd>0.9459</dd><dt>MP2 minimum angstrom</dt><dd>0.9659</dd></dl></div></details><details open="true" id="mcr-original_scan_records" class="mcr-section"><summary><span class="mcr-h mcr-h1">Original scan records</span></summary><div class="mcr-body"><div class="mcr-table-wrap"><table class="mcr-table"><thead><tr><th class="mcr-r">O H angstrom</th><th class="mcr-r">SCF hartree</th><th class="mcr-r">MP2 hartree</th></tr></thead><tbody><tr><td class="mcr-r">0.5659</td><td class="mcr-r">-75.5899</td><td class="mcr-r">-75.7917</td></tr><tr><td class="mcr-r">0.5709</td><td class="mcr-r">-75.609</td><td class="mcr-r">-75.8111</td></tr><tr><td class="mcr-r">0.5759</td><td class="mcr-r">-75.6274</td><td class="mcr-r">-75.8297</td></tr><tr><td class="mcr-r">0.5809</td><td class="mcr-r">-75.6452</td><td class="mcr-r">-75.8477</td></tr><tr><td class="mcr-r">0.5859</td><td class="mcr-r">-75.6622</td><td class="mcr-r">-75.8651</td></tr><tr><td class="mcr-r">0.5909</td><td class="mcr-r">-75.6787</td><td class="mcr-r">-75.8818</td></tr><tr><td class="mcr-r">0.5959</td><td class="mcr-r">-75.6945</td><td class="mcr-r">-75.8979</td></tr><tr><td class="mcr-r"
->0.6009</td><td class="mcr-r">-75.7097</td><td class="mcr-r">-75.9134</td></tr><tr><td class="mcr-r">0.6059</td><td class="mcr-r">-75.7244</td><td class="mcr-r">-75.9283</td></tr><tr><td class="mcr-r">0.6109</td><td class="mcr-r">-75.7386</td><td class="mcr-r">-75.9427</td></tr><tr><td class="mcr-r">0.6159</td><td class="mcr-r">-75.7522</td><td class="mcr-r">-75.9565</td></tr><tr><td class="mcr-r">0.6209</td><td class="mcr-r">-75.7653</td><td class="mcr-r">-75.9699</td></tr><tr><td class="mcr-r">0.6259</td><td class="mcr-r">-75.7779</td><td class="mcr-r">-75.9828</td></tr><tr><td class="mcr-r">0.6309</td><td class="mcr-r">-75.79</td><td class="mcr-r">-75.9951</td></tr><tr><td class="mcr-r">0.6359</td><td class="mcr-r">-75.8017</td><td class="mcr-r">-76.0071</td></tr><tr><td class="mcr-r">0.6409</td><td class="mcr-r">-75.8129</td><td class="mcr-r">-76.0185</td></tr><tr><td class="mcr-r">0.6459</td><td class="mcr-r">-75.8237</td><td class="mcr-r">-76.0296</td></tr><tr><td class="mcr-r">0.6509</td><td class="mcr-r">-75.8341</td><td class="mcr-r">-76.0402</td></tr><tr><td class="mcr-r">0.6559</td><td class="mcr-r">-75.8441</td><td class="mcr-r">-76.0504</td></tr><tr><td class="mcr-r">0.6609</td><td class="mcr-r">-75.8537</td><td class="mcr-r">-76.0603</td></tr><tr><td class="mcr-r">0.6659</td><td class="mcr-r">-75.8629</td><td class="mcr-r">-76.0697</td></tr><tr><td class="mcr-r">0.6709</td><td class="mcr-r">-75.8718</td><td class="mcr-r">-76.0789</td></tr><tr><td class="mcr-r">0.6759</td><td class="mcr-r">-75.8803</td><td class="mcr-r">-76.0876</td></tr><tr><td class="mcr-r">0.6809</td><td class="mcr-r">-75.8885</td><td class="mcr-r">-76.096</td></tr><tr><td class="mcr-r">0.6859</td><td class="mcr-r">-75.8963</td><td class="mcr-r">-76.1041</td></tr><tr><td class="mcr-r">0.6909</td><td class="mcr-r">-75.9039</td><td class="mcr-r">-76.1119</td></tr><tr><td class="mcr-r">0.6959</td><td class="mcr-r">-75.9111</td><td class="mcr-r">-76.1194</td></tr><tr><td class="mcr-r">0.7009</td><td class="mcr-r">-75.9181</td><td class="mcr-r">-76.1266</td></tr><tr><td class="mcr-r">0.7059</td><td class="mcr-r">-75.9248</td><td class="mcr-r">-76.1335</td></tr><tr><td class="mcr-r">0.7109</td><td class="mcr-r">-75.9312</td><td class="mcr-r">-76.1401</td></tr><tr><td class="mcr-r">0.7159</td><td class="mcr-r">-75.9373</td><td class="mcr-r">-76.1465</td></tr><tr><td class="mcr-r">0.7209</td><td class="mcr-r">-75.9432</td><td class="mcr-r">-76.1526</td></tr><tr><td class="mcr-r">0.7259</td><td class="mcr-r">-75.9488</td><td class="mcr-r">-76.1584</td></tr><tr><td class="mcr-r">0.7309</td><td class="mcr-r">-75.9542</td><td class="mcr-r">-76.1641</td></tr><tr><td class="mcr-r">0.7359</td><td class="mcr-r">-75.9594</td><td class="mcr-r">-76.1694</td></tr><tr><td class="mcr-r">0.7409</td><td class="mcr-r">-75.9643</td><td class="mcr-r">-76.1746</td></tr><tr><td class="mcr-r">0.7459</td><td class="mcr-r">-75.969</td><td class="mcr-r">-76.1796</td></tr><tr><td class="mcr-r">0.7509</td><td class="mcr-r">-75.9736</td><td class="mcr-r">-76.1843</td></tr><tr><td class="mcr-r">0.7559</td><td class="mcr-r">-75.9779</td><td class="mcr-r">-76.1888</td></tr><tr><td class="mcr-r">0.7609</td><td class="mcr-r">-75.982</td><td class="mcr-r">-76.1932</td></tr><tr><td class="mcr-r">0.7659</td><td class="mcr-r">-75.9859</td><td class="mcr-r">-76.1973</td></tr><tr><td class="mcr-r">0.7709</td><td class="mcr-r">-75.9896</td><td class="mcr-r">-76.2013</td></tr><tr><td class="mcr-r">0.7759</td><td class="mcr-r">-75.9932</td><td class="mcr-r">-76.205</td></tr><tr><td class="mcr-r">0.7809</td><td class="mcr-r">-75.9966</td><td class="mcr-r">-76.2087</td></tr><tr><td class="mcr-r">0.7859</td><td class="mcr-r">-75.9998</td><td class="mcr-r">-76.2121</td></tr><tr><td class="mcr-r">0.7909</td><td class="mcr-r">-76.0029</td><td class="mcr-r">-76.2154</td></tr><tr><td class="mcr-r">0.7959</td><td class="mcr-r">-76.0058</td><td class="mcr-r">-76.2185</td></tr><tr><td class="mcr-r">0.8009</td><td class="mcr-r">-76.0086</td><td class="mcr-r">-76.2215</td></tr><tr><td class="mcr-r">0.8059</td><td class="mcr-r">-76.0112</td><td class="mcr-r">-76.2244</td></tr><tr><td class="mcr-r">0.8109</td><td class="mcr-r">-76.0137</td><td class="mcr-r">-76.2271</td></tr><tr><td class="mcr-r">0.8159</td><td class="mcr-r">-76.0161</td><td class="mcr-r">-76.2296</td></tr><tr><td class="mcr-r">0.8209</td><td class="mcr-r">-76.0183</td><td class="mcr-r">-76.2321</td></tr><tr><td class="mcr-r">0.8259</td><td class="mcr-r">-76.0203</td><td class="mcr-r">-76.2344</td></tr><tr><td class="mcr-r">0.8309</td><td class="mcr-r">-76.0223</td><td class="mcr-r">-76.2365</td></tr><tr><td class="mcr-r">0.8359</td><td class="mcr-r">-76.0242</td><td class="mcr-r">-76.2386</td></tr><tr><td class="mcr-r">0.8409</td><td class="mcr-r">-76.0259</td><td class="mcr-r">-76.2405</td></tr><tr><td class="mcr-r">0.8459</td><td class="mcr-r">-76.0275</td><td class="mcr-r">-76.2424</td></tr><tr><td class="mcr-r">0.8509</td><td class="mcr-r">-76.029</td><td class="mcr-r">-76.2441</td></tr><tr><td class="mcr-r">0.8559</td><td class="mcr-r">-76.0304</td><td class="mcr-r">-76.2457</td></tr><tr><td class="mcr-r">0.8609</td><td class="mcr-r">-76.0317</td><td class="mcr-r">-76.2473</td></tr><tr><td class="mcr-r">0.8659</td><td class="mcr-r">-76.0329</td><td class="mcr-r">-76.2487</td></tr><tr><td class="mcr-r">0.8709</td><td class="mcr-r">-76.034</td><td class="mcr-r">-76.25</td></tr><tr><td class="mcr-r">0.8759</td><td class="mcr-r">-76.0351</td><td class="mcr-r">-76.2512</td></tr><tr><td class="mcr-r">0.8809</td><td class="mcr-r">-76.036</td><td class="mcr-r">-76.2524</td></tr><tr><td class="mcr-r">0.8859</td><td class="mcr-r">-76.0368</td><td class="mcr-r">-76.2535</td></tr><tr><td class="mcr-r">0.8909</td><td class="mcr-r">-76.0376</td><td class="mcr-r">-76.2544</td></tr><tr><td class="mcr-r">0.8959</td><td class="mcr-r">-76.0383</td><td class="mcr-r">-76.2554</td></tr><tr><td class="mcr-r">0.9009</td><td class="mcr-r">-76.0389</td><td class="mcr-r">-76.2562</td></tr><tr><td class="mcr-r">0.9059</td><td class="mcr-r">-76.0394</td><td class="mcr-r">-76.2569</td></tr><tr><td class="mcr-r">0.9109</td><td class="mcr-r">-76.0399</td><td class="mcr-r">-76.2576</td></tr><tr><td class="mcr-r">0.9159</td><td class="mcr-r">-76.0403</td><td class="mcr-r">-76.2582</td></tr><tr><td class="mcr-r">0.9209</td><td class="mcr-r">-76.0406</td><td class="mcr-r">-76.2588</td></tr><tr><td class="mcr-r">0.9259</td><td class="mcr-r">-76.0408</td><td class="mcr-r">-76.2592</td></tr><tr><td class="mcr-r">0.9309</td><td class="mcr-r">-76.041</td><td class="mcr-r">-76.2596</td></tr><tr><td class="mcr-r">0.9359</td><td class="mcr-r">-76.0412</td><td class="mcr-r">-76.26</td></tr><tr><td class="mcr-r">0.9409</td><td class="mcr-r">-76.0412</td><td class="mcr-r">-76.2603</td></tr><tr><td class="mcr-r">0.9459</td><td class="mcr-r">-76.0412</td><td class="mcr-r">-76.2605</td></tr><tr><td class="mcr-r">0.9509</td><td class="mcr-r">-76.0412</td><td class="mcr-r">-76.2607</td></tr><tr><td class="mcr-r">0.9559</td><td class="mcr-r">-76.0411</td><td class="mcr-r">-76.2608</td></tr><tr><td class="mcr-r">0.9609</td><td class="mcr-r">-76.041</td><td class="mcr-r">-76.2609</td></tr><tr><td class="mcr-r">0.9659</td><td class="mcr-r">-76.0408</td><td class="mcr-r">-76.2609</td></tr><tr><td class="mcr-r">0.9709</td><td class="mcr-r">-76.0405</td><td class="mcr-r">-76.2609</td></tr><tr><td class="mcr-r">0.9759</td><td class="mcr-r">-76.0402</td><td class="mcr-r">-76.2608</td></tr><tr><td class="mcr-r">0.9809</td><td class="mcr-r">-76.0399</td><td class="mcr-r">-76.2607</td></tr><tr><td class="mcr-r">0.9859</td><td class="mcr-r">-76.0395</td><td class="mcr-r">-76.2605</td></tr><tr><td class="mcr-r">0.9909</td><td class="mcr-r">-76.0391</td><td class="mcr-r">-76.2603</td></tr><tr><td class="mcr-r">0.9959</td><td class="mcr-r">-76.0386</td><td class="mcr-r">-76.2601</td></tr><tr><td class="mcr-r">1.0009</td><td class="mcr-r">-76.0381</td><td class="mcr-r">-76.2598</td></tr><tr><td class="mcr-r">1.0059</td><td class="mcr-r">-76.0376</td><td class="mcr-r">-76.2595</td></tr><tr><td class="mcr-r">1.0109
-</td><td class="mcr-r">-76.037</td><td class="mcr-r">-76.2592</td></tr><tr><td class="mcr-r">1.0159</td><td class="mcr-r">-76.0364</td><td class="mcr-r">-76.2588</td></tr><tr><td class="mcr-r">1.0209</td><td class="mcr-r">-76.0358</td><td class="mcr-r">-76.2583</td></tr><tr><td class="mcr-r">1.0259</td><td class="mcr-r">-76.0351</td><td class="mcr-r">-76.2579</td></tr><tr><td class="mcr-r">1.0309</td><td class="mcr-r">-76.0344</td><td class="mcr-r">-76.2574</td></tr><tr><td class="mcr-r">1.0359</td><td class="mcr-r">-76.0336</td><td class="mcr-r">-76.2569</td></tr><tr><td class="mcr-r">1.0409</td><td class="mcr-r">-76.0329</td><td class="mcr-r">-76.2563</td></tr><tr><td class="mcr-r">1.0459</td><td class="mcr-r">-76.0321</td><td class="mcr-r">-76.2558</td></tr><tr><td class="mcr-r">1.0509</td><td class="mcr-r">-76.0312</td><td class="mcr-r">-76.2552</td></tr><tr><td class="mcr-r">1.0559</td><td class="mcr-r">-76.0304</td><td class="mcr-r">-76.2545</td></tr><tr><td class="mcr-r">1.0609</td><td class="mcr-r">-76.0295</td><td class="mcr-r">-76.2539</td></tr><tr><td class="mcr-r">1.0659</td><td class="mcr-r">-76.0286</td><td class="mcr-r">-76.2532</td></tr><tr><td class="mcr-r">1.0709</td><td class="mcr-r">-76.0277</td><td class="mcr-r">-76.2525</td></tr><tr><td class="mcr-r">1.0759</td><td class="mcr-r">-76.0268</td><td class="mcr-r">-76.2518</td></tr><tr><td class="mcr-r">1.0809</td><td class="mcr-r">-76.0258</td><td class="mcr-r">-76.2511</td></tr><tr><td class="mcr-r">1.0859</td><td class="mcr-r">-76.0248</td><td class="mcr-r">-76.2503</td></tr><tr><td class="mcr-r">1.0909</td><td class="mcr-r">-76.0238</td><td class="mcr-r">-76.2495</td></tr><tr><td class="mcr-r">1.0959</td><td class="mcr-r">-76.0228</td><td class="mcr-r">-76.2487</td></tr><tr><td class="mcr-r">1.1009</td><td class="mcr-r">-76.0217</td><td class="mcr-r">-76.2479</td></tr><tr><td class="mcr-r">1.1059</td><td class="mcr-r">-76.0207</td><td class="mcr-r">-76.247</td></tr><tr><td class="mcr-r">1.1109</td><td class="mcr-r">-76.0196</td><td class="mcr-r">-76.2462</td></tr><tr><td class="mcr-r">1.1159</td><td class="mcr-r">-76.0185</td><td class="mcr-r">-76.2453</td></tr><tr><td class="mcr-r">1.1209</td><td class="mcr-r">-76.0174</td><td class="mcr-r">-76.2444</td></tr><tr><td class="mcr-r">1.1259</td><td class="mcr-r">-76.0163</td><td class="mcr-r">-76.2435</td></tr><tr><td class="mcr-r">1.1309</td><td class="mcr-r">-76.0152</td><td class="mcr-r">-76.2426</td></tr><tr><td class="mcr-r">1.1359</td><td class="mcr-r">-76.014</td><td class="mcr-r">-76.2417</td></tr><tr><td class="mcr-r">1.1409</td><td class="mcr-r">-76.0128</td><td class="mcr-r">-76.2407</td></tr><tr><td class="mcr-r">1.1459</td><td class="mcr-r">-76.0117</td><td class="mcr-r">-76.2398</td></tr><tr><td class="mcr-r">1.1509</td><td class="mcr-r">-76.0105</td><td class="mcr-r">-76.2388</td></tr><tr><td class="mcr-r">1.1559</td><td class="mcr-r">-76.0093</td><td class="mcr-r">-76.2378</td></tr><tr><td class="mcr-r">1.1609</td><td class="mcr-r">-76.0081</td><td class="mcr-r">-76.2369</td></tr><tr><td class="mcr-r">1.1659</td><td class="mcr-r">-76.0069</td><td class="mcr-r">-76.2358</td></tr><tr><td class="mcr-r">1.1709</td><td class="mcr-r">-76.0056</td><td class="mcr-r">-76.2348</td></tr><tr><td class="mcr-r">1.1759</td><td class="mcr-r">-76.0044</td><td class="mcr-r">-76.2338</td></tr><tr><td class="mcr-r">1.1809</td><td class="mcr-r">-76.0031</td><td class="mcr-r">-76.2328</td></tr><tr><td class="mcr-r">1.1859</td><td class="mcr-r">-76.0019</td><td class="mcr-r">-76.2318</td></tr><tr><td class="mcr-r">1.1909</td><td class="mcr-r">-76.0006</td><td class="mcr-r">-76.2307</td></tr><tr><td class="mcr-r">1.1959</td><td class="mcr-r">-75.9994</td><td class="mcr-r">-76.2297</td></tr><tr><td class="mcr-r">1.2009</td><td class="mcr-r">-75.9981</td><td class="mcr-r">-76.2286</td></tr><tr><td class="mcr-r">1.2059</td><td class="mcr-r">-75.9968</td><td class="mcr-r">-76.2275</td></tr><tr><td class="mcr-r">1.2109</td><td class="mcr-r">-75.9955</td><td class="mcr-r">-76.2265</td></tr><tr><td class="mcr-r">1.2159</td><td class="mcr-r">-75.9942</td><td class="mcr-r">-76.2254</td></tr><tr><td class="mcr-r">1.2209</td><td class="mcr-r">-75.9929</td><td class="mcr-r">-76.2243</td></tr><tr><td class="mcr-r">1.2259</td><td class="mcr-r">-75.9916</td><td class="mcr-r">-76.2232</td></tr><tr><td class="mcr-r">1.2309</td><td class="mcr-r">-75.9903</td><td class="mcr-r">-76.2221</td></tr><tr><td class="mcr-r">1.2359</td><td class="mcr-r">-75.989</td><td class="mcr-r">-76.221</td></tr><tr><td class="mcr-r">1.2409</td><td class="mcr-r">-75.9877</td><td class="mcr-r">-76.2199</td></tr><tr><td class="mcr-r">1.2459</td><td class="mcr-r">-75.9863</td><td class="mcr-r">-76.2188</td></tr><tr><td class="mcr-r">1.2509</td><td class="mcr-r">-75.985</td><td class="mcr-r">-76.2177</td></tr><tr><td class="mcr-r">1.2559</td><td class="mcr-r">-75.9837</td><td class="mcr-r">-76.2166</td></tr><tr><td class="mcr-r">1.2609</td><td class="mcr-r">-75.9823</td><td class="mcr-r">-76.2155</td></tr><tr><td class="mcr-r">1.2659</td><td class="mcr-r">-75.981</td><td class="mcr-r">-76.2143</td></tr><tr><td class="mcr-r">1.2709</td><td class="mcr-r">-75.9797</td><td class="mcr-r">-76.2132</td></tr><tr><td class="mcr-r">1.2759</td><td class="mcr-r">-75.9783</td><td class="mcr-r">-76.2121</td></tr><tr><td class="mcr-r">1.2809</td><td class="mcr-r">-75.977</td><td class="mcr-r">-76.2109</td></tr><tr><td class="mcr-r">1.2859</td><td class="mcr-r">-75.9756</td><td class="mcr-r">-76.2098</td></tr><tr><td class="mcr-r">1.2909</td><td class="mcr-r">-75.9743</td><td class="mcr-r">-76.2087</td></tr><tr><td class="mcr-r">1.2959</td><td class="mcr-r">-75.9729</td><td class="mcr-r">-76.2075</td></tr><tr><td class="mcr-r">1.3009</td><td class="mcr-r">-75.9716</td><td class="mcr-r">-76.2064</td></tr><tr><td class="mcr-r">1.3059</td><td class="mcr-r">-75.9702</td><td class="mcr-r">-76.2053</td></tr><tr><td class="mcr-r">1.3109</td><td class="mcr-r">-75.9689</td><td class="mcr-r">-76.2041</td></tr><tr><td class="mcr-r">1.3159</td><td class="mcr-r">-75.9675</td><td class="mcr-r">-76.203</td></tr><tr><td class="mcr-r">1.3209</td><td class="mcr-r">-75.9662</td><td class="mcr-r">-76.2018</td></tr><tr><td class="mcr-r">1.3259</td><td class="mcr-r">-75.9648</td><td class="mcr-r">-76.2007</td></tr><tr><td class="mcr-r">1.3309</td><td class="mcr-r">-75.9634</td><td class="mcr-r">-76.1996</td></tr><tr><td class="mcr-r">1.3359</td><td class="mcr-r">-75.9621</td><td class="mcr-r">-76.1984</td></tr><tr><td class="mcr-r">1.3409</td><td class="mcr-r">-75.9607</td><td class="mcr-r">-76.1973</td></tr><tr><td class="mcr-r">1.3459</td><td class="mcr-r">-75.9594</td><td class="mcr-r">-76.1962</td></tr><tr><td class="mcr-r">1.3509</td><td class="mcr-r">-75.958</td><td class="mcr-r">-76.195</td></tr><tr><td class="mcr-r">1.3559</td><td class="mcr-r">-75.9567</td><td class="mcr-r">-76.1939</td></tr><tr><td class="mcr-r">1.3609</td><td class="mcr-r">-75.9553</td><td class="mcr-r">-76.1927</td></tr><tr><td class="mcr-r">1.3659</td><td class="mcr-r">-75.954</td><td class="mcr-r">-76.1916</td></tr><tr><td class="mcr-r">1.3709</td><td class="mcr-r">-75.9526</td><td class="mcr-r">-76.1905</td></tr><tr><td class="mcr-r">1.3759</td><td class="mcr-r">-75.9513</td><td class="mcr-r">-76.1893</td></tr><tr><td class="mcr-r">1.3809</td><td class="mcr-r">-75.9499</td><td class="mcr-r">-76.1882</td></tr><tr><td class="mcr-r">1.3859</td><td class="mcr-r">-75.9486</td><td class="mcr-r">-76.1871</td></tr><tr><td class="mcr-r">1.3909</td><td class="mcr-r">-75.9472</td><td class="mcr-r">-76.1859</td></tr><tr><td class="mcr-r">1.3959</td><td class="mcr-r">-75.9459</td><td class="mcr-r">-76.1848</td></tr><tr><td class="mcr-r">1.4009</td><td class="mcr-r">-75.9446</td><td class="mcr-r">-76.1837</td></tr><tr><td class="mcr-r">1.4059</td><td class="mcr-r">-75.9432</td><td class="mcr-r">-76.1826</td></tr><tr><td class="mcr-r">1.4109</td><td class="mcr-r">-75.9419</td><td class="mcr-r">-76.1814</td></tr><tr><td class="mcr-r">1.4159</td><td class="mcr-r">-75.9406</td><td class="mcr-r">-76.1803</td></tr><tr><td class="mcr-r">1.4209</td>
-<td class="mcr-r">-75.9392</td><td class="mcr-r">-76.1792</td></tr><tr><td class="mcr-r">1.4259</td><td class="mcr-r">-75.9379</td><td class="mcr-r">-76.1781</td></tr><tr><td class="mcr-r">1.4309</td><td class="mcr-r">-75.9366</td><td class="mcr-r">-76.177</td></tr><tr><td class="mcr-r">1.4359</td><td class="mcr-r">-75.9352</td><td class="mcr-r">-76.1759</td></tr><tr><td class="mcr-r">1.4409</td><td class="mcr-r">-75.9339</td><td class="mcr-r">-76.1748</td></tr><tr><td class="mcr-r">1.4459</td><td class="mcr-r">-75.9326</td><td class="mcr-r">-76.1736</td></tr><tr><td class="mcr-r">1.4509</td><td class="mcr-r">-75.9313</td><td class="mcr-r">-76.1726</td></tr><tr><td class="mcr-r">1.4559</td><td class="mcr-r">-75.93</td><td class="mcr-r">-76.1714</td></tr><tr><td class="mcr-r">1.4609</td><td class="mcr-r">-75.9287</td><td class="mcr-r">-76.1704</td></tr><tr><td class="mcr-r">1.4659</td><td class="mcr-r">-75.9274</td><td class="mcr-r">-76.1693</td></tr><tr><td class="mcr-r">1.4709</td><td class="mcr-r">-75.9261</td><td class="mcr-r">-76.1682</td></tr><tr><td class="mcr-r">1.4759</td><td class="mcr-r">-75.9248</td><td class="mcr-r">-76.1671</td></tr><tr><td class="mcr-r">1.4809</td><td class="mcr-r">-75.9235</td><td class="mcr-r">-76.166</td></tr><tr><td class="mcr-r">1.4859</td><td class="mcr-r">-75.9222</td><td class="mcr-r">-76.1649</td></tr><tr><td class="mcr-r">1.4909</td><td class="mcr-r">-75.9209</td><td class="mcr-r">-76.1638</td></tr><tr><td class="mcr-r">1.4959</td><td class="mcr-r">-75.9196</td><td class="mcr-r">-76.1628</td></tr><tr><td class="mcr-r">1.5009</td><td class="mcr-r">-75.9183</td><td class="mcr-r">-76.1617</td></tr><tr><td class="mcr-r">1.5059</td><td class="mcr-r">-75.917</td><td class="mcr-r">-76.1607</td></tr><tr><td class="mcr-r">1.5109</td><td class="mcr-r">-75.9158</td><td class="mcr-r">-76.1596</td></tr><tr><td class="mcr-r">1.5159</td><td class="mcr-r">-75.9145</td><td class="mcr-r">-76.1585</td></tr><tr><td class="mcr-r">1.5209</td><td class="mcr-r">-75.9132</td><td class="mcr-r">-76.1575</td></tr><tr><td class="mcr-r">1.5259</td><td class="mcr-r">-75.912</td><td class="mcr-r">-76.1564</td></tr><tr><td class="mcr-r">1.5309</td><td class="mcr-r">-75.9107</td><td class="mcr-r">-76.1554</td></tr><tr><td class="mcr-r">1.5359</td><td class="mcr-r">-75.9094</td><td class="mcr-r">-76.1543</td></tr><tr><td class="mcr-r">1.5409</td><td class="mcr-r">-75.9082</td><td class="mcr-r">-76.1533</td></tr><tr><td class="mcr-r">1.5459</td><td class="mcr-r">-75.9069</td><td class="mcr-r">-76.1523</td></tr><tr><td class="mcr-r">1.5509</td><td class="mcr-r">-75.9057</td><td class="mcr-r">-76.1512</td></tr><tr><td class="mcr-r">1.5559</td><td class="mcr-r">-75.9044</td><td class="mcr-r">-76.1502</td></tr><tr><td class="mcr-r">1.5609</td><td class="mcr-r">-75.9032</td><td class="mcr-r">-76.1492</td></tr><tr><td class="mcr-r">1.5659</td><td class="mcr-r">-75.902</td><td class="mcr-r">-76.1482</td></tr><tr><td class="mcr-r">1.5709</td><td class="mcr-r">-75.9007</td><td class="mcr-r">-76.1472</td></tr><tr><td class="mcr-r">1.5759</td><td class="mcr-r">-75.8995</td><td class="mcr-r">-76.1462</td></tr><tr><td class="mcr-r">1.5809</td><td class="mcr-r">-75.8983</td><td class="mcr-r">-76.1452</td></tr><tr><td class="mcr-r">1.5859</td><td class="mcr-r">-75.8971</td><td class="mcr-r">-76.1442</td></tr><tr><td class="mcr-r">1.5909</td><td class="mcr-r">-75.8959</td><td class="mcr-r">-76.1432</td></tr><tr><td class="mcr-r">1.5959</td><td class="mcr-r">-75.8946</td><td class="mcr-r">-76.1422</td></tr><tr><td class="mcr-r">1.6009</td><td class="mcr-r">-75.8934</td><td class="mcr-r">-76.1412</td></tr><tr><td class="mcr-r">1.6059</td><td class="mcr-r">-75.8922</td><td class="mcr-r">-76.1402</td></tr><tr><td class="mcr-r">1.6109</td><td class="mcr-r">-75.891</td><td class="mcr-r">-76.1392</td></tr><tr><td class="mcr-r">1.6159</td><td class="mcr-r">-75.8898</td><td class="mcr-r">-76.1382</td></tr><tr><td class="mcr-r">1.6209</td><td class="mcr-r">-75.8887</td><td class="mcr-r">-76.1373</td></tr><tr><td class="mcr-r">1.6259</td><td class="mcr-r">-75.8875</td><td class="mcr-r">-76.1363</td></tr><tr><td class="mcr-r">1.6309</td><td class="mcr-r">-75.8863</td><td class="mcr-r">-76.1354</td></tr><tr><td class="mcr-r">1.6359</td><td class="mcr-r">-75.8851</td><td class="mcr-r">-76.1344</td></tr><tr><td class="mcr-r">1.6409</td><td class="mcr-r">-75.8839</td><td class="mcr-r">-76.1335</td></tr><tr><td class="mcr-r">1.6459</td><td class="mcr-r">-75.8828</td><td class="mcr-r">-76.1325</td></tr><tr><td class="mcr-r">1.6509</td><td class="mcr-r">-75.8816</td><td class="mcr-r">-76.1316</td></tr><tr><td class="mcr-r">1.6559</td><td class="mcr-r">-75.8804</td><td class="mcr-r">-76.1306</td></tr><tr><td class="mcr-r">1.6609</td><td class="mcr-r">-75.8793</td><td class="mcr-r">-76.1297</td></tr><tr><td class="mcr-r">1.6659</td><td class="mcr-r">-75.8781</td><td class="mcr-r">-76.1288</td></tr><tr><td class="mcr-r">1.6709</td><td class="mcr-r">-75.877</td><td class="mcr-r">-76.1279</td></tr><tr><td class="mcr-r">1.6759</td><td class="mcr-r">-75.8758</td><td class="mcr-r">-76.1269</td></tr><tr><td class="mcr-r">1.6809</td><td class="mcr-r">-75.8747</td><td class="mcr-r">-76.126</td></tr><tr><td class="mcr-r">1.6859</td><td class="mcr-r">-75.8736</td><td class="mcr-r">-76.1251</td></tr><tr><td class="mcr-r">1.6909</td><td class="mcr-r">-75.8725</td><td class="mcr-r">-76.1242</td></tr><tr><td class="mcr-r">1.6959</td><td class="mcr-r">-75.8713</td><td class="mcr-r">-76.1233</td></tr><tr><td class="mcr-r">1.7009</td><td class="mcr-r">-75.8702</td><td class="mcr-r">-76.1224</td></tr><tr><td class="mcr-r">1.7059</td><td class="mcr-r">-75.8691</td><td class="mcr-r">-76.1215</td></tr><tr><td class="mcr-r">1.7109</td><td class="mcr-r">-75.868</td><td class="mcr-r">-76.1207</td></tr><tr><td class="mcr-r">1.7159</td><td class="mcr-r">-75.8669</td><td class="mcr-r">-76.1198</td></tr><tr><td class="mcr-r">1.7209</td><td class="mcr-r">-75.8658</td><td class="mcr-r">-76.1189</td></tr><tr><td class="mcr-r">1.7259</td><td class="mcr-r">-75.8647</td><td class="mcr-r">-76.118</td></tr><tr><td class="mcr-r">1.7309</td><td class="mcr-r">-75.8636</td><td class="mcr-r">-76.1172</td></tr><tr><td class="mcr-r">1.7359</td><td class="mcr-r">-75.8625</td><td class="mcr-r">-76.1163</td></tr><tr><td class="mcr-r">1.7409</td><td class="mcr-r">-75.8614</td><td class="mcr-r">-76.1155</td></tr><tr><td class="mcr-r">1.7459</td><td class="mcr-r">-75.8603</td><td class="mcr-r">-76.1146</td></tr><tr><td class="mcr-r">1.7509</td><td class="mcr-r">-75.8592</td><td class="mcr-r">-76.1138</td></tr><tr><td class="mcr-r">1.7559</td><td class="mcr-r">-75.8582</td><td class="mcr-r">-76.1129</td></tr><tr><td class="mcr-r">1.7609</td><td class="mcr-r">-75.8571</td><td class="mcr-r">-76.1121</td></tr><tr><td class="mcr-r">1.7659</td><td class="mcr-r">-75.856</td><td class="mcr-r">-76.1113</td></tr><tr><td class="mcr-r">1.7709</td><td class="mcr-r">-75.855</td><td class="mcr-r">-76.1104</td></tr><tr><td class="mcr-r">1.7759</td><td class="mcr-r">-75.8539</td><td class="mcr-r">-76.1096</td></tr><tr><td class="mcr-r">1.7809</td><td class="mcr-r">-75.8529</td><td class="mcr-r">-76.1088</td></tr><tr><td class="mcr-r">1.7859</td><td class="mcr-r">-75.8518</td><td class="mcr-r">-76.108</td></tr><tr><td class="mcr-r">1.7909</td><td class="mcr-r">-75.8508</td><td class="mcr-r">-76.1072</td></tr><tr><td class="mcr-r">1.7959</td><td class="mcr-r">-75.8497</td><td class="mcr-r">-76.1064</td></tr><tr><td class="mcr-r">1.8009</td><td class="mcr-r">-75.8487</td><td class="mcr-r">-76.1056</td></tr><tr><td class="mcr-r">1.8059</td><td class="mcr-r">-75.8477</td><td class="mcr-r">-76.1048</td></tr><tr><td class="mcr-r">1.8109</td><td class="mcr-r">-75.8466</td><td class="mcr-r">-76.104</td></tr><tr><td class="mcr-r">1.8159</td><td class="mcr-r">-75.8456</td><td class="mcr-r">-76.1032</td></tr></tbody></table></div></div></details></div><script id="mcutils-x3dom-js">
+</figure><details open="true" id="mcr-parsed_calculation" class="mcr-section"><summary><span class="mcr-h mcr-h1">Parsed calculation</span></summary><div class="mcr-body"><dl class="mcr-fields"><dt>route</dt><dd>{'MP2/aug-cc-pvdz': [], 'density': ['current'], 'Scan': []}</dd><dt>scan points</dt><dd>251</dd><dt>SCF minimum angstrom</dt><dd>0.9459</dd><dt>MP2 minimum angstrom</dt><dd>0.9659</dd></dl></div></details><details open="true" id="mcr-original_scan_records" class="mcr-section"><summary><span class="mcr-h mcr-h1">Original scan records</span></summary><div class="mcr-body"><div class="mcr-table-wrap"><table class="mcr-table"><thead><tr><th class="mcr-r">O H angstrom</th><th class="mcr-r">SCF hartree</th><th class="mcr-r">MP2 hartree</th></tr></thead><tbody><tr><td class="mcr-r">0.5659</td><td class="mcr-r">-75.5899</td><td class="mcr-r">-75.7917</td></tr><tr><td class="mcr-r">0.5709</td><td class="mcr-r">-75.609</td><td class="mcr-r">-75.8111</td></tr><tr><td class="mcr-r">0.5759</td><td class="mcr-r">-75.6274</td><td class="mcr-r">-75.8297</td></tr><tr><td class="mcr-r">0.5809</td><td class="mcr-r">-75.6452</td><td class="mcr-r">-75.8477</td></tr><tr><td class="mcr-r">0.5859</td><td class="mcr-r">-75.6622</td><td class="mcr-r">-75.8651</td></tr><tr><td class="mcr-r">0.5909</td><td class="mcr-r">-75.6787</td><td class="mcr-r">-75.8818</td></tr><tr><td class="mcr-r">0.5959</td><td class="mcr-r">-75.6945</td><td class="mcr-r">-75.8979</td></tr><tr><td class="mcr-r">0.6009</td><td class="mcr-r">-75.7097</td><td class="mcr-r">-75.9134</td></tr><tr><td class="mcr-r">0.6059</td><td class="mcr-r">-75.7244</td><td class="mcr-r">-75.9283</td></tr><tr><td class="mcr-r">0.6109</td><td class="mcr-r">-75.7386</td><td class="mcr-r">-75.9427</td></tr><tr><td class="mcr-r">0.6159</td><td class="mcr-r">-75.7522</td><td class="mcr-r">-75.9565</td></tr><tr><td class="mcr-r">0.6209</td><td class="mcr-r">-75.7653</td><td class="mcr-r">-75.9699</td></tr><tr><td class="mcr-r">0.6259</td><td class="mcr-r">-75.7779</td><td class="mcr-r">-75.9828</td></tr><tr><td class="mcr-r">0.6309</td><td class="mcr-r">-75.79</td><td class="mcr-r">-75.9951</td></tr><tr><td class="mcr-r">0.6359</td><td class="mcr-r">-75.8017</td><td class="mcr-r">-76.0071</td></tr><tr><td class="mcr-r">0.6409</td><td class="mcr-r">-75.8129</td><td class="mcr-r">-76.0185</td></tr><tr><td class="mcr-r">0.6459</td><td class="mcr-r">-75.8237</td><td class="mcr-r">-76.0296</td></tr><tr><td class="mcr-r">0.6509</td><td class="mcr-r">-75.8341</td><td class="mcr-r">-76.0402</td></tr><tr><td class="mcr-r">0.6559</td><td class="mcr-r">-75.8441</td><td class="mcr-r">-76.0504</td></tr><tr><td class="mcr-r">0.6609</td><td class="mcr-r">-75.8537</td><td class="mcr-r">-76.0603</td></tr><tr><td class="mcr-r">0.6659</td><td class="mcr-r">-75.8629</td><td class="mcr-r">-76.0697</td></tr><tr><td class="mcr-r">0.6709</td><td class="mcr-r">-75.8718</td><td class="mcr-r">-76.0789</td></tr><tr><td class="mcr-r">0.6759</td><td class="mcr-r">-75.8803</td><td class="mcr-r">-76.0876</td></tr><tr><td class="mcr-r">0.6809</td><td class="mcr-r">-75.8885</td><td class="mcr-r">-76.096</td></tr><tr><td class="mcr-r">0.6859</td><td class="mcr-r">-75.8963</td><td class="mcr-r">-76.1041</td></tr><tr><td class="mcr-r">0.6909</td><td class="mcr-r">-75.9039</td><td class="mcr-r">-76.1119</td></tr><tr><td class="mcr-r">0.6959</td><td class="mcr-r">-75.9111</td><td class="mcr-r">-76.1194</td></tr><tr><td class="mcr-r">0.7009</td><td class="mcr-r">-75.9181</td><td class="mcr-r">-76.1266</td></tr><tr><td class="mcr-r">0.7059</td><td class="mcr-r">-75.9248</td><td class="mcr-r">-76.1335</td></tr><tr><td class="mcr-r">0.7109</td><td class="mcr-r">-75.9312</td><td class="mcr-r">-76.1401</td></tr><tr><td class="mcr-r">0.7159</td><td class="mcr-r">-75.9373</td><td class="mcr-r">-76.1465</td></tr><tr><td class="mcr-r">0.7209</td><td class="mcr-r">-75.9432</td><td class="mcr-r">-76.1526</td></tr><tr><td class="mcr-r">0.7259</td><td class="mcr-r">-75.9488</td><td class="mcr-r">-76.1584</td></tr><tr><td class="mcr-r">0.7309</td><td class="mcr-r">-75.9542</td><td class="mcr-r">-76.1641</td></tr><tr><td class="mcr-r">0.7359</td><td class="mcr-r">-75.9594</td><td class="mcr-r">-76.1694</td></tr><tr><td class="mcr-r">0.7409</td><td class="mcr-r">-75.9643</td><td class="mcr-r">-76.1746</td></tr><tr><td class="mcr-r">0.7459</td><td class="mcr-r">-75.969</td><td class="mcr-r">-76.1796</td></tr><tr><td class="mcr-r">0.7509</td><td class="mcr-r">-75.9736</td><td class="mcr-r">-76.1843</td></tr><tr><td class="mcr-r">0.7559</td><td class="mcr-r">-75.9779</td><td class="mcr-r">-76.1888</td></tr><tr><td class="mcr-r">0.7609</td><td class="mcr-r">-75.982</td><td class="mcr-r">-76.1932</td></tr><tr><td class="mcr-r">0.7659</td><td class="mcr-r">-75.9859</td><td class="mcr-r">-76.1973</td></tr><tr><td class="mcr-r">0.7709</td><td class="mcr-r">-75.9896</td><td class="mcr-r">-76.2013</td></tr><tr><td class="mcr-r">0.7759</td><td class="mcr-r">-75.9932</td><td class="mcr-r">-76.205</td></tr><tr><td class="mcr-r">0.7809</td><td class="mcr-r">-75.9966</td><td class="mcr-r">-76.2087</td></tr><tr><td class="mcr-r">0.7859</td><td class="mcr-r">-75.9998</td><td class="mcr-r">-76.2121</td></tr><tr><td class="mcr-r">0.7909</td><td class="mcr-r">-76.0029</td><td class="mcr-r">-76.2154</td></tr><tr><td class="mcr-r">0.7959</td><td class="mcr-r">-76.0058</td><td class="mcr-r">-76.2185</td></tr><tr><td class="mcr-r">0.8009</td><td class="mcr-r">-76.0086</td><td class="mcr-r">-76.2215</td></tr><tr><td class="mcr-r">0.8059</td><td class="mcr-r">-76.0112</td><td class="mcr-r">-76.2244</td></tr><tr><td class="mcr-r">0.8109</td><td class="mcr-r">-76.0137</td><td class="mcr-r">-76.2271</td></tr><tr><td class="mcr-r">0.8159</td><td class="mcr-r">-76.0161</td><td class="mcr-r">-76.2296</td></tr><tr><td class="mcr-r">0.8209</td><td class="mcr-r">-76.0183</td><td class="mcr-r">-76.2321</td></tr><tr><td class="mcr-r">0.8259</td><td class="mcr-r">-76.0203</td><td class="mcr-r">-76.2344</td></tr><tr><td class="mcr-r">0.8309</td><td class="mcr-r">-76.0223</td><td class="mcr-r">-76.2365</td></tr><tr><td class="mcr-r">0.8359</td><td class="mcr-r">-76.0242</td><td class="mcr-r">-76.2386</td></tr><tr><td class="mcr-r">0.8409</td><td class="mcr-r">-76.0259</td><td class="mcr-r">-76.2405</td></tr><tr><td class="mcr-r">0.8459</td><td class="mcr-r">-76.0275</td><td class="mcr-r">-76.2424</td></tr><tr><td class="mcr-r">0.8509</td><td class="mcr-r">-76.029</td><td class="mcr-r">-76.2441</td></tr><tr><td class="mcr-r">0.8559</td><td class="mcr-r">-76.0304</td><td class="mcr-r">-76.2457</td></tr><tr><td class="mcr-r">0.8609</td><td class="mcr-r">-76.0317</td><td class="mcr-r">-76.2473</td></tr><tr><td class="mcr-r">0.8659</td><td class="mcr-r">-76.0329</td><td class="mcr-r">-76.2487</td></tr><tr><td class="mcr-r">0.8709</td><td class="mcr-r">-76.034</td><td class="mcr-r">-76.25</td></tr><tr><td class="mcr-r">0.8759</td><td class="mcr-r">-76.0351</td><td class="mcr-r">-76.2512</td></tr><tr><td class="mcr-r">0.8809</td><td class="mcr-r">-76.036</td><td class="mcr-r">-76.2524</td></tr><tr><td class="mcr-r">0.8859</td><td class="mcr-r">-76.0368</td><td class="mcr-r">-76.2535</td></tr><tr><td class="mcr-r">0.8909</td><td class="mcr-r">-76.0376</td><td class="mcr-r">-76.2544</td></tr><tr><td class="mcr-r">0.8959</td><td class="mcr-r">-76.0383</td><td class="mcr-r">-76.2554</td></tr><tr><td class="mcr-r">0.9009</td><td class="mcr-r">-76.0389</td><td class="mcr-r">-76.2562</td></tr><tr><td class="mcr-r">0.9059</td><td class="mcr-r">-76.0394</td><td class="mcr-r">-76.2569</td></tr><tr><td class="mcr-r">0.9109</td><td class="mcr-r">-76.0399</td><td class="mcr-r">-76.2576</td></tr><tr><td class="mcr-r">0.9159</td><td class="mcr-r">-76.0403</td><td class="mcr-r">-76.2582</td></tr><tr><td class="mcr-r">0.9209</td><td class="mcr-r">-76.0406</td><td class="mcr-r"
+>-76.2588</td></tr><tr><td class="mcr-r">0.9259</td><td class="mcr-r">-76.0408</td><td class="mcr-r">-76.2592</td></tr><tr><td class="mcr-r">0.9309</td><td class="mcr-r">-76.041</td><td class="mcr-r">-76.2596</td></tr><tr><td class="mcr-r">0.9359</td><td class="mcr-r">-76.0412</td><td class="mcr-r">-76.26</td></tr><tr><td class="mcr-r">0.9409</td><td class="mcr-r">-76.0412</td><td class="mcr-r">-76.2603</td></tr><tr><td class="mcr-r">0.9459</td><td class="mcr-r">-76.0412</td><td class="mcr-r">-76.2605</td></tr><tr><td class="mcr-r">0.9509</td><td class="mcr-r">-76.0412</td><td class="mcr-r">-76.2607</td></tr><tr><td class="mcr-r">0.9559</td><td class="mcr-r">-76.0411</td><td class="mcr-r">-76.2608</td></tr><tr><td class="mcr-r">0.9609</td><td class="mcr-r">-76.041</td><td class="mcr-r">-76.2609</td></tr><tr><td class="mcr-r">0.9659</td><td class="mcr-r">-76.0408</td><td class="mcr-r">-76.2609</td></tr><tr><td class="mcr-r">0.9709</td><td class="mcr-r">-76.0405</td><td class="mcr-r">-76.2609</td></tr><tr><td class="mcr-r">0.9759</td><td class="mcr-r">-76.0402</td><td class="mcr-r">-76.2608</td></tr><tr><td class="mcr-r">0.9809</td><td class="mcr-r">-76.0399</td><td class="mcr-r">-76.2607</td></tr><tr><td class="mcr-r">0.9859</td><td class="mcr-r">-76.0395</td><td class="mcr-r">-76.2605</td></tr><tr><td class="mcr-r">0.9909</td><td class="mcr-r">-76.0391</td><td class="mcr-r">-76.2603</td></tr><tr><td class="mcr-r">0.9959</td><td class="mcr-r">-76.0386</td><td class="mcr-r">-76.2601</td></tr><tr><td class="mcr-r">1.0009</td><td class="mcr-r">-76.0381</td><td class="mcr-r">-76.2598</td></tr><tr><td class="mcr-r">1.0059</td><td class="mcr-r">-76.0376</td><td class="mcr-r">-76.2595</td></tr><tr><td class="mcr-r">1.0109</td><td class="mcr-r">-76.037</td><td class="mcr-r">-76.2592</td></tr><tr><td class="mcr-r">1.0159</td><td class="mcr-r">-76.0364</td><td class="mcr-r">-76.2588</td></tr><tr><td class="mcr-r">1.0209</td><td class="mcr-r">-76.0358</td><td class="mcr-r">-76.2583</td></tr><tr><td class="mcr-r">1.0259</td><td class="mcr-r">-76.0351</td><td class="mcr-r">-76.2579</td></tr><tr><td class="mcr-r">1.0309</td><td class="mcr-r">-76.0344</td><td class="mcr-r">-76.2574</td></tr><tr><td class="mcr-r">1.0359</td><td class="mcr-r">-76.0336</td><td class="mcr-r">-76.2569</td></tr><tr><td class="mcr-r">1.0409</td><td class="mcr-r">-76.0329</td><td class="mcr-r">-76.2563</td></tr><tr><td class="mcr-r">1.0459</td><td class="mcr-r">-76.0321</td><td class="mcr-r">-76.2558</td></tr><tr><td class="mcr-r">1.0509</td><td class="mcr-r">-76.0312</td><td class="mcr-r">-76.2552</td></tr><tr><td class="mcr-r">1.0559</td><td class="mcr-r">-76.0304</td><td class="mcr-r">-76.2545</td></tr><tr><td class="mcr-r">1.0609</td><td class="mcr-r">-76.0295</td><td class="mcr-r">-76.2539</td></tr><tr><td class="mcr-r">1.0659</td><td class="mcr-r">-76.0286</td><td class="mcr-r">-76.2532</td></tr><tr><td class="mcr-r">1.0709</td><td class="mcr-r">-76.0277</td><td class="mcr-r">-76.2525</td></tr><tr><td class="mcr-r">1.0759</td><td class="mcr-r">-76.0268</td><td class="mcr-r">-76.2518</td></tr><tr><td class="mcr-r">1.0809</td><td class="mcr-r">-76.0258</td><td class="mcr-r">-76.2511</td></tr><tr><td class="mcr-r">1.0859</td><td class="mcr-r">-76.0248</td><td class="mcr-r">-76.2503</td></tr><tr><td class="mcr-r">1.0909</td><td class="mcr-r">-76.0238</td><td class="mcr-r">-76.2495</td></tr><tr><td class="mcr-r">1.0959</td><td class="mcr-r">-76.0228</td><td class="mcr-r">-76.2487</td></tr><tr><td class="mcr-r">1.1009</td><td class="mcr-r">-76.0217</td><td class="mcr-r">-76.2479</td></tr><tr><td class="mcr-r">1.1059</td><td class="mcr-r">-76.0207</td><td class="mcr-r">-76.247</td></tr><tr><td class="mcr-r">1.1109</td><td class="mcr-r">-76.0196</td><td class="mcr-r">-76.2462</td></tr><tr><td class="mcr-r">1.1159</td><td class="mcr-r">-76.0185</td><td class="mcr-r">-76.2453</td></tr><tr><td class="mcr-r">1.1209</td><td class="mcr-r">-76.0174</td><td class="mcr-r">-76.2444</td></tr><tr><td class="mcr-r">1.1259</td><td class="mcr-r">-76.0163</td><td class="mcr-r">-76.2435</td></tr><tr><td class="mcr-r">1.1309</td><td class="mcr-r">-76.0152</td><td class="mcr-r">-76.2426</td></tr><tr><td class="mcr-r">1.1359</td><td class="mcr-r">-76.014</td><td class="mcr-r">-76.2417</td></tr><tr><td class="mcr-r">1.1409</td><td class="mcr-r">-76.0128</td><td class="mcr-r">-76.2407</td></tr><tr><td class="mcr-r">1.1459</td><td class="mcr-r">-76.0117</td><td class="mcr-r">-76.2398</td></tr><tr><td class="mcr-r">1.1509</td><td class="mcr-r">-76.0105</td><td class="mcr-r">-76.2388</td></tr><tr><td class="mcr-r">1.1559</td><td class="mcr-r">-76.0093</td><td class="mcr-r">-76.2378</td></tr><tr><td class="mcr-r">1.1609</td><td class="mcr-r">-76.0081</td><td class="mcr-r">-76.2369</td></tr><tr><td class="mcr-r">1.1659</td><td class="mcr-r">-76.0069</td><td class="mcr-r">-76.2358</td></tr><tr><td class="mcr-r">1.1709</td><td class="mcr-r">-76.0056</td><td class="mcr-r">-76.2348</td></tr><tr><td class="mcr-r">1.1759</td><td class="mcr-r">-76.0044</td><td class="mcr-r">-76.2338</td></tr><tr><td class="mcr-r">1.1809</td><td class="mcr-r">-76.0031</td><td class="mcr-r">-76.2328</td></tr><tr><td class="mcr-r">1.1859</td><td class="mcr-r">-76.0019</td><td class="mcr-r">-76.2318</td></tr><tr><td class="mcr-r">1.1909</td><td class="mcr-r">-76.0006</td><td class="mcr-r">-76.2307</td></tr><tr><td class="mcr-r">1.1959</td><td class="mcr-r">-75.9994</td><td class="mcr-r">-76.2297</td></tr><tr><td class="mcr-r">1.2009</td><td class="mcr-r">-75.9981</td><td class="mcr-r">-76.2286</td></tr><tr><td class="mcr-r">1.2059</td><td class="mcr-r">-75.9968</td><td class="mcr-r">-76.2275</td></tr><tr><td class="mcr-r">1.2109</td><td class="mcr-r">-75.9955</td><td class="mcr-r">-76.2265</td></tr><tr><td class="mcr-r">1.2159</td><td class="mcr-r">-75.9942</td><td class="mcr-r">-76.2254</td></tr><tr><td class="mcr-r">1.2209</td><td class="mcr-r">-75.9929</td><td class="mcr-r">-76.2243</td></tr><tr><td class="mcr-r">1.2259</td><td class="mcr-r">-75.9916</td><td class="mcr-r">-76.2232</td></tr><tr><td class="mcr-r">1.2309</td><td class="mcr-r">-75.9903</td><td class="mcr-r">-76.2221</td></tr><tr><td class="mcr-r">1.2359</td><td class="mcr-r">-75.989</td><td class="mcr-r">-76.221</td></tr><tr><td class="mcr-r">1.2409</td><td class="mcr-r">-75.9877</td><td class="mcr-r">-76.2199</td></tr><tr><td class="mcr-r">1.2459</td><td class="mcr-r">-75.9863</td><td class="mcr-r">-76.2188</td></tr><tr><td class="mcr-r">1.2509</td><td class="mcr-r">-75.985</td><td class="mcr-r">-76.2177</td></tr><tr><td class="mcr-r">1.2559</td><td class="mcr-r">-75.9837</td><td class="mcr-r">-76.2166</td></tr><tr><td class="mcr-r">1.2609</td><td class="mcr-r">-75.9823</td><td class="mcr-r">-76.2155</td></tr><tr><td class="mcr-r">1.2659</td><td class="mcr-r">-75.981</td><td class="mcr-r">-76.2143</td></tr><tr><td class="mcr-r">1.2709</td><td class="mcr-r">-75.9797</td><td class="mcr-r">-76.2132</td></tr><tr><td class="mcr-r">1.2759</td><td class="mcr-r">-75.9783</td><td class="mcr-r">-76.2121</td></tr><tr><td class="mcr-r">1.2809</td><td class="mcr-r">-75.977</td><td class="mcr-r">-76.2109</td></tr><tr><td class="mcr-r">1.2859</td><td class="mcr-r">-75.9756</td><td class="mcr-r">-76.2098</td></tr><tr><td class="mcr-r">1.2909</td><td class="mcr-r">-75.9743</td><td class="mcr-r">-76.2087</td></tr><tr><td class="mcr-r">1.2959</td><td class="mcr-r">-75.9729</td><td class="mcr-r">-76.2075</td></tr><tr><td class="mcr-r">1.3009</td><td class="mcr-r">-75.9716</td><td class="mcr-r">-76.2064</td></tr><tr><td class="mcr-r">1.3059</td><td class="mcr-r">-75.9702</td><td class="mcr-r">-76.2053</td></tr><tr><td class="mcr-r">1.3109</td><td class="mcr-r">-75.9689</td><td class="mcr-r">-76.2041</td></tr><tr><td class="mcr-r">1.3159</td><td class="mcr-r">-75.9675</td><td class="mcr-r">-76.203</td></tr><tr><td class="mcr-r">1.3209</td><td class="mcr-r">-75.9662</td><td class="mcr-r">-76.2018</td></tr><tr><td class="mcr-r">1.3259</td><td class="mcr-r">-75.9648</td><td class="mcr-r">-76.2007</td></tr><tr><td class="mcr-r">1.3309</td><td class="mcr-r">-75.9634</td><td class="mcr-r">-76.1996
+</td></tr><tr><td class="mcr-r">1.3359</td><td class="mcr-r">-75.9621</td><td class="mcr-r">-76.1984</td></tr><tr><td class="mcr-r">1.3409</td><td class="mcr-r">-75.9607</td><td class="mcr-r">-76.1973</td></tr><tr><td class="mcr-r">1.3459</td><td class="mcr-r">-75.9594</td><td class="mcr-r">-76.1962</td></tr><tr><td class="mcr-r">1.3509</td><td class="mcr-r">-75.958</td><td class="mcr-r">-76.195</td></tr><tr><td class="mcr-r">1.3559</td><td class="mcr-r">-75.9567</td><td class="mcr-r">-76.1939</td></tr><tr><td class="mcr-r">1.3609</td><td class="mcr-r">-75.9553</td><td class="mcr-r">-76.1927</td></tr><tr><td class="mcr-r">1.3659</td><td class="mcr-r">-75.954</td><td class="mcr-r">-76.1916</td></tr><tr><td class="mcr-r">1.3709</td><td class="mcr-r">-75.9526</td><td class="mcr-r">-76.1905</td></tr><tr><td class="mcr-r">1.3759</td><td class="mcr-r">-75.9513</td><td class="mcr-r">-76.1893</td></tr><tr><td class="mcr-r">1.3809</td><td class="mcr-r">-75.9499</td><td class="mcr-r">-76.1882</td></tr><tr><td class="mcr-r">1.3859</td><td class="mcr-r">-75.9486</td><td class="mcr-r">-76.1871</td></tr><tr><td class="mcr-r">1.3909</td><td class="mcr-r">-75.9472</td><td class="mcr-r">-76.1859</td></tr><tr><td class="mcr-r">1.3959</td><td class="mcr-r">-75.9459</td><td class="mcr-r">-76.1848</td></tr><tr><td class="mcr-r">1.4009</td><td class="mcr-r">-75.9446</td><td class="mcr-r">-76.1837</td></tr><tr><td class="mcr-r">1.4059</td><td class="mcr-r">-75.9432</td><td class="mcr-r">-76.1826</td></tr><tr><td class="mcr-r">1.4109</td><td class="mcr-r">-75.9419</td><td class="mcr-r">-76.1814</td></tr><tr><td class="mcr-r">1.4159</td><td class="mcr-r">-75.9406</td><td class="mcr-r">-76.1803</td></tr><tr><td class="mcr-r">1.4209</td><td class="mcr-r">-75.9392</td><td class="mcr-r">-76.1792</td></tr><tr><td class="mcr-r">1.4259</td><td class="mcr-r">-75.9379</td><td class="mcr-r">-76.1781</td></tr><tr><td class="mcr-r">1.4309</td><td class="mcr-r">-75.9366</td><td class="mcr-r">-76.177</td></tr><tr><td class="mcr-r">1.4359</td><td class="mcr-r">-75.9352</td><td class="mcr-r">-76.1759</td></tr><tr><td class="mcr-r">1.4409</td><td class="mcr-r">-75.9339</td><td class="mcr-r">-76.1748</td></tr><tr><td class="mcr-r">1.4459</td><td class="mcr-r">-75.9326</td><td class="mcr-r">-76.1736</td></tr><tr><td class="mcr-r">1.4509</td><td class="mcr-r">-75.9313</td><td class="mcr-r">-76.1726</td></tr><tr><td class="mcr-r">1.4559</td><td class="mcr-r">-75.93</td><td class="mcr-r">-76.1714</td></tr><tr><td class="mcr-r">1.4609</td><td class="mcr-r">-75.9287</td><td class="mcr-r">-76.1704</td></tr><tr><td class="mcr-r">1.4659</td><td class="mcr-r">-75.9274</td><td class="mcr-r">-76.1693</td></tr><tr><td class="mcr-r">1.4709</td><td class="mcr-r">-75.9261</td><td class="mcr-r">-76.1682</td></tr><tr><td class="mcr-r">1.4759</td><td class="mcr-r">-75.9248</td><td class="mcr-r">-76.1671</td></tr><tr><td class="mcr-r">1.4809</td><td class="mcr-r">-75.9235</td><td class="mcr-r">-76.166</td></tr><tr><td class="mcr-r">1.4859</td><td class="mcr-r">-75.9222</td><td class="mcr-r">-76.1649</td></tr><tr><td class="mcr-r">1.4909</td><td class="mcr-r">-75.9209</td><td class="mcr-r">-76.1638</td></tr><tr><td class="mcr-r">1.4959</td><td class="mcr-r">-75.9196</td><td class="mcr-r">-76.1628</td></tr><tr><td class="mcr-r">1.5009</td><td class="mcr-r">-75.9183</td><td class="mcr-r">-76.1617</td></tr><tr><td class="mcr-r">1.5059</td><td class="mcr-r">-75.917</td><td class="mcr-r">-76.1607</td></tr><tr><td class="mcr-r">1.5109</td><td class="mcr-r">-75.9158</td><td class="mcr-r">-76.1596</td></tr><tr><td class="mcr-r">1.5159</td><td class="mcr-r">-75.9145</td><td class="mcr-r">-76.1585</td></tr><tr><td class="mcr-r">1.5209</td><td class="mcr-r">-75.9132</td><td class="mcr-r">-76.1575</td></tr><tr><td class="mcr-r">1.5259</td><td class="mcr-r">-75.912</td><td class="mcr-r">-76.1564</td></tr><tr><td class="mcr-r">1.5309</td><td class="mcr-r">-75.9107</td><td class="mcr-r">-76.1554</td></tr><tr><td class="mcr-r">1.5359</td><td class="mcr-r">-75.9094</td><td class="mcr-r">-76.1543</td></tr><tr><td class="mcr-r">1.5409</td><td class="mcr-r">-75.9082</td><td class="mcr-r">-76.1533</td></tr><tr><td class="mcr-r">1.5459</td><td class="mcr-r">-75.9069</td><td class="mcr-r">-76.1523</td></tr><tr><td class="mcr-r">1.5509</td><td class="mcr-r">-75.9057</td><td class="mcr-r">-76.1512</td></tr><tr><td class="mcr-r">1.5559</td><td class="mcr-r">-75.9044</td><td class="mcr-r">-76.1502</td></tr><tr><td class="mcr-r">1.5609</td><td class="mcr-r">-75.9032</td><td class="mcr-r">-76.1492</td></tr><tr><td class="mcr-r">1.5659</td><td class="mcr-r">-75.902</td><td class="mcr-r">-76.1482</td></tr><tr><td class="mcr-r">1.5709</td><td class="mcr-r">-75.9007</td><td class="mcr-r">-76.1472</td></tr><tr><td class="mcr-r">1.5759</td><td class="mcr-r">-75.8995</td><td class="mcr-r">-76.1462</td></tr><tr><td class="mcr-r">1.5809</td><td class="mcr-r">-75.8983</td><td class="mcr-r">-76.1452</td></tr><tr><td class="mcr-r">1.5859</td><td class="mcr-r">-75.8971</td><td class="mcr-r">-76.1442</td></tr><tr><td class="mcr-r">1.5909</td><td class="mcr-r">-75.8959</td><td class="mcr-r">-76.1432</td></tr><tr><td class="mcr-r">1.5959</td><td class="mcr-r">-75.8946</td><td class="mcr-r">-76.1422</td></tr><tr><td class="mcr-r">1.6009</td><td class="mcr-r">-75.8934</td><td class="mcr-r">-76.1412</td></tr><tr><td class="mcr-r">1.6059</td><td class="mcr-r">-75.8922</td><td class="mcr-r">-76.1402</td></tr><tr><td class="mcr-r">1.6109</td><td class="mcr-r">-75.891</td><td class="mcr-r">-76.1392</td></tr><tr><td class="mcr-r">1.6159</td><td class="mcr-r">-75.8898</td><td class="mcr-r">-76.1382</td></tr><tr><td class="mcr-r">1.6209</td><td class="mcr-r">-75.8887</td><td class="mcr-r">-76.1373</td></tr><tr><td class="mcr-r">1.6259</td><td class="mcr-r">-75.8875</td><td class="mcr-r">-76.1363</td></tr><tr><td class="mcr-r">1.6309</td><td class="mcr-r">-75.8863</td><td class="mcr-r">-76.1354</td></tr><tr><td class="mcr-r">1.6359</td><td class="mcr-r">-75.8851</td><td class="mcr-r">-76.1344</td></tr><tr><td class="mcr-r">1.6409</td><td class="mcr-r">-75.8839</td><td class="mcr-r">-76.1335</td></tr><tr><td class="mcr-r">1.6459</td><td class="mcr-r">-75.8828</td><td class="mcr-r">-76.1325</td></tr><tr><td class="mcr-r">1.6509</td><td class="mcr-r">-75.8816</td><td class="mcr-r">-76.1316</td></tr><tr><td class="mcr-r">1.6559</td><td class="mcr-r">-75.8804</td><td class="mcr-r">-76.1306</td></tr><tr><td class="mcr-r">1.6609</td><td class="mcr-r">-75.8793</td><td class="mcr-r">-76.1297</td></tr><tr><td class="mcr-r">1.6659</td><td class="mcr-r">-75.8781</td><td class="mcr-r">-76.1288</td></tr><tr><td class="mcr-r">1.6709</td><td class="mcr-r">-75.877</td><td class="mcr-r">-76.1279</td></tr><tr><td class="mcr-r">1.6759</td><td class="mcr-r">-75.8758</td><td class="mcr-r">-76.1269</td></tr><tr><td class="mcr-r">1.6809</td><td class="mcr-r">-75.8747</td><td class="mcr-r">-76.126</td></tr><tr><td class="mcr-r">1.6859</td><td class="mcr-r">-75.8736</td><td class="mcr-r">-76.1251</td></tr><tr><td class="mcr-r">1.6909</td><td class="mcr-r">-75.8725</td><td class="mcr-r">-76.1242</td></tr><tr><td class="mcr-r">1.6959</td><td class="mcr-r">-75.8713</td><td class="mcr-r">-76.1233</td></tr><tr><td class="mcr-r">1.7009</td><td class="mcr-r">-75.8702</td><td class="mcr-r">-76.1224</td></tr><tr><td class="mcr-r">1.7059</td><td class="mcr-r">-75.8691</td><td class="mcr-r">-76.1215</td></tr><tr><td class="mcr-r">1.7109</td><td class="mcr-r">-75.868</td><td class="mcr-r">-76.1207</td></tr><tr><td class="mcr-r">1.7159</td><td class="mcr-r">-75.8669</td><td class="mcr-r">-76.1198</td></tr><tr><td class="mcr-r">1.7209</td><td class="mcr-r">-75.8658</td><td class="mcr-r">-76.1189</td></tr><tr><td class="mcr-r">1.7259</td><td class="mcr-r">-75.8647</td><td class="mcr-r">-76.118</td></tr><tr><td class="mcr-r">1.7309</td><td class="mcr-r">-75.8636</td><td class="mcr-r">-76.1172</td></tr><tr><td class="mcr-r">1.7359</td><td class="mcr-r">-75.8625</td><td class="mcr-r">-76.1163</td></tr><tr><td class="mcr-r">1.7409</td><td class="mcr-r">-75.8614</td><td class="mcr-r">-76.1155</td></tr>
+<tr><td class="mcr-r">1.7459</td><td class="mcr-r">-75.8603</td><td class="mcr-r">-76.1146</td></tr><tr><td class="mcr-r">1.7509</td><td class="mcr-r">-75.8592</td><td class="mcr-r">-76.1138</td></tr><tr><td class="mcr-r">1.7559</td><td class="mcr-r">-75.8582</td><td class="mcr-r">-76.1129</td></tr><tr><td class="mcr-r">1.7609</td><td class="mcr-r">-75.8571</td><td class="mcr-r">-76.1121</td></tr><tr><td class="mcr-r">1.7659</td><td class="mcr-r">-75.856</td><td class="mcr-r">-76.1113</td></tr><tr><td class="mcr-r">1.7709</td><td class="mcr-r">-75.855</td><td class="mcr-r">-76.1104</td></tr><tr><td class="mcr-r">1.7759</td><td class="mcr-r">-75.8539</td><td class="mcr-r">-76.1096</td></tr><tr><td class="mcr-r">1.7809</td><td class="mcr-r">-75.8529</td><td class="mcr-r">-76.1088</td></tr><tr><td class="mcr-r">1.7859</td><td class="mcr-r">-75.8518</td><td class="mcr-r">-76.108</td></tr><tr><td class="mcr-r">1.7909</td><td class="mcr-r">-75.8508</td><td class="mcr-r">-76.1072</td></tr><tr><td class="mcr-r">1.7959</td><td class="mcr-r">-75.8497</td><td class="mcr-r">-76.1064</td></tr><tr><td class="mcr-r">1.8009</td><td class="mcr-r">-75.8487</td><td class="mcr-r">-76.1056</td></tr><tr><td class="mcr-r">1.8059</td><td class="mcr-r">-75.8477</td><td class="mcr-r">-76.1048</td></tr><tr><td class="mcr-r">1.8109</td><td class="mcr-r">-75.8466</td><td class="mcr-r">-76.104</td></tr><tr><td class="mcr-r">1.8159</td><td class="mcr-r">-75.8456</td><td class="mcr-r">-76.1032</td></tr></tbody></table></div></div></details></div><script id="mcutils-x3dom-js">
 /** 
  * X3DOM 1.8.3
  * Build : 7482

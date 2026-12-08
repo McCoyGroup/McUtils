@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "name": "Recover an O\u2013H potential curve from a Gaussian scan",
+  "name": "Recover an O–H potential curve from a Gaussian scan",
   "python": "3.11",
   "target": "demo.ipynb",
   "notebook": true,
@@ -10,5 +10,6 @@
     "-m",
     "jupyterlab",
     "{target}"
-  ]
+  ],
+  "thumbnail": "thumbnail.png"
 }

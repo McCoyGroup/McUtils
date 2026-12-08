@@ -1,0 +1,9 @@
+{
+  "package": "McUtils",
+  "slug": "isotope_units",
+  "kind": "scene",
+  "index": 2,
+  "caption": "HOD lower stretch (2810.0 cm\u207b\u00b9)",
+  "status": "passed",
+  "method": "Native X3D.rasterize (same rendering path as savefig), preserving the executed scene"
+}

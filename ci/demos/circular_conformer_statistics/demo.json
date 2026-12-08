@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "name": "Periodic statistics of molecular conformations",
+  "python": "3.11",
+  "target": "demo.ipynb",
+  "notebook": true,
+  "kernel": "python3",
+  "launcher": [
+    "{python}",
+    "-m",
+    "jupyterlab",
+    "{target}"
+  ],
+  "description": "Fit circular torsional distributions of a real relaxed 1,4-butanediol conformer ensemble, with a linked molecular selector and explicit branch-cut diagnostics.",
+  "readout": "../readouts/circular_conformer_statistics.html",
+  "thumbnail": "thumbnail.png"
+}

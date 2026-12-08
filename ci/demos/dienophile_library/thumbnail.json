@@ -1,0 +1,9 @@
+{
+  "package": "McUtils",
+  "slug": "dienophile_library",
+  "kind": "scene",
+  "index": 4,
+  "caption": "Source row 4439: 11 heavy atoms; 2 rings",
+  "status": "passed",
+  "method": "Native X3D.rasterize (same rendering path as savefig), preserving the executed scene"
+}

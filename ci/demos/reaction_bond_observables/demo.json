@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "name": "Atom-mapped reactions and bond-formation observables",
+  "python": "3.11",
+  "target": "demo.ipynb",
+  "notebook": true,
+  "kernel": "python3",
+  "launcher": [
+    "{python}",
+    "-m",
+    "jupyterlab",
+    "{target}"
+  ],
+  "description": "Follow atom-mapped bond formation through endo and exo Diels\u2013Alder IRCs, and compare geometric asynchronicity and reaction profiles predicted by AIMNet2-NSE and MACE-OMol.",
+  "readout": "../readouts/reaction_bond_observables.html",
+  "thumbnail": "thumbnail.png"
+}

@@ -1,0 +1,10 @@
+{
+  "integrals": {
+    "dimer": 19.946213283584868,
+    "monomer_A": 9.90461684743941,
+    "monomer_B": 10.041438482880686
+  },
+  "difference_integral": 0.00015795326477214386,
+  "counterpoise_interaction_kcal_mol": -5.416836161895412,
+  "seconds": 4.142388038802892
+}

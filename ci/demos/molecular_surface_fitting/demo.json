@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "name": "Energy-and-force-informed molecular surface fitting",
+  "python": "3.11",
+  "target": "demo.ipynb",
+  "notebook": true,
+  "kernel": "python3",
+  "launcher": [
+    "{python}",
+    "-m",
+    "jupyterlab",
+    "{target}"
+  ],
+  "description": "Fit a coupled formaldehyde stretching surface with native energy-only and energy-plus-force RBF interpolators, then compare independent energy and force errors.",
+  "readout": "../readouts/molecular_surface_fitting.html",
+  "thumbnail": "thumbnail.png"
+}

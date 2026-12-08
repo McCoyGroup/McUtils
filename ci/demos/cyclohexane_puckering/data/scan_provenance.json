@@ -1,0 +1,44 @@
+{
+  "potential": "MACE-oMOL-0 extra-large 1024",
+  "checkpoint_sha256": "9b64b4fd5153ca578c694abc57806d8111050de6ff652e695c9b525bc4d36469",
+  "target_torsion_atoms_zero_based": [
+    3,
+    4,
+    5,
+    0
+  ],
+  "closure_atoms_zero_based": [
+    0,
+    1
+  ],
+  "CCH_angle_atoms_zero_based": [
+    [
+      1,
+      0,
+      6
+    ],
+    [
+      3,
+      4,
+      15
+    ]
+  ],
+  "reference_CCH_angle_radians": [
+    1.903624996943081,
+    1.9036241661958364
+  ],
+  "maximum_CCH_constraint_error_radians": 1.5049517188003847e-11,
+  "scan_torsion_domain_degrees": [
+    -55.62001725479583,
+    55.62001725479583
+  ],
+  "initial_geometry_shared": true,
+  "maximum_torsion_error_radians": 1.3322676295501878e-15,
+  "maximum_closure_error_bohr": 1.7629009363417936e-11,
+  "energy_zero": "same starting optimized chair for all three scans",
+  "constrained_rigid_method": "3-degree rigid Z-matrix increments with native finite constraint correction; no energy relaxation",
+  "reused_relaxed_geometries": true,
+  "recomputed_all_energies": true,
+  "cpu_cores": 1,
+  "seconds": 43.61459741694853
+}

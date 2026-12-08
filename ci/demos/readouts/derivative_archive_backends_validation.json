@@ -1,0 +1,51 @@
+{
+  "comparisons": [
+    {
+      "backend": "NPZ eager",
+      "file_bytes": 36556587,
+      "write_seconds": 0.0774285588413477,
+      "open_seconds": 0.0764070781879127,
+      "leaf_lookup_seconds": 0.00018816813826560974,
+      "query_seconds": 5.1779672503471375e-05,
+      "peak_tracked_bytes": 38133787,
+      "memory_mapped_leaf": false,
+      "checksum": 69.64310285413544
+    },
+    {
+      "backend": "Compressed NPZ eager",
+      "file_bytes": 22066564,
+      "write_seconds": 2.473633228801191,
+      "open_seconds": 0.20711857313290238,
+      "leaf_lookup_seconds": 0.00041396403685212135,
+      "query_seconds": 7.877126336097717e-05,
+      "peak_tracked_bytes": 38440756,
+      "memory_mapped_leaf": false,
+      "checksum": 69.64310285413544
+    },
+    {
+      "backend": "NPZ memory mapped",
+      "file_bytes": 36556587,
+      "write_seconds": 0.0774285588413477,
+      "open_seconds": 0.03625624207779765,
+      "leaf_lookup_seconds": 0.00043767504394054413,
+      "query_seconds": 0.0004736529663205147,
+      "peak_tracked_bytes": 3197137,
+      "memory_mapped_leaf": true,
+      "checksum": 69.64310285413544
+    },
+    {
+      "backend": "NPTAR memory mapped",
+      "file_bytes": 36577280,
+      "write_seconds": 0.08286036131903529,
+      "open_seconds": 0.01641577109694481,
+      "leaf_lookup_seconds": 0.0006393422372639179,
+      "query_seconds": 0.02539243595674634,
+      "peak_tracked_bytes": 1094705,
+      "memory_mapped_leaf": true,
+      "checksum": 69.64310285413544
+    }
+  ],
+  "scientific_records": 52,
+  "logical_bytes": 35942400,
+  "seconds": 4.986795590724796
+}

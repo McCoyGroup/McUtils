@@ -1,15 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backend-independent parameter scans</title><style>html,body{margin:0;background:#F6F8FA} body{padding:16px 0}</style></head><body>
-<!-- demo-portfolio-navigation:start -->
-<style>
-.demo-site-nav{font:14px/1.5 system-ui,sans-serif;display:flex;justify-content:space-between;
-gap:16px;flex-wrap:wrap;max-width:1100px;margin:0 auto 16px;padding:16px 22px;
-background:#fff;border-bottom:1px solid #d8e1ea}
-.demo-site-nav a{color:#1f4e79;text-underline-offset:3px;padding:6px 0}
-.demo-site-nav a:focus-visible{outline:3px solid #c55a11;outline-offset:4px}
-</style><nav id="demo-portfolio-navigation" aria-label="Demo navigation" class="demo-site-nav"><a href="../index.html">&#8592; All McUtils demos</a><a href="../downloads/parallel_parameter_scan/demo.zip" download="demo.zip">Download demo.zip</a></nav>
-<!-- demo-portfolio-navigation:end -->
-<div id="mcr-readout" class="mcr-root"><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backend-independent parameter scans</title><style>html,body{margin:0;background:#F6F8FA} body{padding:16px 0}</style></head><body><div id="mcr-readout" class="mcr-root"><style>
 .mcr-root{--mcr-text:#1F2328;--mcr-muted:#656D76;--mcr-primary:#1F4E79;--mcr-accent:#C55A11;
  --mcr-rule:#D0D7DE;--mcr-header-fill:#1F4E79;--mcr-header-text:#FFFFFF;--mcr-stripe:#F3F6F9;
  --mcr-bg:#FFFFFF;--mcr-label:#656D76;
@@ -31,9 +21,9 @@ background:#fff;border-bottom:1px solid #d8e1ea}
 .mcr-subsection{margin-top:6px}
 .mcr-block-title{font-weight:600;color:var(--mcr-muted);margin:8px 0 4px;font-size:12px;
  text-transform:uppercase;letter-spacing:.04em}
-.mcr-fields{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 20px;margin:4px 0 8px}
-.mcr-fields dt{color:var(--mcr-label)}
-.mcr-fields dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.mcr-fields{display:grid;grid-template-columns:fit-content(55%) minmax(0,1fr);gap:3px 20px;margin:4px 0 8px}
+.mcr-fields dt{color:var(--mcr-label);min-width:0;overflow-wrap:anywhere}
+.mcr-fields dd{margin:0;min-width:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .mcr-mono{font-family:Menlo, Consolas, 'DejaVu Sans Mono', monospace;font-size:.92em}
 .mcr-table-wrap{max-height:380px;overflow:auto;border:1px solid var(--mcr-rule);
  border-radius:6px;display:inline-block;max-width:100%;margin:4px 0 8px}
@@ -64,12 +54,12 @@ pre.mcr-code{background:var(--mcr-stripe);border:1px solid var(--mcr-rule);borde
  white-space:pre}
 .mcr-cell{display:inline-block;vertical-align:top;max-width:100%}
 .mcr-html{margin:4px 0 8px}
-</style><div class="mcr-header"><div class="mcr-title">Backend-independent parameter scans</div></div><details open="true" id="mcr-inputs_and_model" class="mcr-section"><summary><span class="mcr-h mcr-h1">Inputs and model</span></summary><div class="mcr-body"><p class="mcr-text">A family of declared O&#8211;H Morse wells varies &#945; from 0.8 to 1.6 a&#8320;&#8315;&#185; at fixed De=0.18 Eh and re=1.81 a&#8320;. Native Cartesian DVR calculates each vibrational fundamental using the physical O/H reduced mass. Serial and four-process execution must produce the same sensitivity curve.</p></div></details><p class="mcr-text">Both backends evaluate the same physical model. Timing includes process startup, so this small case is not expected to guarantee a speedup.</p><details open="true" id="mcr-execution" class="mcr-section"><summary><span class="mcr-h mcr-h1">Execution</span></summary><div class="mcr-body"><dl class="mcr-fields"><dt>serial seconds</dt><dd>0.10294</dd><dt>four worker seconds</dt><dd>3.03282</dd><dt>maximum result difference</dt><dd>0</dd></dl></div></details><figure class="mcr-plot"><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="391.066562pt" height="345.563125pt" viewBox="0 0 391.066562 345.563125" xmlns="http://www.w3.org/2000/svg" version="1.1">
+</style><div class="mcr-header"><div class="mcr-title">Backend-independent parameter scans</div></div><details open="true" id="mcr-inputs_and_model" class="mcr-section"><summary><span class="mcr-h mcr-h1">Inputs and model</span></summary><div class="mcr-body"><p class="mcr-text">A family of declared O&#8211;H Morse wells varies &#945; from 0.8 to 1.6 a&#8320;&#8315;&#185; at fixed De=0.18 Eh and re=1.81 a&#8320;. Native Cartesian DVR calculates each vibrational fundamental using the physical O/H reduced mass. Serial and four-process execution must produce the same sensitivity curve.</p></div></details><p class="mcr-text">Both backends evaluate the same physical model. Timing includes process startup, so this small case is not expected to guarantee a speedup.</p><details open="true" id="mcr-execution" class="mcr-section"><summary><span class="mcr-h mcr-h1">Execution</span></summary><div class="mcr-body"><dl class="mcr-fields"><dt>serial seconds</dt><dd>0.167868</dd><dt>four worker seconds</dt><dd>2.32279</dd><dt>maximum result difference</dt><dd>0</dd></dl></div></details><figure class="mcr-plot"><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="391.066562pt" height="345.563125pt" viewBox="0 0 391.066562 345.563125" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-05T13:49:37.608418</dc:date>
+    <dc:date>2026-12-07T18:52:41.707746</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -104,12 +94,12 @@ z
     <g id="xtick_1">
      <g id="line2d_1">
       <defs>
-       <path id="m4c2b148427" d="M 0 0 
+       <path id="ma43c4828b6" d="M 0 0 
 L 0 3.5 
 " style="stroke: #000000; stroke-width: 0.8"/>
       </defs>
       <g>
-       <use xlink:href="#m4c2b148427" x="78.412017" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma43c4828b6" x="78.412017" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_1">
@@ -193,7 +183,7 @@ z
     <g id="xtick_2">
      <g id="line2d_2">
       <g>
-       <use xlink:href="#m4c2b148427" x="114.775653" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma43c4828b6" x="114.775653" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_2">
@@ -240,7 +230,7 @@ z
     <g id="xtick_3">
      <g id="line2d_3">
       <g>
-       <use xlink:href="#m4c2b148427" x="151.13929" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma43c4828b6" x="151.13929" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_3">
@@ -271,7 +261,7 @@ z
     <g id="xtick_4">
      <g id="line2d_4">
       <g>
-       <use xlink:href="#m4c2b148427" x="187.502926" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma43c4828b6" x="187.502926" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_4">
@@ -286,7 +276,7 @@ z
     <g id="xtick_5">
      <g id="line2d_5">
       <g>
-       <use xlink:href="#m4c2b148427" x="223.866563" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma43c4828b6" x="223.866563" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_5">
@@ -327,7 +317,7 @@ z
     <g id="xtick_6">
      <g id="line2d_6">
       <g>
-       <use xlink:href="#m4c2b148427" x="260.230199" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma43c4828b6" x="260.230199" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_6">
@@ -376,7 +366,7 @@ z
     <g id="xtick_7">
      <g id="line2d_7">
       <g>
-       <use xlink:href="#m4c2b148427" x="296.593835" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma43c4828b6" x="296.593835" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_7">
@@ -412,7 +402,7 @@ z
     <g id="xtick_8">
      <g id="line2d_8">
       <g>
-       <use xlink:href="#m4c2b148427" x="332.957472" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma43c4828b6" x="332.957472" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_8">
@@ -454,7 +444,7 @@ z
     <g id="xtick_9">
      <g id="line2d_9">
       <g>
-       <use xlink:href="#m4c2b148427" x="369.321108" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma43c4828b6" x="369.321108" y="302.2" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_9">
@@ -767,12 +757,12 @@ z
     <g id="ytick_1">
      <g id="line2d_10">
       <defs>
-       <path id="m1f5087b062" d="M 0 0 
+       <path id="ma4920997fc" d="M 0 0 
 L -3.5 0 
 " style="stroke: #000000; stroke-width: 0.8"/>
       </defs>
       <g>
-       <use xlink:href="#m1f5087b062" x="63.866563" y="283.265317" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma4920997fc" x="63.866563" y="283.265317" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_11">
@@ -788,7 +778,7 @@ L -3.5 0
     <g id="ytick_2">
      <g id="line2d_11">
       <g>
-       <use xlink:href="#m1f5087b062" x="63.866563" y="224.717034" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma4920997fc" x="63.866563" y="224.717034" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_12">
@@ -804,7 +794,7 @@ L -3.5 0
     <g id="ytick_3">
      <g id="line2d_12">
       <g>
-       <use xlink:href="#m1f5087b062" x="63.866563" y="166.168751" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma4920997fc" x="63.866563" y="166.168751" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_13">
@@ -820,7 +810,7 @@ L -3.5 0
     <g id="ytick_4">
      <g id="line2d_13">
       <g>
-       <use xlink:href="#m1f5087b062" x="63.866563" y="107.620468" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma4920997fc" x="63.866563" y="107.620468" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_14">
@@ -836,7 +826,7 @@ L -3.5 0
     <g id="ytick_5">
      <g id="line2d_14">
       <g>
-       <use xlink:href="#m1f5087b062" x="63.866563" y="49.072185" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma4920997fc" x="63.866563" y="49.072185" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_15">
@@ -1114,7 +1104,7 @@ L 331.376444 54.509895
 L 344.024665 43.173646 
 L 356.672887 31.873378 
 L 369.321108 20.609091 
-" clip-path="url(#p5e54030b34)" style="fill: none; stroke: #001c7f; stroke-width: 1.5; stroke-linecap: square"/>
+" clip-path="url(#p935b63fbf4)" style="fill: none; stroke: #001c7f; stroke-width: 1.5; stroke-linecap: square"/>
    </g>
    <g id="line2d_16">
     <path d="M 78.412017 288.790909 
@@ -1141,7 +1131,7 @@ L 331.376444 54.509895
 L 344.024665 43.173646 
 L 356.672887 31.873378 
 L 369.321108 20.609091 
-" clip-path="url(#p5e54030b34)" style="fill: none; stroke: #068021; stroke-width: 1.5; stroke-linecap: square"/>
+" clip-path="url(#p935b63fbf4)" style="fill: none; stroke: #068021; stroke-width: 1.5; stroke-linecap: square"/>
    </g>
    <g id="patch_3">
     <path d="M 63.866563 302.2 
@@ -1168,14 +1158,14 @@ z
 " style="fill: #ffffff; opacity: 0.8; stroke: #cccccc; stroke-linejoin: miter"/>
     </g>
     <g id="line2d_17">
-     <path d="M 72.866563 20.298437 
-L 82.866563 20.298437 
-L 92.866563 20.298437 
+     <path d="M 72.866563 20.298438 
+L 82.866563 20.298438 
+L 92.866563 20.298438 
 " style="fill: none; stroke: #001c7f; stroke-width: 1.5; stroke-linecap: square"/>
     </g>
     <g id="text_17">
      <!-- Serial DVR -->
-     <g transform="translate(100.866563 23.798437) scale(0.1 -0.1)">
+     <g transform="translate(100.866563 23.798438) scale(0.1 -0.1)">
       <defs>
        <path id="DejaVuSans-53" d="M 3425 4513 
 L 3425 3897 
@@ -1292,14 +1282,14 @@ z
      </g>
     </g>
     <g id="line2d_18">
-     <path d="M 72.866563 34.976562 
-L 82.866563 34.976562 
-L 92.866563 34.976562 
+     <path d="M 72.866563 34.976563 
+L 82.866563 34.976563 
+L 92.866563 34.976563 
 " style="fill: none; stroke: #068021; stroke-width: 1.5; stroke-linecap: square"/>
     </g>
     <g id="text_18">
      <!-- Four-process DVR -->
-     <g transform="translate(100.866563 38.476562) scale(0.1 -0.1)">
+     <g transform="translate(100.866563 38.476563) scale(0.1 -0.1)">
       <defs>
        <path id="DejaVuSans-46" d="M 628 4666 
 L 3309 4666 
@@ -1370,18 +1360,220 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="p5e54030b34">
+  <clipPath id="p935b63fbf4">
    <rect x="63.866563" y="7.2" width="320" height="295"/>
   </clipPath>
  </defs>
 </svg>
-</figure><figure data-mcr-scene-size="[460, 340]" class="mcr-scene" style="width:462px; max-width:100%;"><X3D width="460px" height="340px" profile="Immersive" version="3.3" style="background:transparent;"><Scene id="x3d-obj-665f8c" DEF="x3d-obj-665f8c"><Viewpoint orientation="0 1 0 0" position="0.360 0.423 2.609" centerOfRotation="0.360 0.423 0" fieldOfView="0.785"></Viewpoint><Environment reflectionIntensity="1" id="x3d-opts-227bf5"></Environment><Background skyColor="1 1 1" id="x3d-opts-4b8bb2" transparency="1" DEF="x3d-opts-4b8bb2"></Background><Transform id="x3d-obj-bcf24d-transform" DEF="x3d-obj-bcf24d-transform" translation="0.443 0 0" rotation="0 0 -0.152 1.571" scale="0.100 0.152 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-bcf24d-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-bcf24d" DEF="x3d-obj-bcf24d"></Cylinder></Shape></Transform><Transform id="x3d-obj-7d4852-transform" DEF="x3d-obj-7d4852-transform" translation="0.597 0 0" rotation="0 0 -0.156 1.571" scale="0.100 0.156 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-7d4852-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-7d4852" DEF="x3d-obj-7d4852"></Cylinder></Shape></Transform><Transform id="x3d-obj-40b312-transform" DEF="x3d-obj-40b312-transform" translation="-0.110 0.428 0" rotation="0 -0 0.038 0.252" scale="0.100 0.151 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-40b312-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-40b312" DEF="x3d-obj-40b312"></Cylinder></Shape></Transform><Transform id="x3d-obj-7ad1d2-transform" DEF="x3d-obj-7ad1d2-transform" translation="-0.148 0.577 0" rotation="0 -0 0.039 0.252" scale="0.100 0.155 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-7ad1d2-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-7ad1d2" DEF="x3d-obj-7ad1d2"></Cylinder></Shape></Transform><Transform id="x3d-obj-395611-transform" DEF="x3d-obj-395611-transform" translation="0 0 0"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-395611-appearance-material"></Material></Appearance><Sphere radius="0.380" sphere-points="48" id="x3d-obj-395611" DEF="x3d-obj-395611"></Sphere></Shape></Transform><Transform id="x3d-obj-4bc1ef-transform" DEF="x3d-obj-4bc1ef-transform" translation="0.958 0 0"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-4bc1ef-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-4bc1ef" DEF="x3d-obj-4bc1ef"></Sphere></Shape></Transform><Transform id="x3d-obj-d82887-transform" DEF="x3d-obj-d82887-transform" translation="-0.238 0.926 0"
-><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-d82887-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-d82887" DEF="x3d-obj-d82887"></Sphere></Shape></Transform></Scene></X3D><figcaption>An isolated O&#8211;H coordinate uses the O/H reduced mass; polyatomic coupling is omitted</figcaption></figure><figure class="mcr-plot"><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="386.926875pt" height="358.441094pt" viewBox="0 0 386.926875 358.441094" xmlns="http://www.w3.org/2000/svg" version="1.1">
+</figure><figure data-mcr-scene-size="[460, 340]" class="mcr-scene" style="width:462px; max-width:100%;"><mcutils-x3d-visibility data-x3d-visibility="unloaded" data-x3d-resources="[]" class="mcutils-x3d-visibility" style="display:block; width:460px; min-height:340px;"><template><div id="x3d-1d2ad70e-f412-4c8d-a103-c5e8d1dd06d6" style="width:460px; height:340px;"><X3D width="460px" height="340px" profile="Immersive" version="3.3" style="background:transparent;"><Scene id="x3d-obj-2162cd" DEF="x3d-obj-2162cd"><Viewpoint orientation="0 1 0 0" position="0.360 0.423 2.609" centerOfRotation="0.360 0.423 0" fieldOfView="0.785"></Viewpoint><Environment reflectionIntensity="1" id="x3d-opts-a9b9fc"></Environment><Background skyColor="1 1 1" id="x3d-opts-9937a0" transparency="1" DEF="x3d-opts-9937a0"></Background><Transform id="x3d-obj-11cba5-transform" DEF="x3d-obj-11cba5-transform" translation="0.443 0 0" rotation="0 0 -1 1.571" scale="0.100 0.152 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-11cba5-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-11cba5" DEF="x3d-obj-11cba5"></Cylinder></Shape></Transform><Transform id="x3d-obj-57974e-transform" DEF="x3d-obj-57974e-transform" translation="0.597 0 0" rotation="0 0 -1 1.571" scale="0.100 0.156 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-57974e-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-57974e" DEF="x3d-obj-57974e"></Cylinder></Shape></Transform><Transform id="x3d-obj-7b2496-transform" DEF="x3d-obj-7b2496-transform" translation="-0.110 0.428 0" rotation="0 -0 1 0.252" scale="0.100 0.151 0.100"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-7b2496-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="true" top="false" id="x3d-obj-7b2496" DEF="x3d-obj-7b2496"></Cylinder></Shape></Transform><Transform id="x3d-obj-51f45d-transform" DEF="x3d-obj-51f45d-transform" translation="-0.148 0.577 0" rotation="0 -0 1 0.252" scale="0.100 0.155 0.100"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-51f45d-appearance-material"></Material></Appearance><Cylinder radius="1" height="1" bottom="false" top="true" id="x3d-obj-51f45d" DEF="x3d-obj-51f45d"></Cylinder></Shape></Transform><Transform id="x3d-obj-dcb97b-transform" DEF="x3d-obj-dcb97b-transform" translation="0 0 0"><Shape><Appearance><Material diffuseColor="1 0.051 0.051" id="x3d-obj-dcb97b-appearance-material"></Material></Appearance><Sphere radius="0.380" sphere-points="48" id="x3d-obj-dcb97b" DEF="x3d-obj-dcb97b"></Sphere></Shape></Transform><Transform id="x3d-obj-406d4b-transform" DEF="x3d-obj-406d4b-transform" translation="0.958 0 0"><Shape><Appearance><Material
+ diffuseColor="1 1 1" id="x3d-obj-406d4b-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-406d4b" DEF="x3d-obj-406d4b"></Sphere></Shape></Transform><Transform id="x3d-obj-5bd8e3-transform" DEF="x3d-obj-5bd8e3-transform" translation="-0.238 0.926 0"><Shape><Appearance><Material diffuseColor="1 1 1" id="x3d-obj-5bd8e3-appearance-material"></Material></Appearance><Sphere radius="0.300" sphere-points="48" id="x3d-obj-5bd8e3" DEF="x3d-obj-5bd8e3"></Sphere></Shape></Transform></Scene></X3D></div></template><div data-x3d-content=""></div><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+ onload="
+(function(image) {
+  const root = image.parentElement;
+  image.remove();
+  if (!root) return;
+  function initialize(root) {
+  if (root.__mcutilsX3DVisibility) return;
+  root.__mcutilsX3DVisibility = true;
+  const template = root.querySelector('template');
+  const content = root.querySelector('[data-x3d-content]');
+  const resources = JSON.parse(root.getAttribute('data-x3d-resources'));
+  const loads = window.__mcutilsX3DVisibilityLoads ||= new Map();
+  let intersecting = false, active = false, disposed = false;
+  let generation = 0, timer = null, dependencies = null;
+  function state(value) { root.setAttribute('data-x3d-visibility', value); }
+  function loadResource(markup) {
+    const node = document.createRange().createContextualFragment(markup).firstElementChild;
+    const url = node.src || node.href;
+    if (!url) { document.head.append(node); return Promise.resolve(); }
+    const key = node.tagName + ':' + url;
+    if (loads.has(key)) return loads.get(key);
+    const existing = Array.from(document.querySelectorAll('script[src],link[href]'))
+      .find(other =&gt; other.tagName === node.tagName &amp;&amp; (other.src || other.href) === url);
+    if (existing) return Promise.resolve();
+    const promise = new Promise((resolve, reject) =&gt; {
+      node.onload = resolve;
+      node.onerror = () =&gt; {
+        loads.delete(key); node.remove();
+        reject(new Error('Could not load X3D resource: ' + url));
+      };
+      if (node.tagName === 'SCRIPT') node.async = false;
+      document.head.append(node);
+    });
+    loads.set(key, promise);
+    return promise;
+  }
+  function fail(error, version) {
+    if (disposed || version !== generation) return;
+    state('error');
+    root.dispatchEvent(new CustomEvent('mcutils-x3d-error', {detail: error}));
+    console.error('X3D visibility loading failed:', error);
+  }
+  function mount(version, started) {
+    if (disposed || version !== generation || !active || !root.isConnected) return;
+    if (!window.x3dom || typeof window.x3dom.reload !== 'function') {
+      if (Date.now() - started &gt;= 10000) {
+        fail(new Error('Timed out waiting for X3DOM'), version);
+      } else {
+        timer = setTimeout(() =&gt; mount(version, started), 25);
+      }
+      return;
+    }
+    try {
+      // X3DOM's capability probe creates an unattached WebGL context for every
+      // canvas. Cache the capability and release the probe immediately instead
+      // of making a gallery depend on the browser's garbage-collection timing.
+      const utils = window.x3dom.Utils;
+      if (utils &amp;&amp; !utils.isWebGL2Enabled.__mcutilsContextSafe) {
+        let supported;
+        const probe = function() {
+          if (supported === undefined) {
+            const canvas = document.createElement('canvas');
+            const gl = canvas.getContext('webgl2') || canvas.getContext('experimental-webgl2');
+            supported = Boolean(gl);
+            const lose = gl &amp;&amp; gl.getExtension('WEBGL_lose_context');
+            if (lose) lose.loseContext();
+          }
+          return supported;
+        };
+        probe.__mcutilsContextSafe = true;
+        utils.isWebGL2Enabled = probe;
+      }
+      content.append(template.content.cloneNode(true));
+      window.x3dom.reload();
+      state('loaded');
+    } catch (error) {
+      unload();
+      fail(error, generation);
+    }
+  }
+  function load() {
+    active = true;
+    const version = ++generation;
+    state('loading');
+    if (!dependencies) {
+      dependencies = resources.reduce((ready, markup) =&gt; ready.then(() =&gt; loadResource(markup)), Promise.resolve())
+        .catch(error =&gt; { dependencies = null; throw error; });
+    }
+    dependencies.then(() =&gt; mount(version, Date.now()), error =&gt; fail(error, version));
+  }
+  function unload() {
+    active = false;
+    ++generation;
+    clearTimeout(timer);
+    timer = null;
+    root.dispatchEvent(new CustomEvent('mcutils-x3d-unload', {bubbles: true}));
+    const height = root.getBoundingClientRect().height;
+    if (height &gt; 0) root.style.minHeight = height + 'px';
+    for (const scene of content.querySelectorAll('x3d')) {
+      const canvas = scene.runtime &amp;&amp; scene.runtime.canvas;
+      const doc = canvas &amp;&amp; canvas.doc;
+      const gl = scene.context;
+      // X3DOM's DOM-removal path shuts down this scene and its RAF loop.
+      // Disconnect its document observers as well, so repeated mounts do
+      // not retain old scenes, and explicitly release the WebGL context.
+      if (doc) {
+        // Keep captured references: shutdown can clear scene.runtime.canvas.
+        // X3DOM's DOM-removal helper dereferences that value after shutdown.
+        if (doc.mutationObserver) doc.mutationObserver.disconnect();
+        if (doc.X3DMutationObserver) doc.X3DMutationObserver.disconnect();
+        // Shutdown needs the registered background/environment bindables.
+        // Removing the graph first can invalidate their namespace mid-cleanup.
+        // A browser may already have reclaimed a context. X3DOM's shader-cache
+        // cleanup assumes getAttachedShaders returns an array, which is false
+        // for a lost context; the GPU resources are already gone in that case.
+        if (!gl || !gl.isContextLost()) {
+          // X3DOM can cache one program under several shader keys. Its cache
+          // release visits every key and assumes each program is still valid.
+          // Keep one live reference so that the native release deletes it once.
+          const cache = canvas.gl &amp;&amp; canvas.gl.cache, programs = new Set();
+          if (gl &amp;&amp; cache &amp;&amp; cache.shaders) for (const key of Object.keys(cache.shaders)) {
+            const program = cache.shaders[key].program;
+            if (!gl.isProgram(program) || programs.has(program)) delete cache.shaders[key];
+            else programs.add(program);
+          }
+          doc.shutdown(canvas.gl);
+        }
+        if (doc._scene &amp;&amp; typeof doc.removeX3DOMBackendGraph === 'function') {
+          doc.removeX3DOMBackendGraph(doc._scene._xmlNode);
+        }
+        const index = window.x3dom.canvases.indexOf(canvas);
+        if (index &gt;= 0) window.x3dom.canvases.splice(index, 1);
+        doc._scene = doc._viewarea = null;
+        canvas.doc = null;
+        scene.runtime = null;
+        scene.context = null;
+      }
+      if (gl) {
+        const extension = gl.getExtension('WEBGL_lose_context');
+        if (extension) extension.loseContext();
+      }
+    }
+    content.replaceChildren();
+    state('unloaded');
+  }
+  function sync() {
+    if (disposed) return;
+    if (!root.isConnected) { dispose(); return; }
+    const style = getComputedStyle(root);
+    const visible = intersecting &amp;&amp; !document.hidden &amp;&amp; !root.hidden &amp;&amp; root.getClientRects().length &gt; 0 &amp;&amp;
+      style.visibility !== 'hidden' &amp;&amp; style.visibility !== 'collapse';
+    if (visible &amp;&amp; !active) load();
+    else if (!visible &amp;&amp; active) unload();
+  }
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    if (intersection) intersection.disconnect();
+    observer.disconnect();
+    document.removeEventListener('visibilitychange', sync);
+    unload();
+    root.__mcutilsX3DVisibility = false;
+    root.__mcutilsX3DDispose = null;
+  }
+  const intersection = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries =&gt; {
+    intersecting = entries[entries.length - 1].isIntersecting;
+    sync();
+  }, {rootMargin: '0px', threshold: 0}) : null;
+  const observer = new MutationObserver(records =&gt; {
+    if (records.some(record =&gt; record.target.contains(root))) sync();
+  });
+  observer.observe(document.documentElement, {
+    subtree: true, attributes: true,
+    attributeFilter: ['style', 'class', 'hidden', 'open']
+  });
+  document.addEventListener('visibilitychange', sync);
+  root.__mcutilsX3DDispose = dispose;
+  if (intersection) intersection.observe(root);
+  else { intersecting = true; sync(); }
+  }
+  const tag = 'mcutils-x3d-visibility';
+  if (!customElements.get(tag)) {
+    customElements.define(tag, class extends HTMLElement {
+      static get observedAttributes() { return ['hidden']; }
+      attributeChangedCallback() { this.style.display = this.hidden ? 'none' : 'block'; }
+      connectedCallback() { this.start(); }
+      start() {
+        if (!this.isConnected || this.__mcutilsX3DVisibility) return;
+        if (!this.querySelector('template') || !this.querySelector('[data-x3d-content]')) {
+          this.__mcutilsX3DStart = setTimeout(() =&gt; this.start(), 0);
+        } else initialize(this);
+      }
+      disconnectedCallback() {
+        clearTimeout(this.__mcutilsX3DStart);
+        if (this.__mcutilsX3DDispose) this.__mcutilsX3DDispose();
+      }
+    });
+  }
+  root.start();
+})(this);
+"
+ alt="" style="display:none;"></mcutils-x3d-visibility><figcaption>An isolated O&#8211;H coordinate uses the O/H reduced mass; polyatomic coupling is omitted</figcaption></figure><figure class="mcr-plot"><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="386.926875pt" height="358.441094pt" viewBox="0 0 386.926875 358.441094" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-05T13:49:37.977732</dc:date>
+    <dc:date>2026-12-07T18:52:42.006537</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -1416,12 +1608,12 @@ z
     <g id="xtick_1">
      <g id="line2d_1">
       <defs>
-       <path id="m5b24e656a3" d="M 0 0 
+       <path id="m1fb01b28a1" d="M 0 0 
 L 0 3.5 
 " style="stroke: #000000; stroke-width: 0.8"/>
       </defs>
       <g>
-       <use xlink:href="#m5b24e656a3" x="74.27233" y="315.077969" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m1fb01b28a1" x="74.27233" y="315.077969" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_1">
@@ -1505,7 +1697,7 @@ z
     <g id="xtick_2">
      <g id="line2d_2">
       <g>
-       <use xlink:href="#m5b24e656a3" x="110.635966" y="315.077969" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m1fb01b28a1" x="110.635966" y="315.077969" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_2">
@@ -1552,7 +1744,7 @@ z
     <g id="xtick_3">
      <g id="line2d_3">
       <g>
-       <use xlink:href="#m5b24e656a3" x="146.999602" y="315.077969" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m1fb01b28a1" x="146.999602" y="315.077969" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_3">
@@ -1583,7 +1775,7 @@ z
     <g id="xtick_4">
      <g id="line2d_4">
       <g>
-       <use xlink:href="#m5b24e656a3" x="183.363239" y="315.077969" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m1fb01b28a1" x="183.363239" y="315.077969" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_4">
@@ -1598,7 +1790,7 @@ z
     <g id="xtick_5">
      <g id="line2d_5">
       <g>
-       <use xlink:href="#m5b24e656a3" x="219.726875" y="315.077969" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m1fb01b28a1" x="219.726875" y="315.077969" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_5">
@@ -1639,7 +1831,7 @@ z
     <g id="xtick_6">
      <g id="line2d_6">
       <g>
-       <use xlink:href="#m5b24e656a3" x="256.090511" y="315.077969" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m1fb01b28a1" x="256.090511" y="315.077969" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_6">
@@ -1688,7 +1880,7 @@ z
     <g id="xtick_7">
      <g id="line2d_7">
       <g>
-       <use xlink:href="#m5b24e656a3" x="292.454148" y="315.077969" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m1fb01b28a1" x="292.454148" y="315.077969" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_7">
@@ -1724,7 +1916,7 @@ z
     <g id="xtick_8">
      <g id="line2d_8">
       <g>
-       <use xlink:href="#m5b24e656a3" x="328.817784" y="315.077969" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m1fb01b28a1" x="328.817784" y="315.077969" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_8">
@@ -1766,7 +1958,7 @@ z
     <g id="xtick_9">
      <g id="line2d_9">
       <g>
-       <use xlink:href="#m5b24e656a3" x="365.18142" y="315.077969" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#m1fb01b28a1" x="365.18142" y="315.077969" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_9">
@@ -2079,17 +2271,17 @@ z
     <g id="ytick_1">
      <g id="line2d_10">
       <defs>
-       <path id="m364906e02a" d="M 0 0 
+       <path id="ma518c6baa4" d="M 0 0 
 L -3.5 0 
 " style="stroke: #000000; stroke-width: 0.8"/>
       </defs>
       <g>
-       <use xlink:href="#m364906e02a" x="59.726875" y="301.413372" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma518c6baa4" x="59.726875" y="301.500697" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_11">
       <!-- 0.00 -->
-      <g transform="translate(23.781563 306.352356) scale(0.13 -0.13)">
+      <g transform="translate(23.781563 306.439682) scale(0.13 -0.13)">
        <use xlink:href="#DejaVuSans-30"/>
        <use xlink:href="#DejaVuSans-2e" transform="translate(63.623047 0)"/>
        <use xlink:href="#DejaVuSans-30" transform="translate(95.410156 0)"/>
@@ -2100,12 +2292,12 @@ L -3.5 0
     <g id="ytick_2">
      <g id="line2d_11">
       <g>
-       <use xlink:href="#m364906e02a" x="59.726875" y="260.816256" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma518c6baa4" x="59.726875" y="260.948805" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_12">
       <!-- 0.25 -->
-      <g transform="translate(23.781563 265.755241) scale(0.13 -0.13)">
+      <g transform="translate(23.781563 265.88779) scale(0.13 -0.13)">
        <use xlink:href="#DejaVuSans-30"/>
        <use xlink:href="#DejaVuSans-2e" transform="translate(63.623047 0)"/>
        <use xlink:href="#DejaVuSans-32" transform="translate(95.410156 0)"/>
@@ -2116,12 +2308,12 @@ L -3.5 0
     <g id="ytick_3">
      <g id="line2d_12">
       <g>
-       <use xlink:href="#m364906e02a" x="59.726875" y="220.219141" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma518c6baa4" x="59.726875" y="220.396913" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_13">
       <!-- 0.50 -->
-      <g transform="translate(23.781563 225.158125) scale(0.13 -0.13)">
+      <g transform="translate(23.781563 225.335898) scale(0.13 -0.13)">
        <use xlink:href="#DejaVuSans-30"/>
        <use xlink:href="#DejaVuSans-2e" transform="translate(63.623047 0)"/>
        <use xlink:href="#DejaVuSans-35" transform="translate(95.410156 0)"/>
@@ -2132,12 +2324,12 @@ L -3.5 0
     <g id="ytick_4">
      <g id="line2d_13">
       <g>
-       <use xlink:href="#m364906e02a" x="59.726875" y="179.622026" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma518c6baa4" x="59.726875" y="179.845021" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_14">
       <!-- 0.75 -->
-      <g transform="translate(23.781563 184.56101) scale(0.13 -0.13)">
+      <g transform="translate(23.781563 184.784006) scale(0.13 -0.13)">
        <defs>
         <path id="DejaVuSans-37" d="M 525 4666 
 L 3525 4666 
@@ -2160,12 +2352,12 @@ z
     <g id="ytick_5">
      <g id="line2d_14">
       <g>
-       <use xlink:href="#m364906e02a" x="59.726875" y="139.024911" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma518c6baa4" x="59.726875" y="139.293129" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_15">
       <!-- 1.00 -->
-      <g transform="translate(23.781563 143.963895) scale(0.13 -0.13)">
+      <g transform="translate(23.781563 144.232114) scale(0.13 -0.13)">
        <use xlink:href="#DejaVuSans-31"/>
        <use xlink:href="#DejaVuSans-2e" transform="translate(63.623047 0)"/>
        <use xlink:href="#DejaVuSans-30" transform="translate(95.410156 0)"/>
@@ -2176,12 +2368,12 @@ z
     <g id="ytick_6">
      <g id="line2d_15">
       <g>
-       <use xlink:href="#m364906e02a" x="59.726875" y="98.427795" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma518c6baa4" x="59.726875" y="98.741237" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_16">
       <!-- 1.25 -->
-      <g transform="translate(23.781563 103.36678) scale(0.13 -0.13)">
+      <g transform="translate(23.781563 103.680222) scale(0.13 -0.13)">
        <use xlink:href="#DejaVuSans-31"/>
        <use xlink:href="#DejaVuSans-2e" transform="translate(63.623047 0)"/>
        <use xlink:href="#DejaVuSans-32" transform="translate(95.410156 0)"/>
@@ -2192,12 +2384,12 @@ z
     <g id="ytick_7">
      <g id="line2d_16">
       <g>
-       <use xlink:href="#m364906e02a" x="59.726875" y="57.83068" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#ma518c6baa4" x="59.726875" y="58.189345" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_17">
       <!-- 1.50 -->
-      <g transform="translate(23.781563 62.769664) scale(0.13 -0.13)">
+      <g transform="translate(23.781563 63.12833) scale(0.13 -0.13)">
        <use xlink:href="#DejaVuSans-31"/>
        <use xlink:href="#DejaVuSans-2e" transform="translate(63.623047 0)"/>
        <use xlink:href="#DejaVuSans-35" transform="translate(95.410156 0)"/>
@@ -2506,30 +2698,30 @@ z
    </g>
    <g id="line2d_17">
     <path d="M 74.27233 33.48706 
-L 86.920551 240.709972 
-L 99.568772 288.074619 
-L 112.216994 298.619788 
-L 124.865215 300.738422 
-L 137.513436 301.248696 
-L 150.161658 301.337311 
-L 162.809879 301.490171 
-L 175.4581 301.522663 
-L 188.106322 301.421495 
-L 200.754543 301.451033 
-L 213.402764 301.263465 
-L 226.050986 301.347649 
-L 238.699207 301.40451 
-L 251.347428 301.352818 
-L 263.99565 301.437002 
-L 276.643871 301.49534 
-L 289.292092 301.466541 
-L 301.940314 301.668878 
-L 314.588535 301.349864 
-L 327.236756 301.540386 
-L 339.884978 301.10765 
-L 352.533199 301.450295 
-L 365.18142 301.394172 
-" clip-path="url(#p66fa760317)" style="fill: none; stroke: #001c7f; stroke-width: 1.5; stroke-linecap: square"/>
+L 86.920551 240.58388 
+L 99.568772 288.184179 
+L 112.216994 298.845213 
+L 124.865215 300.991729 
+L 137.513436 301.318501 
+L 150.161658 301.294159 
+L 162.809879 301.300798 
+L 175.4581 301.482256 
+L 188.106322 301.449063 
+L 200.754543 301.508073 
+L 213.402764 301.564871 
+L 226.050986 301.430622 
+L 238.699207 301.667403 
+L 251.347428 301.6556 
+L 263.99565 301.415869 
+L 276.643871 301.66519 
+L 289.292092 301.668878 
+L 301.940314 301.497747 
+L 314.588535 301.288258 
+L 327.236756 301.556757 
+L 339.884978 301.51545 
+L 352.533199 301.661501 
+L 365.18142 301.460865 
+" clip-path="url(#p0b91a9e8fd)" style="fill: none; stroke: #001c7f; stroke-width: 1.5; stroke-linecap: square"/>
    </g>
    <g id="patch_3">
     <path d="M 59.726875 315.077969 
@@ -2544,12 +2736,12 @@ L 379.726875 315.077969
   </g>
  </g>
  <defs>
-  <clipPath id="p66fa760317">
+  <clipPath id="p0b91a9e8fd">
    <rect x="59.726875" y="20.077969" width="320" height="295"/>
   </clipPath>
  </defs>
 </svg>
-</figure><details open="true" id="mcr-physical_benchmark" class="mcr-section"><summary><span class="mcr-h mcr-h1">Physical benchmark</span></summary><div class="mcr-body"><dl class="mcr-fields"><dt>maximum DVR error cm-1</dt><dd>1.64991e-07</dd><dt>reduced mass electron masses</dt><dd>1728.26</dd></dl></div></details></div><script id="mcutils-x3dom-js">
+</figure><details open="true" id="mcr-physical_benchmark" class="mcr-section"><summary><span class="mcr-h mcr-h1">Physical benchmark</span></summary><div class="mcr-body"><dl class="mcr-fields"><dt>maximum DVR error cm-1</dt><dd>1.65229e-07</dd><dt>reduced mass electron masses</dt><dd>1728.26</dd></dl></div></details></div><script id="mcutils-x3dom-js">
 /** 
  * X3DOM 1.8.3
  * Build : 7482

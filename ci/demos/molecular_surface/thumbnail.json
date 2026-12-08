@@ -1,0 +1,9 @@
+{
+  "package": "McUtils",
+  "slug": "molecular_surface",
+  "kind": "scene",
+  "index": 1,
+  "caption": "Caffeine with its native 1.4 \u00c5 solvent-excluded surface",
+  "status": "passed",
+  "method": "Native X3D.rasterize (same rendering path as savefig), preserving the executed scene"
+}

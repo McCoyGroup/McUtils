@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "name": "Map a stretch\u2013bend force field into Cartesian derivatives",
+  "name": "Map a stretch–bend force field into Cartesian derivatives",
   "python": "3.11",
   "target": "demo.ipynb",
   "notebook": true,
@@ -10,5 +10,6 @@
     "-m",
     "jupyterlab",
     "{target}"
-  ]
+  ],
+  "thumbnail": "thumbnail.png"
 }

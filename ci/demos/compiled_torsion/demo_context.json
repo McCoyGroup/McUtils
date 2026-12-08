@@ -1,3 +1,3 @@
 {
-  "model": "The illustrative rotor potential $V(\\phi)=V_0[1-\\cos(3\\phi)]$ calls the system math library through McUtils. This tests the FFI contract without introducing a new numerical implementation."
+  "model": "The illustrative threefold rotor potential calls the system math library through McUtils. The same potential is used for the compiled and Python calculations."
 }

@@ -1,0 +1,9 @@
+{
+  "package": "McUtils",
+  "slug": "coordinate_frames",
+  "kind": "scene",
+  "index": 0,
+  "caption": "Rigid frames preserve molecular geometry   Original lab frame",
+  "status": "passed",
+  "method": "Native molecular renderer default camera; X3D.rasterize"
+}
