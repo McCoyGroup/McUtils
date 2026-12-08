@@ -5368,7 +5368,9 @@ class PlotlyAxes(GraphicsAxes):
         :param val: the label text
         :param style: label styling options
         """
-        self.opts['title'] = (val, style)
+        if 'fontsize' in style:
+            style['font_size'] = style.pop('fontsize')
+        self.opts['title'] = dict(text=val, **style)
 
     def get_style_list(self):
         """
@@ -5965,6 +5967,53 @@ class PlotlyAxes(GraphicsAxes):
         self.elements.append(plot_dict)
         return plot_dict
 
+    def contour(self, x, y, z, levels=None, *, filled=False, cmap=None,
+                vmin=None, vmax=None, alpha=None, linewidths=None, **opts):
+        """Draw gridded contours using the same x/y/z convention as ContourPlot.
+
+        Plotly supports equally spaced contour levels. Explicit nonuniform
+        levels are rejected rather than silently changing the requested scale.
+        Color limits and contour levels are retained in animation frame traces.
+        """
+        x, y, z = np.asarray(x), np.asarray(y), np.asarray(z)
+        if x.ndim == y.ndim == 2:
+            if (not np.allclose(x, x[0:1, :])
+                    or not np.allclose(y, y[:, 0:1])):
+                raise ValueError("Plotly contours require a rectilinear xy grid")
+            x, y = x[0], y[:, 0]
+        if x.ndim != 1 or y.ndim != 1 or z.shape != (len(y), len(x)):
+            raise ValueError("contour z must have shape (len(y), len(x))")
+        contours = dict(opts.pop('contours', {}))
+        contours.setdefault('coloring', 'fill' if filled else 'lines')
+        if levels is not None:
+            if np.ndim(levels) == 0:
+                opts.setdefault('ncontours', int(levels))
+            else:
+                levels = np.asarray(levels, dtype=float)
+                if levels.ndim != 1 or len(levels) < 2 or not np.all(np.isfinite(levels)):
+                    raise ValueError("contour levels must be a finite increasing sequence")
+                spacing = np.diff(levels)
+                if spacing[0] <= 0 or not np.allclose(spacing, spacing[0]):
+                    raise ValueError("Plotly contours require equally spaced increasing levels")
+                contours.update(start=float(levels[0]), end=float(levels[-1]), size=float(spacing[0]))
+                opts.setdefault('autocontour', False)
+                if vmin is None: vmin = float(levels[0])
+                if vmax is None: vmax = float(levels[-1])
+        if cmap is not None:
+            opts.setdefault('colorscale', cmap)
+        if vmin is not None: opts.setdefault('zmin', vmin)
+        if vmax is not None: opts.setdefault('zmax', vmax)
+        if alpha is not None: opts.setdefault('opacity', alpha)
+        line = dict(opts.pop('line', {}))
+        if linewidths is not None: line.setdefault('width', linewidths)
+        if filled: line.setdefault('width', 0)
+        trace = dict(type='contour', x=x, y=y, z=z, contours=contours, line=line, **opts)
+        self.elements.append(trace)
+        return trace
+
+    def contourf(self, x, y, z, levels=None, **opts):
+        return self.contour(x, y, z, levels=levels, filled=True, **opts)
+
     def get_plotter(self, method, **opts):
         """
         **LLM Docstring**
@@ -5979,6 +6028,10 @@ class PlotlyAxes(GraphicsAxes):
             return self.plot
         elif method == 'scatter':
             return self.scatter
+        elif method == 'contour':
+            return self.contour
+        elif method == 'contourf':
+            return self.contourf
         else:
             raise ValueError(f"don't know method {method}")
 
@@ -6836,14 +6889,23 @@ class PlotlyFigure(GraphicsFigure):
             self.layout[key] = [entry for entry in self.layout.get(key, []) if entry is not control]
         self._animation_controls = {}
         if controls:
+            # Reserve space for the native slider and buttons below the axis
+            # labels. Keep controls at fixed pixel offsets rather than relying
+            # on Plotly defaults, which place the slider over the x-axis title.
+            margin = dict(self.layout.get('margin', {}))
+            margin['b'] = max(margin.get('b', 0), 190)
+            margin['t'] = max(margin.get('t', 0), 70)
+            self.layout['margin'] = margin
+            plot_height = max(1, self.height - margin['t'] - margin['b'])
             duration = frame_duration if frame_duration is not None else 1000 * animation_duration / len(frames)
             options = dict(mode='immediate', frame=dict(duration=duration, redraw=redraw), transition=dict(duration=0))
             options.update(animation_opts)
-            menu = dict(name='mcutils-animation', type='buttons', buttons=[
+            menu = dict(name='mcutils-animation', type='buttons', direction='right',
+                x=0, xanchor='left', y=-145/plot_height, yanchor='top', buttons=[
                 dict(label='Play', method='animate', args=[None, dict(options, fromcurrent=True)]),
                 dict(label='Pause', method='animate', args=[[None], dict(mode='immediate', frame=dict(duration=0, redraw=False), transition=dict(duration=0))])])
             labels = names if frame_labels is None else [str(label) for label in frame_labels]
-            slider = dict(name='mcutils-animation', currentvalue=dict(prefix=frame_label), steps=[
+            slider = dict(name='mcutils-animation', y=-90/plot_height, pad=dict(t=0), currentvalue=dict(prefix=frame_label), steps=[
                 dict(label=label, method='animate', args=[[name], options]) for name, label in zip(names, labels)])
             self._animation_controls = {'updatemenus': menu, 'sliders': slider}
             for key, control in self._animation_controls.items():
